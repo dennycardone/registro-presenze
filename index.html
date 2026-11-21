@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Presenze">
 <link rel="manifest" href="manifest.webmanifest">
+<script src="firebase-config.js"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -366,7 +367,7 @@ const Store = {
     clearTimeout(this.timer); this.timer = setTimeout(()=>this.flush(), 500);
   },
   flush(){
-    if(this.mode==="local"){ this.dirty.clear(); this.writeLocal(); return Promise.resolve(); }
+    if(this.mode==="local"){ this.dirty.clear(); this.writeLocal(); Cloud.schedulePush(); return Promise.resolve(); }
     const keys=[...this.dirty]; this.dirty.clear();
     this.chain = this.chain.then(async ()=>{
       try{
@@ -385,7 +386,7 @@ const Store = {
   },
   async replaceAll(data){ // usato da ripristino, reset e prima configurazione
     S = normalize(data);
-    if(this.mode==="local"){ this.writeLocal(); return; }
+    if(this.mode==="local"){ this.writeLocal(); Cloud.schedulePush(true); return; }
     this.setStatus("pending");
     await this.chain;
     const old = await this.db.collection("anni").get();
@@ -603,7 +604,8 @@ function applyTheme(){
 function render(){
   document.body.classList.toggle("calmode", UI.tab==="calendario");
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===UI.tab?"page":"false"));
-  if(S && Store.mode==="local"){ const last=S.meta.ultimaEsportazione?Date.parse(S.meta.ultimaEsportazione):0; const old=Date.now()-last>14*864e5; $('#tabs [data-tab="impostazioni"]').classList.toggle("needbk", old); }
+  if(S && Store.mode==="local" && !Cloud.user){ const last=S.meta.ultimaEsportazione?Date.parse(S.meta.ultimaEsportazione):0; const old=Date.now()-last>14*864e5; $('#tabs [data-tab="impostazioni"]').classList.toggle("needbk", old); }
+  else document.querySelector('#tabs [data-tab="impostazioni"]')?.classList.remove("needbk");
   if(!S){ $("#view").innerHTML = emptyState(); fetch("seed.json",{cache:"no-store"}).then(r=>{ if(r.ok && $("#loadSeed")) $("#loadSeed").hidden=false; }).catch(()=>{}); return; }
   applyTheme();
     if(UI.tab==="calendario") renderCal();
@@ -613,8 +615,9 @@ function render(){
 function emptyState(){
   return `<div class="card empty stack" style="align-items:center">
     <h2 style="font-size:24px">Il registro è vuoto</h2>
-    <p class="muted" style="max-width:46ch;margin:0">Ripristina un backup salvato in precedenza (Impostazioni → Backup e dati → Esporta backup).</p>
+    <p class="muted" style="max-width:46ch;margin:0">${Cloud.available()?"Accedi con Google per scaricare i tuoi dati, oppure ripristina un backup.":"Ripristina un backup salvato in precedenza (Impostazioni → Backup e dati → Esporta backup)."}</p>
     <div class="row" style="justify-content:center">
+      ${Cloud.available()?`<button class="btn primary" id="gLogin">Accedi con Google</button>`:""}
       <button class="btn primary" id="loadSeed" hidden>Carica dati dal calendario</button>
       <label class="btn">Ripristina backup<input type="file" accept=".json,application/json" id="emptyRestore" hidden></label>
     </div><p class="small bad" id="emptyMsg"></p></div>`;
@@ -631,6 +634,95 @@ document.addEventListener("change", async e=>{
     try{ const d=JSON.parse(await e.target.files[0].text()); if(!isBackup(d)) throw 0; await Store.replaceAll(d.dati||d); render(); }
     catch(err){ $("#emptyMsg").textContent="Questo file non è un backup del Registro presenze."; }
   }
+});
+
+/* ============================ SALVATAGGIO SU GOOGLE ============================ */
+/* Accesso con Google (Firebase Auth) e copia dei dati in Firestore, nel documento utenti/<uid>/registro/dati.
+   La copia sul dispositivo resta: si lavora anche offline e al ritorno online vince la versione modificata più di recente. */
+const Cloud = {
+  user:null, db:null, ref:null, unsub:null, status:"off", err:"", timer:null, _p:null, lastSync:null,
+  available(){ return Store.mode==="local" && !!window.FIREBASE_CONFIG; },
+  load(){
+    if(this._p) return this._p;
+    const base="https://www.gstatic.com/firebasejs/10.12.2/";
+    const add=src=>new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src=src; sc.onload=res; sc.onerror=()=>rej(new Error("load")); document.head.appendChild(sc); });
+    this._p=(async()=>{ await add(base+"firebase-app-compat.js"); await add(base+"firebase-auth-compat.js"); await add(base+"firebase-firestore-compat.js");
+      if(!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG); this.db=firebase.firestore(); })();
+    this._p.catch(()=>{ this._p=null; });
+    return this._p;
+  },
+  async init(){
+    if(!this.available()) return;
+    try{ await this.load(); }catch(e){ this.set("err","Servizio Google non raggiungibile: i dati restano su questo dispositivo."); return; }
+    firebase.auth().getRedirectResult().catch(e=>this.set("err",this.msg(e)));
+    firebase.auth().onAuthStateChanged(u=>this.onUser(u));
+  },
+  msg(e){ const c=e&&e.code||""; return c==="auth/unauthorized-domain"?"Questo indirizzo non è autorizzato nel progetto Firebase.":c==="auth/network-request-failed"?"Nessuna connessione: riprova quando sei online.":c==="permission-denied"?"Accesso ai dati negato: controlla le regole di Firestore.":"Accesso con Google non riuscito ("+(c||e.message||"errore")+")."; },
+  async signIn(){
+    try{ await this.load(); }catch(e){ toast("Servizio Google non raggiungibile: controlla la connessione."); return; }
+    const pr=new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({prompt:"select_account"});
+    try{ await firebase.auth().signInWithPopup(pr); }
+    catch(e){
+      if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/cancelled-popup-request"].includes(e.code)) return firebase.auth().signInWithRedirect(pr);
+      if(e.code!=="auth/popup-closed-by-user") { this.set("err",this.msg(e)); toast(this.msg(e)); }
+    }
+  },
+  async signOut(){ if(this.unsub) this.unsub(); this.unsub=null; try{ await firebase.auth().signOut(); }catch(e){} },
+  async onUser(u){
+    this.user=u;
+    if(!u){ if(this.unsub) this.unsub(); this.unsub=null; this.ref=null; this.set("off"); render(); return; }
+    this.ref=this.db.collection("utenti").doc(u.uid).collection("registro").doc("dati");
+    this.set("pending");
+    try{
+      const snap=await this.ref.get(), remote=snap.exists?snap.data().dati:null;
+      const lt=S?.meta?.ultimaModifica||"", rt=remote?.meta?.ultimaModifica||"";
+      if(remote && (!S || rt>lt)){
+        if(S) await Store.saveAutoBackup();
+        S=normalize(clone(remote)); Store.writeLocal(); toast("Dati scaricati da Google");
+      } else if(S){ await this.push(); if(!remote) toast("Dati salvati su Google"); }
+      this.listen(); this.set("ok"); render();
+    }catch(e){ this.set("err",this.msg(e)); render(); }
+  },
+  listen(){
+    if(this.unsub) this.unsub();
+    this.unsub=this.ref.onSnapshot(snap=>{
+      if(!snap.exists || snap.metadata.hasPendingWrites) return;
+      const r=snap.data().dati; if(!r) return;
+      if((r.meta?.ultimaModifica||"") > (S?.meta?.ultimaModifica||"") && !Store.dirty.size && !this.timer){
+        S=normalize(clone(r)); Store.writeLocal(); this.lastSync=new Date(); render();
+      }
+    }, e=>this.set("err",this.msg(e)));
+  },
+  schedulePush(now){
+    if(!this.user || !this.ref || !S) return;
+    this.set("pending");
+    clearTimeout(this.timer);
+    this.timer=setTimeout(()=>{ this.timer=null; this.push().catch(e=>this.set("err",this.msg(e))); }, now?0:1200);
+  },
+  async push(){
+    if(!this.ref || !S) return;
+    await this.ref.set({ dati: JSON.parse(JSON.stringify({config:S.config, anni:S.anni, meta:S.meta})), aggiornatoIl: firebase.firestore.FieldValue.serverTimestamp() });
+    this.lastSync=new Date(); this.set("ok");
+  },
+  set(st,msg=""){ this.status=st; this.err=msg; const el=$("#cloudState"); if(el) el.innerHTML=this.stateHtml(); },
+  stateHtml(){
+    if(!this.user) return this.err?`<span class="bad">${esc(this.err)}</span>`:`Non collegato: i dati sono solo su questo dispositivo.`;
+    const who=esc(this.user.email||this.user.displayName||"account Google");
+    return this.status==="ok"?`🟢 Collegato come <b>${who}</b> · dati salvati su Google${this.lastSync?` alle ${this.lastSync.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}`:""}`
+      : this.status==="pending"?`🟠 Collegato come <b>${who}</b> · salvataggio in corso…`
+      : `🔴 Collegato come <b>${who}</b> · ${esc(this.err||"salvataggio non riuscito")}`;
+  }
+};
+function cloudCard(){
+  if(!Cloud.available()) return "";
+  return `<div class="card"><h2>Salvataggio su Google</h2>
+    <p class="small muted" style="margin:0 0 10px">Accedi con il tuo account Google: i dati vengono salvati online in automatico e, accedendo da un altro telefono o dal PC, li ritrovi tutti.</p>
+    <p id="cloudState" style="margin:0 0 10px">${Cloud.stateHtml()}</p>
+    ${Cloud.user?`<button class="btn" id="gLogout">Esci dall'account</button>`:`<button class="btn primary" id="gLogin">Accedi con Google</button>`}</div>`;
+}
+document.addEventListener("click", e=>{
+  if(e.target.closest("#gLogin")) Cloud.signIn();
+  if(e.target.closest("#gLogout")) Cloud.signOut();
 });
 
 /* ============================ CALENDARIO ============================ */
@@ -1128,9 +1220,9 @@ async function exportJSON(){
 }
 function setBackup(){
   const cloud = Store.mode==="cloud";
-  $("#setBody").innerHTML = `<div class="card"><h2>Backup e dati</h2>
-    ${!cloud && (!S.meta.ultimaEsportazione || Date.now()-Date.parse(S.meta.ultimaEsportazione)>14*864e5)?`<p class="notice bad" style="margin:0 0 12px"><b>Backup da fare:</b> ${S.meta.ultimaEsportazione?"l'ultimo è di più di 14 giorni fa":"non hai ancora esportato nessun backup"}. Il pallino rosso su Impostazioni sparisce dopo l'esportazione.</p>`:""}
-    <p class="notice ${cloud?"":"warn"}" style="margin:0 0 12px">${cloud?"I dati sono salvati nel cloud del tuo account e si sincronizzano su tutti i dispositivi da cui apri l'app. Un backup ogni tanto resta comunque una buona abitudine.":"<b>I dati sono salvati solo su questo dispositivo, in questo browser.</b> Se svuoti i dati del browser o cambi telefono li perdi: esporta un backup regolarmente."}</p>
+  $("#setBody").innerHTML = `${cloudCard()}<div class="card"><h2>Backup e dati</h2>
+    ${!cloud && !Cloud.user && (!S.meta.ultimaEsportazione || Date.now()-Date.parse(S.meta.ultimaEsportazione)>14*864e5)?`<p class="notice bad" style="margin:0 0 12px"><b>Backup da fare:</b> ${S.meta.ultimaEsportazione?"l'ultimo è di più di 14 giorni fa":"non hai ancora esportato nessun backup"}. Il pallino rosso su Impostazioni sparisce dopo l'esportazione.</p>`:""}
+    <p class="notice ${cloud||Cloud.user?"":"warn"}" style="margin:0 0 12px">${cloud||Cloud.user?"I dati sono salvati online e si sincronizzano su tutti i dispositivi da cui accedi. Un backup ogni tanto resta comunque una buona abitudine.":"<b>I dati sono salvati solo su questo dispositivo, in questo browser.</b> Se svuoti i dati del browser o cambi telefono li perdi: accedi con Google qui sopra oppure esporta un backup regolarmente."}</p>
     <div class="row"><button class="btn primary" id="bExp">📥 Esporta backup</button>
     <label class="btn">📤 Importa backup<input type="file" id="bImp" accept=".json,application/json" hidden></label></div>
     <p class="small muted" style="margin:10px 0 0">Il backup (JSON) contiene anni, giornate, codici, congedo, permessi, straordinari, note, parametri annuali e preferenze. Ultima esportazione: ${S.meta.ultimaEsportazione?fmtDate(S.meta.ultimaEsportazione.slice(0,10)):"mai"}.</p>
@@ -1289,8 +1381,8 @@ function setDati(){
     <div class="tile"><span>Primo giorno</span><b style="font-size:24px">${fmtDate(S.config.dataInizio)}</b></div></div>
     <dl class="kv" style="margin-top:14px"><dt>Ultima modifica</dt><dd>${S.meta.ultimaModifica?new Date(S.meta.ultimaModifica).toLocaleString("it-IT"):"—"}</dd>
     <dt>Ultima esportazione</dt><dd>${S.meta.ultimaEsportazione?new Date(S.meta.ultimaEsportazione).toLocaleString("it-IT"):"mai"}</dd>
-    <dt>Dove sono salvati</dt><dd>${Store.mode==="cloud"?"Cloud del tuo account (sincronizzati)":"Solo questo browser"}</dd>
-    <dt>Sincronizzazione</dt><dd class="${Store.status==="ok"?"ok":Store.status==="pending"?"warn":"bad"}">${Store.mode==="cloud"?(Store.status==="ok"?"🟢 Dati sincronizzati":Store.status==="pending"?"🟠 Modifiche non sincronizzate":"🔴 Errore sincronizzazione"):"Non prevista: dati locali"}</dd>
+    <dt>Dove sono salvati</dt><dd>${Store.mode==="cloud"?"Cloud del tuo account (sincronizzati)":Cloud.user?"Questo dispositivo e Google (sincronizzati)":"Solo questo browser"}</dd>
+    <dt>Sincronizzazione</dt><dd class="${Store.status==="ok"?"ok":Store.status==="pending"?"warn":"bad"}">${Store.mode==="cloud"?(Store.status==="ok"?"🟢 Dati sincronizzati":Store.status==="pending"?"🟠 Modifiche non sincronizzate":"🔴 Errore sincronizzazione"):(Cloud.user?(Cloud.status==="ok"?"🟢 Salvati su Google":Cloud.status==="pending"?"🟠 Salvataggio in corso":"🔴 "+esc(Cloud.err)):"Non attiva: accedi con Google in Backup e dati")}</dd>
     ${S.meta.importatoIl?`<dt>Import dal calendario</dt><dd>${fmtDate(S.meta.importatoIl)}</dd>`:""}</dl></div>
   <div class="card"><h2>Controlli</h2>
     <p style="margin:0 0 8px">${ver.length?`Residui di congedo annotati nel calendario: <b class="${ko.length?"bad":"ok"}">${ver.length-ko.length} su ${ver.length} coincidono</b> con il calcolo dell'app.`:"Nessun residuo annotato da confrontare."}</p>
@@ -1354,6 +1446,7 @@ document.documentElement.lang ||= "it";
   const h = location.hash.slice(1); if(["calendario","report","impostazioni"].includes(h)) UI.tab=h;
   try{ await Store.init(); }catch(e){ S=null; Store.setStatus("err","Impossibile leggere i dati: ricarica la pagina."); }
   Store.setStatus(Store.status);
+  Cloud.init();
   if(S){ // nuovo anno: crea il calendario dell'anno in corso se manca
     const cy=todayStr().slice(0,4), ys=Object.keys(S.anni).map(Number);
     if(!S.anni[cy] && +cy>Math.max(...ys)){
