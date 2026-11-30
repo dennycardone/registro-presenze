@@ -171,6 +171,22 @@ body.calmode .wd{height:20px;line-height:16px;padding:2px 0}
 .grid.compact .day .num{font-size:14px}
 .grid.compact .day{padding-top:2px;padding-bottom:2px}
 
+/* pagina giornata */
+.dpage{position:fixed;left:0;top:0;width:100%;height:var(--appvh,100vh);background:var(--bg);z-index:40;display:flex;flex-direction:column}
+.dtop{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;border-bottom:1px solid var(--line);background:var(--surface)}
+.dtop h3{flex:1;font-size:17px;text-transform:capitalize;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dback{background:none;border:0;font-size:30px;line-height:1;padding:0 10px 4px;color:var(--ink);cursor:pointer}
+.dclear{font-size:13px;padding:6px 10px;color:var(--bad,#c0392b)}
+.dbody{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px;max-width:560px;width:100%;margin:0 auto}
+.dbody .chips{gap:5px}.dbody .chip{padding:5px 9px;font-size:13px}
+.dbody input[type=text]{width:100%;padding:8px 10px}
+.trs{display:flex;flex-direction:column;gap:6px}
+.tr{display:grid;grid-template-columns:minmax(0,1fr) 40px 44px 72px 72px;gap:4px;align-items:center}
+.tr input{padding:6px 4px;font-size:13.5px;min-width:0;width:100%;text-align:center}
+.trl{font-size:12.5px;overflow-wrap:anywhere;font-weight:600;line-height:1.15}.trl i{display:block;font-style:normal;font-weight:400;font-size:11.5px;color:var(--muted)}
+.tr.th span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:center}
+.dbar{display:flex;gap:8px;justify-content:flex-end;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.dbar .btn{flex:1;max-width:200px}
 /* sheet */
 .scrim{position:fixed;left:0;top:0;width:100%;height:var(--appvh,100vh);background:rgb(10 16 22 / .45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--surface);width:100%;max-width:560px;max-height:calc(var(--appvh,100vh) * .92);overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
@@ -853,38 +869,26 @@ function openDay(ds){
   const pH=Math.floor((rec.permessoMin||0)/60), pM=(rec.permessoMin||0)%60;
   const f1=(rec.straordinarioFasce||[])[0]||{}, pf=(rec.permessoFascia)||{}, ff=(rec.flessibilitaFascia)||{};
   const xH=Math.floor((rec.flessibilitaMin||0)/60), xM=(rec.flessibilitaMin||0)%60;
-  $("#modal").innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
-    <div class="row" style="justify-content:space-between"><h3 id="shT">${esc(fmtDate(ds,true))}</h3><button class="btn ghost" id="shX" aria-label="Chiudi">✕</button></div>
-    ${ec&&ec.auto?`<p class="notice small" style="margin:0">Oggi risulta <b>${esc(codeById(ec.id).nome)}</b> in automatico. Scegli un codice per registrarlo diversamente.</p>`:""}
-    <div class="stack" style="gap:8px"><span class="lbl">Stato della giornata</span>
-      <span class="small muted">Puoi sceglierne più di uno (es. Corso e Trasferta). Il congedo si sceglie da solo.</span>
+  const tr=(id,lab,H,M,f,info)=>`<div class="tr"><span class="trl">${lab}${info?` <i id="${info}"></i>`:""}</span>
+      <input type="number" id="${id}H" min="0" max="24" value="${H||""}" placeholder="h" aria-label="${lab} ore"><input type="number" id="${id}M" min="0" max="59" value="${M||""}" placeholder="m" aria-label="${lab} minuti">
+      <input type="time" id="${id}Da" value="${esc(f.dalle||"")}" aria-label="${lab} dalle"><input type="time" id="${id}A" value="${esc(f.alle||"")}" aria-label="${lab} alle"></div>`;
+  $("#modal").innerHTML = `<div class="dpage" id="scrim" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <div class="dtop"><button class="dback" id="shX" aria-label="Indietro">‹</button><h3 id="shT">${esc(fmtDate(ds,true).replace(/^(\S{3})\S*/,"$1"))}</h3><button class="btn ghost dclear" id="shClear" ${dayRec(ds)?"":"disabled"} aria-label="Svuota giornata">Svuota</button></div>
+    <div class="dbody">
       <div class="chips" id="chips"><button class="chip" data-c="" aria-pressed="${!selArr.length}">Nessuno</button>
-      ${Object.entries(groups).map(([k,cs])=>cs.map(c=>`<button class="chip" data-c="${esc(c.id)}" style="--c:${esc(c.colore)}" aria-pressed="${selArr.includes(c.id)}"><span class="dot"></span>${esc(c.nome)}</button>`).join("")).join("")}</div></div>
-    <div id="congBox" class="stack" style="gap:8px" hidden><span class="lbl">Scala il giorno dal congedo dell'anno</span><div class="chips" id="congYears"></div></div>
-    <div id="altroBox" class="stack" style="gap:14px">
-    <label class="switch"><input type="checkbox" id="fTurno" ${rec.turno?"checked":""}> Turno pomeridiano</label>
-    <label class="f" id="detBox">Attività svolta (mezzo e intervento)<input type="text" id="fDet" value="${esc(rec.dettaglio||"")}" placeholder="es. st4 c5"></label>
-    <div class="two">
-      <div class="stack" style="gap:6px"><span class="lbl">Straordinario</span>
-        <div class="hm"><input type="number" id="oH" min="0" max="24" value="${oH||""}" placeholder="0" aria-label="Ore straordinario"> h <input type="number" id="oM" min="0" max="59" value="${oM||""}" placeholder="0" aria-label="Minuti straordinario"> min</div>
-        <div class="hm small muted">dalle <input type="time" id="oDa" value="${esc(f1.dalle||"")}"> alle <input type="time" id="oA" value="${esc(f1.alle||"")}"></div></div>
-      <div class="stack" style="gap:6px"><span class="lbl">Permesso</span>
-        <span class="small muted" id="permInfo"></span>
-        <div class="hm"><input type="number" id="pH" min="0" max="24" value="${pH||""}" placeholder="0" aria-label="Ore permesso"> h <input type="number" id="pM" min="0" max="59" value="${pM||""}" placeholder="0" aria-label="Minuti permesso"> min</div>
-        <div class="hm small muted">dalle <input type="time" id="pDa" value="${esc(pf.dalle||"")}"> alle <input type="time" id="pA" value="${esc(pf.alle||"")}"></div></div>
-      <div class="stack" style="gap:6px"><span class="lbl">Flessibilità</span>
-        <span class="small muted" id="flexInfo"></span>
-        <div class="hm"><input type="number" id="xH" min="0" max="24" value="${xH||""}" placeholder="0" aria-label="Ore flessibilità"> h <input type="number" id="xM" min="0" max="59" value="${xM||""}" placeholder="0" aria-label="Minuti flessibilità"> min</div>
-        <div class="hm small muted">dalle <input type="time" id="xDa" value="${esc(ff.dalle||"")}"> alle <input type="time" id="xA" value="${esc(ff.alle||"")}"></div></div>
+      ${Object.entries(groups).map(([k,cs])=>cs.map(c=>`<button class="chip" data-c="${esc(c.id)}" style="--c:${esc(c.colore)}" aria-pressed="${selArr.includes(c.id)}"><span class="dot"></span>${esc(c.nome)}</button>`).join("")).join("")}</div>
+      <div id="congBox" class="stack" style="gap:6px" hidden><span class="lbl">Scala dal congedo</span><div class="chips" id="congYears"></div><div id="congInfo"></div></div>
+      <div id="altroBox" class="stack" style="gap:10px">
+        <input type="text" id="fDet" value="${esc(rec.dettaglio||"")}" placeholder="Attività svolta (es. st4 c5)" aria-label="Attività svolta">
+        <label class="switch"><input type="checkbox" id="fTurno" ${rec.turno?"checked":""}> Turno pomeridiano</label>
+        <div class="trs"><div class="tr th"><span></span><span>ore</span><span>min</span><span>dalle</span><span>alle</span></div>
+        ${tr("o","Straordinario",oH,oM,f1,"")}
+        ${tr("p","Permesso",pH,pM,pf,"permInfo")}
+        ${tr("x","Flessibilità",xH,xM,ff,"flexInfo")}</div>
+        <input type="text" id="fNote" value="${esc(rec.note||"")}" placeholder="Nota" aria-label="Nota">
+      </div>
     </div>
-    <label class="f">Note<textarea id="fNote" placeholder="Aggiungi una nota">${esc(rec.note||"")}</textarea></label>
-    </div>
-    <div id="congInfo"></div>
-    ${rec.origine?`<p class="small muted" style="margin:0">Origine: ${esc(rec.origine)}${rec.modificatoIl?` · modificato il ${esc(fmtDate(rec.modificatoIl.slice(0,10)))}`:""}</p>`:""}
-    <div class="row" style="justify-content:space-between">
-      <button class="btn danger" id="shClear" ${dayRec(ds)?"":"disabled"}>Svuota giornata</button>
-      <div class="row"><button class="btn" id="shCancel">Annulla</button><button class="btn primary" id="shSave">Salva</button></div>
-    </div></div></div>`;
+    <div class="dbar"><button class="btn" id="shCancel">Annulla</button><button class="btn primary" id="shSave">Salva</button></div></div>`;
   // anni selezionabili: quello della giornata e i 2 precedenti
   const dy=+ds.slice(0,4), anniCong=[dy-2,dy-1,dy].map(String);
   const prima = clone(L.beforeDay(ds));
@@ -899,25 +903,28 @@ function openDay(ds){
     let chk="";
     const rc = rec.residuoCalendario;
     if(rc){ let ok=tot(after)===rc.totale; for(const [k,v] of Object.entries(rc.perAnno||{})) if((after[k]||0)!==v) ok=false;
-      chk = `<br>Annotato nel calendario: ${rc.totale} (${bucketsTxt(rc.perAnno)}) — <b class="${ok?"ok":"bad"}">${ok?"coincide":"non coincide"}</b>`; }
-    box.innerHTML = `<p class="notice small" style="margin:0">Congedo residuo dopo questa giornata: <b>${tot(after)}</b> (${bucketsTxt(after)})${chk}</p>`;
+      chk = ` · calendario ${rc.totale} <b class="${ok?"ok":"bad"}">${ok?"✓":"✗"}</b>`; }
+    box.innerHTML = `<p class="small muted" style="margin:0">Residuo dopo: <b>${tot(after)}</b> (${bucketsTxt(after)})${chk}</p>`;
   };
   { const [py,pmm]=parts(ds); const pp=permessiMese(py,pmm), mine=dayRec(ds)?.permessoMin||0;
-    $("#permInfo").textContent = `${MESI[pmm-1]}: disponibili ${fmtHM(pp.residui+mine)} su ${fmtHM(pp.spettanti)} (si azzerano il 1° del mese)`; }
+    $("#permInfo").textContent = `disp. ${fmtHM(pp.residui+mine)}`; }
   { const sm=semestre(semKey(ds)), mine=dayRec(ds)?.flessibilitaMin||0;
-    $("#flexInfo").textContent = `Scala dallo straordinario. Saldo ${semNome(sm.k).toLowerCase()}: ${fmtHM(sm.saldo+mine)}`; }
+    $("#flexInfo").textContent = `saldo ${fmtHM(sm.saldo+mine)}`; }
   const detVis=()=>{};
   congMode(); congInfo(); detVis();
   $("#congYears").onclick = e=>{ const b=e.target.closest("[data-y]"); if(!b) return; congAnno=b.dataset.y; drawYears(); congInfo(); };
   const close = ()=>{ $("#modal").innerHTML=""; };
   $("#shX").onclick=close; $("#shCancel").onclick=close;
-  $("#scrim").onclick = e=>{ if(e.target.id==="scrim") close(); };
   document.addEventListener("keydown", function k(e){ if(e.key==="Escape"){ close(); document.removeEventListener("keydown",k); } });
   $("#chips").onclick = e=>{ const b=e.target.closest(".chip"); if(!b) return; const id=b.dataset.c;
     if(!id) selArr=[];
     else if(selArr.includes(id)) selArr=selArr.filter(x=>x!==id);
     else if(codeById(id)?.scalaCongedo) selArr=[id];
-    else selArr=[...selArr.filter(x=>!codeById(x)?.scalaCongedo), id];
+    else { const NOLAV=["distolto","visita_medica","malattia","riposo"];
+      selArr=selArr.filter(x=>!codeById(x)?.scalaCongedo);
+      if(id==="lavoro") selArr=selArr.filter(x=>!NOLAV.includes(x));
+      if(NOLAV.includes(id)) selArr=selArr.filter(x=>x!=="lavoro");
+      selArr=[...selArr, id]; }
     sel = selArr[0] || "";
     $("#chips").querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed", x.dataset.c ? selArr.includes(x.dataset.c) : !selArr.length));
     congMode(); congInfo(); detVis(); };

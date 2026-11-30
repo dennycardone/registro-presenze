@@ -16,7 +16,7 @@ Il registro Excel di un collega è servito solo come modello di struttura e di l
 | Voce | Regola |
 |---|---|
 | Giornata lavorata | Giornata con almeno uno stato «lavorativo» (Lavoro, Scambi, AT in turno, Distolto, Visita medica, Corso, Trasferta). Con più stati conta una volta sola. «41 bis» e «ordine cattedrale» sono attività del codice Lavoro. |
-| Congedo (= ferie) | Ogni giornata di congedo scala 1 giorno dall'anno scelto (anno della giornata o i 2 precedenti). Se non scegli, scala dall'anno più vecchio con giorni disponibili. La spettanza di un anno viene accreditata il 1° gennaio. Il congedo si seleziona da solo, senza altri stati. |
+| Congedo (= ferie) | Ogni giornata di congedo scala 1 giorno dall'anno scelto (anno della giornata o i 2 precedenti). Se non scegli, scala dall'anno più vecchio con giorni disponibili. La spettanza di un anno viene accreditata il 1° gennaio. Il congedo si seleziona da solo, senza altri stati. Lavoro non si combina con Distolto, Visita medica, Malattia e Riposo. |
 | Residui di avvio | Al 25/09/2025: 28 giorni del 2024 e 18 del 2025, ricostruiti dalle annotazioni del calendario. |
 | Straordinario | Ore e minuti per giornata. Si accumula per semestre (gennaio–giugno, luglio–dicembre): il 1° gennaio e il 1° luglio il conteggio riparte da zero, lo storico resta nel Report. |
 | Flessibilità | Si usa come un permesso ma scala dal saldo straordinario del semestre. |
