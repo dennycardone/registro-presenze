@@ -161,10 +161,12 @@ body.calmode .wd{height:20px;line-height:16px;padding:2px 0}
 .dtop h3{flex:1;font-size:17px;text-transform:capitalize;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dback{background:none;border:0;font-size:30px;line-height:1;padding:0 10px 4px;color:var(--ink);cursor:pointer}
 .dclear{font-size:13px;padding:6px 10px;color:var(--bad,#c0392b)}
-.dbody{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;max-width:560px;width:100%;margin:0 auto}
+.dbody{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;max-width:560px;width:100%;margin:0 auto}
 .dbody .chips{gap:5px}.dbody .chip{padding:5px 9px;font-size:13px}
-.dbody input[type=text]{width:100%;padding:8px 10px}
+.dbody input[type=text]{width:100%;padding:8px 10px;height:38px}
 .trs{display:flex;flex-direction:column;gap:6px}
+.detrow{display:flex;gap:8px;align-items:center}.detrow input[type=text]{flex:1}
+.pomsw{flex:none;font-size:13px;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 10px;height:38px}
 .tr{display:grid;grid-template-columns:52px 52px minmax(0,1fr) minmax(0,1fr);gap:4px 6px;align-items:center}
 .tr input{padding:6px 4px;font-size:15px;min-width:0;width:100%;height:36px;text-align:center}
 .tr input[type=time]{padding:6px 6px;text-align:left}
@@ -316,6 +318,19 @@ body .calA .grid.compact .day .det{display:none}
 .cgm .av{margin-left:-4px}
 .car{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
 .carh{display:flex;justify-content:space-between;align-items:center}
+#carTurn{display:inline-flex;align-items:center;gap:6px;font-size:13px}#carTurn .av{margin:0;width:22px;height:22px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px}
+.ptile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 4px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
+.ptile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptile .av{width:38px;height:38px;font-size:16px;margin:0;filter:grayscale(1);opacity:.45}
+.ptile.on,.ptile[aria-pressed="true"]{border-style:solid;border-color:var(--ink);background:var(--surface);color:var(--ink)}
+.ptile.on .av,.ptile[aria-pressed="true"] .av{filter:none;opacity:1}
+.ptile.on{cursor:default}
+.gsel{display:flex;gap:6px;flex-wrap:wrap}
+.gpick{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 10px 0 3px;border-radius:99px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:600}
+.gpick .av{width:30px;height:30px;margin:0;font-size:12px}
+.gpick .cnt{font-weight:500;opacity:.55;font-size:12px}
+.gpick[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .carg{display:flex;align-items:center;gap:8px}
 .cargroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .cgrp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
@@ -965,15 +980,14 @@ function openDay(ds){
       ${Object.entries(groups).map(([k,cs])=>cs.map(c=>`<button class="chip" data-c="${esc(c.id)}" style="--c:${esc(c.colore)}" aria-pressed="${selArr.includes(c.id)}"><span class="dot"></span>${esc(c.nome)}</button>`).join("")).join("")}</div>
       <div id="congBox" class="stack" style="gap:6px" hidden><span class="lbl">Scala dal congedo</span><div class="chips" id="congYears"></div><div id="congInfo"></div></div>
       <div id="altroBox" class="stack" style="gap:10px">
-        <input type="text" id="fDet" value="${esc(rec.dettaglio||"")}" placeholder="Attività svolta (es. st4 c5)" aria-label="Attività svolta">
-        <label class="switch"><input type="checkbox" id="fTurno" ${rec.turno?"checked":""}> Turno pomeridiano</label>
-        <div class="trs"><div class="tr th"><span>ore</span><span>min</span><span>dalle</span><span>alle</span></div>
+        <div class="detrow"><input type="text" id="fDet" value="${esc(rec.dettaglio||"")}" placeholder="Attività (es. st4 c5)" aria-label="Attività svolta"><label class="switch pomsw"><input type="checkbox" id="fTurno" ${rec.turno?"checked":""}> Pomeriggio</label></div>
+                <div class="trs">
         ${tr("o","Straordinario",oH,oM,f1,"")}
         ${tr("p","Permesso",pH,pM,pf,"permInfo")}
         ${tr("x","Flessibilità",xH,xM,ff,"flexInfo")}</div>
         ${colleghi().length?`<div class="car"><div class="carh"><span class="lbl">Macchina</span><span id="carTurn" class="small"></span></div>
-          <div class="chips" id="carCon">${colleghi().map(c=>`<button class="chip pchip" data-p="${esc(c.id)}" aria-pressed="false">${avatar(c.id)}${esc(c.nome)}</button>`).join("")}</div>
-          <div class="carg" id="carGuidaBox" hidden><span class="small muted">Guida</span><div class="chips" id="carGuida"></div></div></div>`
+          <div class="pgrid" id="carCon"><div class="ptile on">${avatar("io")}<span>${esc(nomeP("io"))}</span></div>${colleghi().map(c=>`<button class="ptile" data-p="${esc(c.id)}" aria-pressed="false">${avatar(c.id)}<span>${esc(c.nome)}</span></button>`).join("")}</div>
+          <div class="carg" id="carGuidaBox" hidden><span class="small muted">Guida</span><div class="gsel" id="carGuida"></div></div></div>`
         :`<button class="btn sm" id="carSetup" style="align-self:flex-start">Turno macchine: aggiungi i colleghi</button>`}
         <input type="text" id="fNote" value="${esc(rec.note||"")}" placeholder="Nota" aria-label="Nota">
       </div>
@@ -1008,9 +1022,9 @@ function openDay(ds){
     if(!conArr.length){ $("#carGuidaBox").hidden=true; $("#carTurn").textContent=""; return; }
     const membri=["io",...conArr], g=CG[gruppoKey(conArr)], tocca=turnoDi(g,membri);
     if(!guidaScelta || !membri.includes(guida)) guida=tocca;
-    $("#carTurn").innerHTML=`Tocca a <b>${esc(nomeP(tocca))}</b>`;
+    $("#carTurn").innerHTML=`<span class="muted">Tocca a</span> ${avatar(tocca)}<b>${esc(nomeP(tocca))}</b>`;
     $("#carGuidaBox").hidden=false;
-    $("#carGuida").innerHTML=membri.map(p=>`<button class="chip pchip" data-g="${esc(p)}" aria-pressed="${p===guida}">${avatar(p)}${esc(nomeP(p))} <span class="muted">${g?.guide[p]||0}</span></button>`).join("");
+    $("#carGuida").innerHTML=membri.map(p=>`<button class="gpick" data-g="${esc(p)}" aria-pressed="${p===guida}" aria-label="Guida ${esc(nomeP(p))}">${avatar(p)}${esc(nomeP(p))}<span class="cnt">${g?.guide[p]||0}</span></button>`).join("");
   };
   if($("#carCon")){
     $("#carCon").onclick=e=>{ const b=e.target.closest("[data-p]"); if(!b) return; const id=b.dataset.p; conArr=conArr.includes(id)?conArr.filter(x=>x!==id):[...conArr,id]; drawCar(); };
