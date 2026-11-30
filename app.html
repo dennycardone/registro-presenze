@@ -166,7 +166,7 @@ body.calmode .wd{height:20px;line-height:16px;padding:2px 0}
 .dbody input[type=text]{width:100%;padding:8px 10px}
 .trs{display:flex;flex-direction:column;gap:6px}
 .tr{display:grid;grid-template-columns:52px 52px minmax(0,1fr) minmax(0,1fr);gap:4px 6px;align-items:center}
-.tr input{padding:6px 4px;font-size:15px;min-width:0;width:100%;height:38px;text-align:center}
+.tr input{padding:6px 4px;font-size:15px;min-width:0;width:100%;height:36px;text-align:center}
 .tr input[type=time]{padding:6px 6px;text-align:left}
 .trl{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;line-height:1.2;margin-top:2px}.trl i{font-style:normal;font-weight:400;font-size:12px;color:var(--muted)}
 .tr.th{margin-bottom:-4px}.tr.th span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:center}
@@ -302,6 +302,17 @@ body .calA .grid.compact .day .det{display:none}
 .dpi b{color:var(--ink);font-weight:600}
 @media (min-width:900px){html:not(.phone) body .calA{margin:0}html:not(.phone) .calA .day .code{font-size:12.5px}html:not(.phone) .calA .day .det{font-size:11.5px}html:not(.phone) .calA .day .num{font-size:16px}}
 /* turno macchine */
+.av{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700;font-style:normal;margin-left:-5px}
+.av.lg{width:52px;height:52px;font-size:20px;margin:0}
+.pchip{padding-left:6px!important}
+.chip.fixed{cursor:default}
+.prow{display:flex;align-items:center;gap:10px}
+.avpick{cursor:pointer;position:relative;flex:none}
+.prow{position:relative}.nof{position:absolute;left:-6px;top:-6px;width:24px;height:24px;border-radius:50%;border:2px solid var(--surface);background:var(--ink);color:var(--bg);font-size:15px;line-height:18px;padding:0;z-index:1}
+.car .chip{font-size:12.5px;padding:4px 9px}
+.avpick::after{content:"+";position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:15px;line-height:19px;text-align:center;border:2px solid var(--surface)}
+.cgm span{display:inline-flex;align-items:center;gap:6px}
+.cgm .av{margin-left:-4px}
 .car{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
 .carh{display:flex;justify-content:space-between;align-items:center}
 .carg{display:flex;align-items:center;gap:8px}
@@ -485,7 +496,16 @@ function normalize(d){
   if(c.domenicaRiposo===undefined) c.domenicaRiposo=true;
   c.preferenze = Object.assign({tema:"auto",primoGiorno:1,formatoData:"gg/mm/aaaa"}, c.preferenze||{});
   c.anniArchiviati ||= [];
-  c.macchina ||= {}; c.macchina.colleghi ||= [];
+  c.macchina ||= {}; c.macchina.colleghi ||= []; c.macchina.io ||= {nome:"Denny"};
+  { // un collega con il nome del titolare diventa il titolare stesso
+    const me=(c.macchina.io.nome||"").trim().toLowerCase(), dup=c.macchina.colleghi.filter(x=>(x.nome||"").trim().toLowerCase()===me);
+    if(dup.length){ const ids=dup.map(x=>x.id);
+      if(!c.macchina.io.foto){ const f=dup.find(x=>x.foto); if(f) c.macchina.io.foto=f.foto; }
+      c.macchina.colleghi=c.macchina.colleghi.filter(x=>!ids.includes(x.id));
+      for(const y of Object.keys(d.anni||{})) for(const r of Object.values(d.anni[y].giorni||{})) if(r.macchina){
+        r.macchina.con=(r.macchina.con||[]).filter(id=>!ids.includes(id)); if(ids.includes(r.macchina.guida)) r.macchina.guida="io";
+        if(!r.macchina.con.length) delete r.macchina; }
+      _migrato=true; } }
   const anni = d.anni || {};
   for(const y of Object.keys(anni)) anni[y].giorni ||= {};
   c.migrazioni ||= [];
@@ -951,7 +971,7 @@ function openDay(ds){
         ${tr("p","Permesso",pH,pM,pf,"permInfo")}
         ${tr("x","Flessibilità",xH,xM,ff,"flexInfo")}</div>
         ${colleghi().length?`<div class="car"><div class="carh"><span class="lbl">Macchina</span><span id="carTurn" class="small"></span></div>
-          <div class="chips" id="carCon">${colleghi().map(c=>`<button class="chip" data-p="${esc(c.id)}" aria-pressed="false">${esc(c.nome)}</button>`).join("")}</div>
+          <div class="chips" id="carCon">${colleghi().map(c=>`<button class="chip pchip" data-p="${esc(c.id)}" aria-pressed="false">${avatar(c.id)}${esc(c.nome)}</button>`).join("")}</div>
           <div class="carg" id="carGuidaBox" hidden><span class="small muted">Guida</span><div class="chips" id="carGuida"></div></div></div>`
         :`<button class="btn sm" id="carSetup" style="align-self:flex-start">Turno macchine: aggiungi i colleghi</button>`}
         <input type="text" id="fNote" value="${esc(rec.note||"")}" placeholder="Nota" aria-label="Nota">
@@ -987,9 +1007,9 @@ function openDay(ds){
     if(!conArr.length){ $("#carGuidaBox").hidden=true; $("#carTurn").textContent=""; return; }
     const membri=["io",...conArr], g=CG[gruppoKey(conArr)], tocca=turnoDi(g,membri);
     if(!guidaScelta || !membri.includes(guida)) guida=tocca;
-    $("#carTurn").innerHTML=`Tocca a <b>${tocca==="io"?"te":esc(nomeP(tocca))}</b>`;
+    $("#carTurn").innerHTML=`Tocca a <b>${esc(nomeP(tocca))}</b>`;
     $("#carGuidaBox").hidden=false;
-    $("#carGuida").innerHTML=membri.map(p=>`<button class="chip" data-g="${esc(p)}" aria-pressed="${p===guida}">${esc(nomeP(p))} <span class="muted">${g?.guide[p]||0}</span></button>`).join("");
+    $("#carGuida").innerHTML=membri.map(p=>`<button class="chip pchip" data-g="${esc(p)}" aria-pressed="${p===guida}">${avatar(p)}${esc(nomeP(p))} <span class="muted">${g?.guide[p]||0}</span></button>`).join("");
   };
   if($("#carCon")){
     $("#carCon").onclick=e=>{ const b=e.target.closest("[data-p]"); if(!b) return; const id=b.dataset.p; conArr=conArr.includes(id)?conArr.filter(x=>x!==id):[...conArr,id]; drawCar(); };
@@ -1060,7 +1080,15 @@ function toast(msg){
 
 /* ============================ TURNO MACCHINE ============================ */
 function colleghi(){ return (S.config.macchina?.colleghi||[]).filter(c=>c.nome); }
-function nomeP(id){ return id==="io" ? "Tu" : ((S.config.macchina?.colleghi||[]).find(c=>c.id===id)?.nome || "?"); }
+function persona(id){ return id==="io" ? (S.config.macchina?.io||{nome:"Denny"}) : ((S.config.macchina?.colleghi||[]).find(c=>c.id===id) || {nome:"?"}); }
+function nomeP(id){ return persona(id).nome || "?"; }
+/** Foto tonda della persona, o l'iniziale se non c'è la foto. */
+function avatar(id, cls=""){ const p=persona(id); return p.foto ? `<img class="av ${cls}" src="${esc(p.foto)}" alt="">` : `<span class="av ${cls}" aria-hidden="true">${esc((p.nome||"?").trim().charAt(0).toUpperCase())}</span>`; }
+/** Ritaglia l'immagine al centro, la riduce a 160×160 e la restituisce come JPEG compatto. */
+function fotoTonda(file){ return new Promise((ok,ko)=>{ const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{ const n=160, cv=document.createElement("canvas"); cv.width=cv.height=n; const k=Math.min(img.width,img.height);
+    cv.getContext("2d").drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,n,n); URL.revokeObjectURL(url); ok(cv.toDataURL("image/jpeg",0.82)); };
+  img.onerror=()=>{ URL.revokeObjectURL(url); ko(new Error("immagine non leggibile")); }; img.src=url; }); }
 function gruppoKey(con){ return ["io",...[...con].sort()].join(","); }
 /** Ogni combinazione di persone ha il suo conto, indipendente dalle altre. */
 function carGroups(primaDi){
@@ -1176,8 +1204,8 @@ function renderReport(){
   { const G=Object.values(carGroups()).sort((a,b)=>a.ultimoViaggio<b.ultimoViaggio?1:-1);
     if(G.length) h += `<section class="card" style="margin-top:14px"><h2>Turno macchine</h2><div class="cargroups">${G.map(g=>`<div class="cgrp">
       <div class="cgh"><b>${g.membri.map(p=>esc(nomeP(p))).join(" · ")}</b><span class="small muted">${g.viaggi} ${g.viaggi===1?"viaggio":"viaggi"}</span></div>
-      <div class="cgm">${g.membri.map(p=>`<span class="${p===g.prossimo?"next":""}">${esc(nomeP(p))} <b>${g.guide[p]||0}</b></span>`).join("")}</div>
-      <div class="small">Prossimo: <b>${g.prossimo==="io"?"tu":esc(nomeP(g.prossimo))}</b></div></div>`).join("")}</div></section>`; }
+      <div class="cgm">${g.membri.map(p=>`<span class="${p===g.prossimo?"next":""}">${avatar(p)}${esc(nomeP(p))} <b>${g.guide[p]||0}</b></span>`).join("")}</div>
+      <div class="small">Prossimo: <b>${esc(nomeP(g.prossimo))}</b></div></div>`).join("")}</div></section>`; }
   // Mezzi
   const mz = Object.entries(st.mezzi).sort((x,y)=>y[1]-x[1]);
   if(mz.length){ const mx=mz[0][1]; h += `<section class="card" style="margin-top:14px"><h2>Mezzi su cui hai lavorato</h2><div class="hbar">${mz.slice(0,12).map(([k,v])=>`<span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/mx*100}%"></div></div><b>${v}</b>`).join("")}</div>${mz.length>12?`<p class="small muted" style="margin:8px 0 0">Altri ${mz.length-12} mezzi con meno interventi.</p>`:""}</section>`; }
@@ -1515,14 +1543,25 @@ function spiegaDiff(v){
   return `Differenza di ${d>0?"+":""}${d} giorni: controlla le giornate di congedo precedenti o i residui di avvio.`;
 }
 function setMacchine(){
-  const L=S.config.macchina.colleghi, used={};
+  const M=S.config.macchina, L=M.colleghi, used={};
   for(const y of Object.keys(S.anni)) for(const r of Object.values(S.anni[y].giorni)) (r.macchina?.con||[]).forEach(id=>used[id]=1);
-  $("#setBody").innerHTML = `<div class="card"><h2>Colleghi in macchina</h2>
-    <div class="stack" style="gap:8px">${L.map((c,i)=>`<div class="row"><input type="text" data-i="${i}" value="${esc(c.nome)}" class="grow" aria-label="Nome collega"><button class="btn sm danger" data-del="${i}" ${used[c.id]?"disabled title=\"Ha già dei viaggi registrati\"":""}>Elimina</button></div>`).join("")}</div>
-    <div class="row" style="margin-top:12px"><input type="text" id="newP" placeholder="Nome" class="grow"><button class="btn primary" id="addP">Aggiungi</button></div></div>`;
+  const riga=(id,nome,i)=>`<div class="prow">
+    <label class="avpick" title="Scegli la foto">${avatar(id,"lg")}<input type="file" accept="image/*" data-foto="${id}" hidden></label>
+    <input type="text" ${id==="io"?'id="ioNome"':`data-i="${i}"`} value="${esc(nome)}" class="grow" aria-label="Nome">
+    ${persona(id).foto?`<button class="nof" data-nof="${id}" aria-label="Togli la foto di ${esc(nome)}">×</button>`:""}
+    ${id==="io"?"":`<button class="btn sm danger" data-del="${i}" ${used[id]?"disabled title=\"Ha già dei viaggi registrati\"":""}>Elimina</button>`}</div>`;
+  $("#setBody").innerHTML = `<div class="card"><h2>Turno macchine</h2>
+    <div class="stack" style="gap:10px">${riga("io",M.io.nome||"",-1)}${L.map((c,i)=>riga(c.id,c.nome,i)).join("")}</div>
+    <div class="row" style="margin-top:12px"><input type="text" id="newP" placeholder="Nome del collega" class="grow"><button class="btn primary" id="addP">Aggiungi</button></div></div>`;
+  $("#ioNome").onchange=e=>{ const v=e.target.value.trim(); if(!v) return; M.io.nome=v; Store.touch("config"); toast("Nome aggiornato"); };
   $("#setBody").querySelectorAll("input[data-i]").forEach(inp=>inp.onchange=()=>{ const v=inp.value.trim(); if(!v) return; L[+inp.dataset.i].nome=v; Store.touch("config"); toast("Nome aggiornato"); });
+  $("#setBody").querySelectorAll("input[data-foto]").forEach(inp=>inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return;
+    try{ persona(inp.dataset.foto).foto=await fotoTonda(f); Store.touch("config"); setMacchine(); toast("Foto salvata"); }catch(e){ toast("Non riesco a leggere questa immagine"); } });
+  $("#setBody").querySelectorAll("[data-nof]").forEach(b=>b.onclick=()=>{ delete persona(b.dataset.nof).foto; Store.touch("config"); setMacchine(); });
   $("#setBody").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ L.splice(+b.dataset.del,1); Store.touch("config"); setMacchine(); });
-  $("#addP").onclick=()=>{ const v=$("#newP").value.trim(); if(!v) return; L.push({id:"p"+Date.now().toString(36), nome:v}); Store.touch("config"); setMacchine(); toast(`${v} aggiunto`); };
+  $("#addP").onclick=()=>{ const v=$("#newP").value.trim(); if(!v) return;
+    if(v.toLowerCase()===(M.io.nome||"").toLowerCase()){ toast(`${v} è già il titolare del registro`); return; }
+    L.push({id:"p"+Date.now().toString(36), nome:v}); Store.touch("config"); setMacchine(); toast(`${v} aggiunto`); };
 }
 function setGenerali(){
   const p=S.config.preferenze;
