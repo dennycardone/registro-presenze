@@ -152,9 +152,17 @@ td.n,th.n{text-align:right}
   .card{padding:12px}
 }
 .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.hpicks{display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap}
+.hpick{position:relative;display:inline-flex;align-items:center;cursor:pointer;border-radius:8px;padding:0 4px}
+.hpick:hover,.hpick:focus-within{background:var(--surface-2)}
+.hpick select{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;padding:0 22px 0 0;cursor:pointer;min-width:0}
+.hpick select:focus{outline:none}
+.hpick span{position:absolute;right:4px;font-size:.6em;color:var(--muted);pointer-events:none}
+.hpick.yr{color:var(--muted);font-weight:500;font-size:.8em}
+.hpick option{font-family:var(--f-body);font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink);background:var(--surface)}
 body.calmode .wrap{padding-bottom:calc(var(--nav-h) + 4px + env(safe-area-inset-bottom,0px))}
 @media (min-width:900px){html:not(.phone) body.calmode .wrap{padding-bottom:12px}}
-body.calmode .calcard{padding-bottom:6px;margin-bottom:0}
+body.calmode .calcard{padding-bottom:6px;margin-bottom:0;margin-top:0}
 body.calmode .months{margin-bottom:6px}
 body.calmode .filtrobar{margin-bottom:6px}
 body.calmode .monthhead{margin-bottom:6px}
@@ -735,26 +743,15 @@ function renderCal(){
   const m = UI.month;
   const filtri = S.config.codici.filter(c=>c.attivo || usage()[c.id]);
   const cats = [...new Set(S.config.codici.map(c=>c.categoria))];
-  let h = `
-  <div class="calbar">
-    <button class="btn" id="todayB">Oggi</button>
-    <select id="daySel" aria-label="Giorno"><option value="">Giorno</option>${Array.from({length:dim(y,m)},(_,i)=>{const ds=ymd(y,m,i+1);return `<option value="${ds}" ${ds<start?"disabled":""}>${i+1}</option>`}).join("")}</select>
-    <select id="monSel" aria-label="Mese"><option value="" selected>Mese</option>${MESI.map((n,i)=>`<option value="${i+1}" ${i+1<firstM?"disabled":""}>${n}</option>`).join("")}</select>
-    <select id="yearSel" aria-label="Anno"><option value="" selected>Anno</option>${ys.map(v=>`<option value="${v}">${v}</option>`).join("")}</select>
-  </div>
-  <div class="filtrobar"><select id="filtro" aria-label="Mostra">
-      <option value="">Mostra tutti i giorni</option>
-      <optgroup label="Codice">${filtri.map(c=>`<option value="c:${esc(c.id)}" ${UI.filtro==="c:"+c.id?"selected":""}>${esc(c.nome)}</option>`).join("")}</optgroup>
-      <optgroup label="Categoria">${cats.map(c=>`<option value="k:${esc(c)}" ${UI.filtro==="k:"+c?"selected":""}>${esc(c)}</option>`).join("")}</optgroup>
-      <optgroup label="Altro"><option value="x:turno" ${UI.filtro==="x:turno"?"selected":""}>Turno pomeridiano</option><option value="x:straord" ${UI.filtro==="x:straord"?"selected":""}>Con straordinario</option><option value="x:perm" ${UI.filtro==="x:perm"?"selected":""}>Con permesso</option><option value="x:flex" ${UI.filtro==="x:flex"?"selected":""}>Con flessibilità</option><option value="x:vuoti" ${UI.filtro==="x:vuoti"?"selected":""}>Senza registrazione</option></optgroup>
-  </select></div>
-  <div class="months" role="group" aria-label="Mesi">${MESI.map((n,i)=>`<button data-m="${i+1}" aria-pressed="${i+1===m}" ${i+1<firstM?"disabled":""}>${MESI3[i]}</button>`).join("")}</div>`;
+  let h = ``;
 
   const ms = stats(ymd(y,m,1), ymd(y,m,dim(y,m)));
   const pm = permessiMese(y,m);
   const permTxt = ymd(y,m,dim(y,m)) < oggi ? (pm.usati?` · permessi usati ${fmtHM(pm.usati)}`:"") : ` · permessi disponibili ${fmtHM(pm.residui)}`;
   h += `<div class="card calcard">
-    <div class="monthhead"><h2>${MESI[m-1]} <small>${y}</small></h2>
+    <div class="monthhead"><h2 class="hpicks">
+      <label class="hpick" title="Mese"><select id="monSel" aria-label="Mese">${MESI.map((n,i)=>`<option value="${i+1}" ${i+1===m?"selected":""} ${i+1<firstM?"disabled":""}>${n}</option>`).join("")}</select><span aria-hidden="true">▾</span></label>
+      <label class="hpick yr" title="Anno"><select id="yearSel" aria-label="Anno">${ys.map(v=>`<option value="${v}" ${v===y?"selected":""}>${v}</option>`).join("")}</select><span aria-hidden="true">▾</span></label></h2>
       <div class="msum">${ms.lavorate} lavorate · ${ms.congedo} congedo${ms.straordMin?` · straordinari ${fmtHM(ms.straordMin)}`:""}${permTxt}</div>
       <div class="msum">Saldo straordinario ${semNome(semKey(ymd(y,m,1))).toLowerCase()}: <b>${fmtHM(semestre(semKey(ymd(y,m,1))).saldo)}</b></div></div>`;
   const fd = S.config.preferenze.primoGiorno===0 ? 0 : 1;
@@ -787,16 +784,13 @@ function renderCal(){
   h += `</div>`;
   $("#view").innerHTML = h;
 
-  $("#yearSel").onchange = e=>{ if(!e.target.value) return; UI.year=+e.target.value; UI.month=null; renderCal(); };
+  $("#yearSel").onchange = e=>{ UI.year=+e.target.value; const fm=(UI.year===+S.config.dataInizio.slice(0,4))?+S.config.dataInizio.slice(5,7):1; if(UI.month<fm) UI.month=fm; renderCal(); };
   $("#monSel").onchange = e=>{ if(!e.target.value) return; UI.month=+e.target.value; renderCal(); };
-  $("#daySel").onchange = e=>{ const v=e.target.value; e.target.value=""; if(v) openDay(v); };
-  $("#todayB").onclick = ()=>{ const t=todayStr(); UI.year=+t.slice(0,4); UI.month=+t.slice(5,7); renderCal(); };
+
   { const g=$(".grid"); let x0=null,y0=null;
     g.addEventListener("touchstart",e=>{ x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
     g.addEventListener("touchend",e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null; if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) stepMonth(dx<0?1:-1); },{passive:true}); }
-  $("#filtro").onchange = e=>{ UI.filtro=e.target.value; renderCal(); };
-  document.querySelectorAll(".months button").forEach(b=>b.onclick=()=>{ UI.month=+b.dataset.m; renderCal(); });
-  { const bar=$(".months"), cur=bar.querySelector('[aria-pressed="true"]'); if(cur) bar.scrollLeft = cur.offsetLeft - bar.offsetLeft - (bar.clientWidth - cur.offsetWidth)/2; }
+
   document.querySelectorAll(".day[data-day]").forEach(b=>b.onclick=()=>openDay(b.dataset.day));
   sizeGrid();
   fitCodes();
