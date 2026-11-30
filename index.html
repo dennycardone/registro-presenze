@@ -319,6 +319,7 @@ body .calA .grid.compact .day .det{display:none}
 @media (min-width:900px){html:not(.phone) body .calA{margin:0}html:not(.phone) .calA .day .code{font-size:12.5px}html:not(.phone) .calA .day .det{font-size:11.5px}html:not(.phone) .calA .day .num{font-size:16px}}
 /* turno macchine */
 .av{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700;font-style:normal;margin-left:-5px}
+.av.foto{background:transparent}
 .av.lg{width:52px;height:52px;font-size:20px;margin:0}
 .pchip{padding-left:6px!important}
 .chip.fixed{cursor:default}
@@ -1099,11 +1100,12 @@ function colleghi(){ return (S.config.macchina?.colleghi||[]).filter(c=>c.nome);
 function persona(id){ return id==="io" ? (S.config.macchina?.io||{nome:"Denny"}) : ((S.config.macchina?.colleghi||[]).find(c=>c.id===id) || {nome:"?"}); }
 function nomeP(id){ return persona(id).nome || "?"; }
 /** Foto tonda della persona, o l'iniziale se non c'è la foto. */
-function avatar(id, cls=""){ const p=persona(id); return p.foto ? `<img class="av ${cls}" src="${esc(p.foto)}" alt="">` : `<span class="av ${cls}" aria-hidden="true">${esc((p.nome||"?").trim().charAt(0).toUpperCase())}</span>`; }
-/** Ritaglia l'immagine al centro, la riduce a 160×160 e la restituisce come JPEG compatto. */
+function avatar(id, cls=""){ const p=persona(id); return p.foto ? `<img class="av foto ${cls}" src="${esc(p.foto)}" alt="">` : `<span class="av ${cls}" aria-hidden="true">${esc((p.nome||"?").trim().charAt(0).toUpperCase())}</span>`; }
+/** Ritaglia l'immagine al centro, la riduce a 160×160 e la restituisce come WebP, mantenendo la trasparenza. */
 function fotoTonda(file){ return new Promise((ok,ko)=>{ const img=new Image(), url=URL.createObjectURL(file);
   img.onload=()=>{ const n=160, cv=document.createElement("canvas"); cv.width=cv.height=n; const k=Math.min(img.width,img.height);
-    cv.getContext("2d").drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,n,n); URL.revokeObjectURL(url); ok(cv.toDataURL("image/jpeg",0.82)); };
+    cv.getContext("2d").drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,n,n); URL.revokeObjectURL(url);
+    let u=cv.toDataURL("image/webp",0.85); if(!u.startsWith("data:image/webp")) u=cv.toDataURL("image/png"); ok(u); };
   img.onerror=()=>{ URL.revokeObjectURL(url); ko(new Error("immagine non leggibile")); }; img.src=url; }); }
 function gruppoKey(con){ return ["io",...[...con].sort()].join(","); }
 /** Ogni combinazione di persone ha il suo conto, indipendente dalle altre. */
