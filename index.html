@@ -177,14 +177,15 @@ body.calmode .wd{height:20px;line-height:16px;padding:2px 0}
 .dtop h3{flex:1;font-size:17px;text-transform:capitalize;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dback{background:none;border:0;font-size:30px;line-height:1;padding:0 10px 4px;color:var(--ink);cursor:pointer}
 .dclear{font-size:13px;padding:6px 10px;color:var(--bad,#c0392b)}
-.dbody{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:12px;max-width:560px;width:100%;margin:0 auto}
+.dbody{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px;max-width:560px;width:100%;margin:0 auto}
 .dbody .chips{gap:5px}.dbody .chip{padding:5px 9px;font-size:13px}
 .dbody input[type=text]{width:100%;padding:8px 10px}
 .trs{display:flex;flex-direction:column;gap:6px}
-.tr{display:grid;grid-template-columns:minmax(0,1fr) 40px 44px 72px 72px;gap:4px;align-items:center}
-.tr input{padding:6px 4px;font-size:13.5px;min-width:0;width:100%;text-align:center}
-.trl{font-size:12.5px;overflow-wrap:anywhere;font-weight:600;line-height:1.15}.trl i{display:block;font-style:normal;font-weight:400;font-size:11.5px;color:var(--muted)}
-.tr.th span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:center}
+.tr{display:grid;grid-template-columns:52px 52px minmax(0,1fr) minmax(0,1fr);gap:4px 6px;align-items:center}
+.tr input{padding:6px 4px;font-size:15px;min-width:0;width:100%;height:38px;text-align:center}
+.tr input[type=time]{padding:6px 6px;text-align:left}
+.trl{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;line-height:1.2;margin-top:2px}.trl i{font-style:normal;font-weight:400;font-size:12px;color:var(--muted)}
+.tr.th{margin-bottom:-4px}.tr.th span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:center}
 .dbar{display:flex;gap:8px;justify-content:flex-end;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
 .dbar .btn{flex:1;max-width:200px}
 /* sheet */
@@ -961,7 +962,7 @@ function openDay(ds){
       <div id="altroBox" class="stack" style="gap:10px">
         <input type="text" id="fDet" value="${esc(rec.dettaglio||"")}" placeholder="Attività svolta (es. st4 c5)" aria-label="Attività svolta">
         <label class="switch"><input type="checkbox" id="fTurno" ${rec.turno?"checked":""}> Turno pomeridiano</label>
-        <div class="trs"><div class="tr th"><span></span><span>ore</span><span>min</span><span>dalle</span><span>alle</span></div>
+        <div class="trs"><div class="tr th"><span>ore</span><span>min</span><span>dalle</span><span>alle</span></div>
         ${tr("o","Straordinario",oH,oM,f1,"")}
         ${tr("p","Permesso",pH,pM,pf,"permInfo")}
         ${tr("x","Flessibilità",xH,xM,ff,"flexInfo")}</div>
