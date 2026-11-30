@@ -7,7 +7,7 @@ Il registro Excel di un collega è servito solo come modello di struttura e di l
 
 ## Cosa fa
 
-- **Calendario**: il mese intero in una schermata, senza scorrere. Ogni giornata mostra uno o più stati (es. Trasferta + Corso), l'attività svolta, il turno pomeridiano (POM), straordinario, permesso e flessibilità. Tocca un giorno per modificarlo; il salvataggio è immediato. Barra in alto: Oggi · Giorno · Mese · Anno; si cambia mese anche scorrendo il dito.
+- **Calendario**: il mese intero in una schermata, senza scorrere. Ogni giornata mostra uno o più stati (es. Trasferta + Corso), l'attività svolta, il turno pomeridiano (POM), straordinario, permesso e flessibilità. In alto mese e anno a tendina, frecce e quattro numeri del mese. Tocca un giorno per vederne il riepilogo sotto il calendario, toccalo di nuovo per modificarlo. Si cambia mese anche scorrendo il dito.
 - **Report** (Mese, Anno o Intervallo): giornate lavorate per stato, straordinari per semestre, flessibilità, congedo usato e residuo per anno di maturazione, permessi, malattia, riposi, festività, turni pomeridiani, andamento mensile e mezzi su cui hai lavorato.
 - **Impostazioni**: codici, anni, parametri annuali, backup e ripristino, import/export Excel e CSV, controlli, tema, ripristino protetto da doppia conferma.
 
@@ -22,6 +22,7 @@ Il registro Excel di un collega è servito solo come modello di struttura e di l
 | Flessibilità | Si usa come un permesso ma scala dal saldo straordinario del semestre. |
 | Permessi | 4 ore al mese, non cumulabili: le ore non usate si azzerano il 1° del mese successivo. |
 | Domeniche e festività | Senza un codice diventano in automatico Riposo o Festività nazionale. Se hai lavorato, vale il tuo codice. |
+| Turno macchine | Ogni gruppo di persone (es. tu e un collega, oppure tu e due colleghi) ha il suo conto, indipendente dagli altri. Tocca a chi ha guidato meno in quel gruppo; a parità, a chi non guida da più tempo. I colleghi si inseriscono in Impostazioni → Turno macchine. |
 | Nuovo anno | Il 1° gennaio l'app crea da sola il calendario dell'anno nuovo. Il congedo spettante va inserito in Impostazioni → Parametri annuali. |
 
 ## Dove sono salvati i dati

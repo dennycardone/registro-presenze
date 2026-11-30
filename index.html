@@ -16,15 +16,15 @@
 <body>
 <title>Registro Presenze Denny</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
 /* Layout: officina ferroviaria — griglia mensile come un foglio turni, barra di navigazione fissa a tre voci */
 :root{
-  --bg:#EDF0F3; --surface:#FFFFFF; --surface-2:#F6F8FA; --ink:#15202B; --ink-2:#465463; --muted:#76818F;
-  --line:#D6DDE4; --accent:#1D5C96; --accent-ink:#FFFFFF; --accent-soft:#DCE8F4;
+  --bg:#F3F5F8; --surface:#FFFFFF; --surface-2:#F6F8FA; --ink:#14181F; --ink-2:#4A5361; --muted:#7A838F;
+  --line:#E3E7EC; --accent:#2563A8; --accent-ink:#FFFFFF; --accent-soft:#DCE8F4;
   --good:#23794A; --warn:#A2640F; --bad:#B8362B; --today:#E0A526;
-  --f-display:"Barlow Condensed","Roboto Condensed","sans-serif-condensed","Arial Narrow","DejaVu Sans Condensed",sans-serif;
-  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-display:"Space Grotesk","Inter",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --r:10px; --nav-h:62px;
   color-scheme:light;
 }
@@ -60,18 +60,18 @@ h1,h2,h3{font-family:var(--f-display);font-weight:600;letter-spacing:.01em;margi
 /* nav */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
 nav.tabs button{flex:1;max-width:240px;height:var(--nav-h);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;color:var(--muted);font-weight:500}
-nav.tabs button b{font-size:20px;line-height:1;font-weight:400}
+nav.tabs button b{display:block;line-height:0;font-weight:400}
 nav.tabs button[aria-current="page"]{color:var(--accent);font-weight:600}
 nav.tabs button{position:relative}
 nav.tabs button.needbk b::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-left:-4px;margin-top:-2px;border:2px solid var(--surface)}
 @media (min-width:900px){html:not(.phone) nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);bottom:auto;border-top:0;border-bottom:1px solid var(--line);justify-content:flex-start;gap:4px;padding:0 max(16px,calc((100vw - 1100px)/2 + 16px))}
 html:not(.phone) nav.tabs button{flex:0 0 auto;flex-direction:row;height:48px;gap:8px;font-size:14.5px;padding:0 14px;border-bottom:2px solid transparent}
-html:not(.phone) nav.tabs button b{font-size:17px}
+html:not(.phone) nav.tabs button b svg{width:18px;height:18px}
 html:not(.phone) nav.tabs button[aria-current="page"]{border-bottom-color:var(--accent)}
 html:not(.phone) .wrap{padding-block:18px 40px}}
 
 /* generic */
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .grow{flex:1;min-width:0}
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
@@ -218,7 +218,7 @@ html.phone .sheet h3{font-size:20px}
 @media (max-width:820px){.rgrid{grid-template-columns:minmax(0,1fr)}}
 .rgrid>*,.tiles>*{min-width:0}
 .hbar{grid-template-columns:minmax(70px,150px) minmax(0,1fr) auto}
-.card h2{font-size:21px;margin-bottom:10px;text-transform:uppercase;letter-spacing:.03em}
+.card h2{font-size:18px;margin-bottom:10px;letter-spacing:-.01em;font-weight:700}
 .semlist{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
 .sem{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface-2)}
 .sem .kv{margin-top:6px;font-size:13.5px}
@@ -278,12 +278,60 @@ html.phone .setnav{flex-direction:row;overflow-x:auto;position:static;padding-bo
 html.phone .setnav button{flex:none;border:1px solid var(--line);background:var(--surface)}
 html.phone .setnav button[aria-current="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
 /* PHONE-END */
+/* calendario A */
+body .calA{background:transparent;border:0;padding:2px 0 0;margin:0 -6px;border-radius:0}
+body .calA .chead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 10px}
+body .calA .hpicks{justify-content:flex-start;gap:4px;font-size:27px;font-weight:700;letter-spacing:-.02em;flex-wrap:nowrap;min-width:0}
+body .calA .hpick.yr{font-size:1em;font-weight:500;color:var(--muted)}
+body .calA .hpick{padding:0 2px}body .calA .hpick.yr span{display:none}body .calA .hpick.yr select{padding-right:0}body .calA .hpick select{padding-right:16px}body .calA .hpick span{right:0;font-size:.45em}
+@media (max-width:400px){body .calA .hpicks{font-size:24px}}html.phone body .calA .hpicks{font-size:24px}
+.cnav{display:flex;gap:6px;flex:none}
+.cbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink);padding:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.kpis>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
+.kpis b{display:block;font-family:var(--f-display);font-size:17px;font-weight:700;line-height:1.2}
+.kpis span{display:block;font-size:10.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body .calA .grid{gap:4px}
+body .calA .wd{font-size:11px;letter-spacing:0;font-weight:600}
+body .calA .day{border:1.5px solid transparent;border-radius:10px;background:var(--surface);padding:4px 4px 5px;gap:0;min-height:0;box-shadow:none}
+body .calA .day.coded{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 15%,var(--surface)) 0 55%,color-mix(in srgb,var(--c2,var(--c)) 15%,var(--surface)) 55% 100%);border-color:transparent}
+body .calA .day.auto{background:color-mix(in srgb,var(--c) 8%,var(--surface))}
+body .calA .day.today{border-color:var(--ink)}
+body .calA .day.sel{background:var(--surface);border-color:var(--c)}
+body .calA .day.out{opacity:.35;background:transparent;border:1px dashed var(--line)}
+body .calA .day .dtp{display:flex;justify-content:space-between;align-items:center;gap:2px}
+body .calA .day .num{font-family:var(--f-display);font-size:14px;font-weight:700;line-height:1.1}
+.dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}.dots i{width:5px;height:5px;border-radius:50%;background:var(--dc)}
+body .calA .day .codes{margin-top:auto;display:flex;flex-direction:column;min-width:0}
+body .calA .day .code{font-family:var(--f-body);font-size:10px;font-weight:600;line-height:1.15;letter-spacing:-.1px;hyphens:none;-webkit-hyphens:none;color:color-mix(in srgb,var(--cc,var(--c)) 78%,var(--ink))}
+body .calA .day .det{font-size:9.5px;line-height:1.15;color:var(--ink-2);-webkit-line-clamp:1}
+body .calA .grid.compact .day .det{display:none}
+.dpanel{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;height:92px;display:flex;flex-direction:column;gap:6px;overflow:hidden;cursor:pointer}
+.dph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dph b{font-size:14.5px;text-transform:capitalize}
+.dpe{color:var(--accent);font-weight:600;font-size:13px}
+.dpc{display:flex;gap:5px;overflow:hidden}
+.dpc span{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--c,var(--muted)) 15%,var(--surface));color:color-mix(in srgb,var(--c,var(--muted)) 75%,var(--ink));white-space:nowrap}
+.dpc span.pm{background:var(--ink);color:var(--bg)}
+.dpi{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpi b{color:var(--ink);font-weight:600}
+@media (min-width:900px){html:not(.phone) body .calA{margin:0}html:not(.phone) .calA .day .code{font-size:12.5px}html:not(.phone) .calA .day .det{font-size:11.5px}html:not(.phone) .calA .day .num{font-size:16px}}
+/* turno macchine */
+.car{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.carh{display:flex;justify-content:space-between;align-items:center}
+.carg{display:flex;align-items:center;gap:8px}
+.cargroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.cgrp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
+.cgh{display:flex;justify-content:space-between;gap:8px}
+.cgm{display:flex;gap:6px;flex-wrap:wrap}
+.cgm span{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--line)}
+.cgm span.next{border-color:var(--ink);font-weight:600}
 </style>
 
 <nav class="tabs" id="tabs">
-  <button data-tab="calendario"><b>📅</b>Calendario</button>
-  <button data-tab="report"><b>📊</b>Report</button>
-  <button data-tab="impostazioni"><b>⚙️</b>Impostazioni</button>
+  <button data-tab="calendario"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></b>Calendario</button>
+  <button data-tab="report"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></b>Report</button>
+  <button data-tab="impostazioni"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></b>Impostazioni</button>
 </nav>
 <div class="wrap">
   <main id="view"><div class="empty">Caricamento del registro…</div></main>
@@ -452,6 +500,7 @@ function normalize(d){
   if(c.domenicaRiposo===undefined) c.domenicaRiposo=true;
   c.preferenze = Object.assign({tema:"auto",primoGiorno:1,formatoData:"gg/mm/aaaa"}, c.preferenze||{});
   c.anniArchiviati ||= [];
+  c.macchina ||= {}; c.macchina.colleghi ||= [];
   const anni = d.anni || {};
   for(const y of Object.keys(anni)) anni[y].giorni ||= {};
   c.migrazioni ||= [];
@@ -764,39 +813,44 @@ function renderCal(){
   const ms = stats(ymd(y,m,1), ymd(y,m,dim(y,m)));
   const pm = permessiMese(y,m);
   const permTxt = ymd(y,m,dim(y,m)) < oggi ? (pm.usati?` · permessi usati ${fmtHM(pm.usati)}`:"") : ` · permessi disponibili ${fmtHM(pm.residui)}`;
-  h += `<div class="card calcard">
-    <div class="monthhead"><h2 class="hpicks">
+  const passato = ymd(y,m,dim(y,m)) < oggi;
+  h += `<div class="card calcard calA">
+    <div class="chead"><h2 class="hpicks">
       <label class="hpick" title="Mese"><select id="monSel" aria-label="Mese">${MESI.map((n,i)=>`<option value="${i+1}" ${i+1===m?"selected":""} ${i+1<firstM?"disabled":""}>${n}</option>`).join("")}</select><span aria-hidden="true">▾</span></label>
       <label class="hpick yr" title="Anno"><select id="yearSel" aria-label="Anno">${ys.map(v=>`<option value="${v}" ${v===y?"selected":""}>${v}</option>`).join("")}</select><span aria-hidden="true">▾</span></label></h2>
-      <div class="msum">${ms.lavorate} lavorate · ${ms.congedo} congedo${ms.straordMin?` · straordinari ${fmtHM(ms.straordMin)}`:""}${permTxt}</div>
-      <div class="msum">Saldo straordinario ${semNome(semKey(ymd(y,m,1))).toLowerCase()}: <b>${fmtHM(semestre(semKey(ymd(y,m,1))).saldo)}</b></div></div>`;
+      <div class="cnav"><button class="cbtn" id="mPrev" aria-label="Mese precedente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="cbtn" id="mNext" aria-label="Mese successivo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+    <div class="kpis">
+      <div><b>${ms.lavorate}</b><span>lavorate${ms.congedo?` · ${ms.congedo} cong.`:""}</span></div>
+      <div><b>${fmtHM(ms.straordMin||0)}</b><span>straord.</span></div>
+      <div><b>${fmtHM(passato?pm.usati:pm.residui)}</b><span>${passato?"perm. usati":"perm. disp."}</span></div>
+      <div><b>${fmtHM(semestre(semKey(ymd(y,m,1))).saldo)}</b><span>saldo sem.</span></div></div>`;
   const fd = S.config.preferenze.primoGiorno===0 ? 0 : 1;
   const order = fd===1 ? [1,2,3,4,5,6,0] : [0,1,2,3,4,5,6];
   h += `<div class="grid">${order.map(i=>`<div class="wd${i===0?" sun":""}">${WD1[i]}</div>`).join("")}`;
   const lead = (dow(ymd(y,m,1)) - fd + 7) % 7;
   for(let i=0;i<lead;i++) h += `<div class="day pad" aria-hidden="true"></div>`;
+  if(!UI.sel || UI.sel.slice(0,7)!==ymd(y,m,1).slice(0,7)) UI.sel = (oggi.slice(0,7)===ymd(y,m,1).slice(0,7)) ? oggi : null;
   for(let d=1; d<=dim(y,m); d++){
     const ds = ymd(y,m,d), rec = dayRec(ds)||{}, ec = effCode(ds), c = ec && codeById(ec.id);
     const out = ds < start;
-    const cls = ["day"]; if(dow(ds)===0||isFestivo(ds)) cls.push("sun"); if(ds===oggi) cls.push("today");
+    const cls = ["day"]; if(dow(ds)===0||isFestivo(ds)) cls.push("sun"); if(ds===oggi) cls.push("today"); if(ds===UI.sel) cls.push("sel");
     if(out) cls.push("out"); else if(c) cls.push(ec.auto?"auto":"coded");
-    if(UI.filtro && !out && !matchFiltro(ds, rec, ec, c)) cls.push("dim");
-    const tags = [];
-    if(rec.turno) tags.push(`<span class="tag pm" title="Turno pomeridiano">POM</span>`);
-    if(rec.straordinarioMin) tags.push(`<span class="tag ot" title="Straordinario">+${fmtHM(rec.straordinarioMin)}</span>`);
-    if(rec.permessoMin) tags.push(`<span class="tag" title="Permesso">P ${fmtHM(rec.permessoMin)}</span>`);
-    if(rec.flessibilitaMin) tags.push(`<span class="tag fx" title="Flessibilità">F ${fmtHM(rec.flessibilitaMin)}</span>`);
-    if(rec.note) tags.push(`<span class="tag" title="${esc(rec.note)}">✎</span>`);
+    const dots = [];
+    if(rec.turno) dots.push(`<i style="--dc:var(--ink)" title="Turno pomeridiano"></i>`);
+    if(rec.straordinarioMin) dots.push(`<i style="--dc:#E08A00" title="Straordinario"></i>`);
+    if(rec.permessoMin) dots.push(`<i style="--dc:#0F8A83" title="Permesso"></i>`);
+    if(rec.flessibilitaMin) dots.push(`<i style="--dc:#5B4FC4" title="Flessibilità"></i>`);
+    if(rec.macchina?.guida==="io") dots.push(`<i style="--dc:#D6457A" title="Hai guidato"></i>`);
     const extra = (!ec?.auto && (rec.codiciExtra||[]).length) ? (rec.codiciExtra||[]).map(id=>codeById(id)).filter(Boolean) : [];
     const label = `${fmtDate(ds,true)}${c?", "+[c,...extra].map(x=>x.nome).join(" e "):""}${rec.turno?", turno pomeridiano":""}`;
+    const list = c ? (ec.auto?[c]:codesOf(rec).map(codeById).filter(Boolean)) : [];
+    const det = c && c.scalaCongedo && !ec.auto ? (rec.congedoAnno || congYearOf(ds) || "") : (rec.dettaglio && c && !codesOf(rec).some(id=>codeById(id)?.nome.toLowerCase()===rec.dettaglio.trim().toLowerCase()) ? rec.dettaglio : "");
     h += `<button class="${cls.join(" ")}" ${out?"disabled":""} data-day="${ds}" style="--c:${c?esc(c.colore):"var(--muted)"}${extra.length?`;--c2:${esc(extra[0].colore)}`:""}" aria-label="${esc(label)}">
-      <span class="num">${d}</span>
-      ${c?(ec.auto?[c]:codesOf(rec).map(codeById).filter(Boolean)).map(x=>`<span class="code">${esc(x.nome)}</span>`).join(""):""}
-      ${c && c.scalaCongedo && !ec.auto ? `<span class="det">${esc(rec.congedoAnno || congYearOf(ds) || "")}</span>` : rec.dettaglio && c && !codesOf(rec).some(id=>codeById(id)?.nome.toLowerCase()===rec.dettaglio.trim().toLowerCase())?`<span class="det">${esc(rec.dettaglio)}</span>`:""}
-      ${tags.length?`<span class="tags">${tags.join("")}</span>`:""}
+      <span class="dtp"><span class="num">${d}</span><span class="dots">${dots.join("")}</span></span>
+      <span class="codes">${list.map(x=>`<span class="code" style="--cc:${esc(x.colore)}">${esc(x.nome)}</span>`).join("")}${det?`<span class="det">${esc(det)}</span>`:""}</span>
     </button>`;
   }
-  h += `</div>`;
+  h += `</div><div class="dpanel" id="dpanel" role="button" tabindex="0" aria-label="Apri la giornata"></div>`;
   h += `</div>`;
   $("#view").innerHTML = h;
 
@@ -807,9 +861,34 @@ function renderCal(){
     g.addEventListener("touchstart",e=>{ x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
     g.addEventListener("touchend",e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null; if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) stepMonth(dx<0?1:-1); },{passive:true}); }
 
-  document.querySelectorAll(".day[data-day]").forEach(b=>b.onclick=()=>openDay(b.dataset.day));
+  $("#mPrev").onclick=()=>stepMonth(-1); $("#mNext").onclick=()=>stepMonth(1);
+  document.querySelectorAll(".day[data-day]").forEach(b=>b.onclick=()=>{ const ds=b.dataset.day;
+    if(UI.sel===ds){ openDay(ds); return; }
+    UI.sel=ds; document.querySelectorAll(".day.sel").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); drawPanel(); });
+  const pan=$("#dpanel"); pan.onclick=e=>{ if(UI.sel) openDay(UI.sel); }; pan.onkeydown=e=>{ if((e.key==="Enter"||e.key===" ")&&UI.sel){ e.preventDefault(); openDay(UI.sel); } };
+  drawPanel();
   sizeGrid();
   fitCodes();
+}
+/** Riquadro sotto il calendario con il riepilogo della giornata selezionata. */
+function drawPanel(){
+  const p=$("#dpanel"); if(!p) return; const ds=UI.sel;
+  if(!ds){ p.innerHTML=`<div class="dph"><b class="muted">Tocca un giorno</b></div>`; return; }
+  const rec=dayRec(ds)||{}, ec=effCode(ds);
+  const ids = ec ? (ec.auto?[ec.id]:codesOf(rec)) : [];
+  const chips = ids.map(codeById).filter(Boolean).map(c=>`<span style="--c:${esc(c.colore)}">${esc(c.nome)}</span>`);
+  if(rec.turno) chips.push(`<span class="pm">Turno pomeridiano</span>`);
+  const info=[];
+  if(rec.dettaglio) info.push(`<b>${esc(rec.dettaglio)}</b>`);
+  if(rec.straordinarioMin) info.push(`straord. <b>+${fmtHM(rec.straordinarioMin)}</b>`);
+  if(rec.permessoMin) info.push(`permesso <b>${fmtHM(rec.permessoMin)}</b>`);
+  if(rec.flessibilitaMin) info.push(`flessibilità <b>${fmtHM(rec.flessibilitaMin)}</b>`);
+  if(ec && codeById(ec.id)?.scalaCongedo && !ec.auto) info.push(`congedo <b>${esc(rec.congedoAnno||congYearOf(ds)||"")}</b>`);
+  if(rec.macchina?.guida) info.push(`guida <b>${esc(nomeP(rec.macchina.guida))}</b>`);
+  if(rec.note) info.push(esc(rec.note));
+  p.innerHTML = `<div class="dph"><b>${esc(fmtDate(ds,true))}</b><span class="dpe">${dayRec(ds)?"Modifica":"Aggiungi"}</span></div>
+    <div class="dpc">${chips.join("")||`<span class="muted" style="background:none;padding:3px 0">Nessuna registrazione</span>`}</div>
+    <div class="dpi">${info.join(" · ")||"&nbsp;"}</div>`;
 }
 /** Dimensiona le righe del calendario perché tutto il mese stia nello schermo, senza scorrere. */
 function sizeGrid(){
@@ -820,11 +899,12 @@ function sizeGrid(){
   const wrap=$(".wrap"), card=g.closest(".calcard");
   const below = parseFloat(cs(wrap).paddingBottom) + (card?parseFloat(cs(card).paddingBottom)+1:0) + 2;
   const weeks = Math.ceil(g.querySelectorAll(".day").length/7);
+  const pan=$("#dpanel"), panH = pan ? pan.offsetHeight + parseFloat(cs(pan).marginTop) : 0;
   const wdH = 20, gap = parseFloat(cs(g).rowGap)||2;
-  const avail = vh - top(g) - below - wdH - gap*weeks;
+  const avail = vh - top(g) - below - wdH - gap*weeks - panH;
   const rowH = Math.max(44, Math.floor(avail/weeks));
   g.style.gridTemplateRows = `${wdH}px repeat(${weeks}, ${rowH}px)`;
-  g.classList.toggle("compact", rowH<62);
+  g.classList.toggle("compact", rowH<74);
   g.querySelectorAll(".day").forEach(d=>{ d.style.minHeight="0"; d.style.height=rowH+"px"; });
 }
 /** Adatta il nome del codice alla cella: rimpicciolisce il testo finché ogni parola sta nella casella. */
@@ -885,6 +965,10 @@ function openDay(ds){
         ${tr("o","Straordinario",oH,oM,f1,"")}
         ${tr("p","Permesso",pH,pM,pf,"permInfo")}
         ${tr("x","Flessibilità",xH,xM,ff,"flexInfo")}</div>
+        ${colleghi().length?`<div class="car"><div class="carh"><span class="lbl">Macchina</span><span id="carTurn" class="small"></span></div>
+          <div class="chips" id="carCon">${colleghi().map(c=>`<button class="chip" data-p="${esc(c.id)}" aria-pressed="false">${esc(c.nome)}</button>`).join("")}</div>
+          <div class="carg" id="carGuidaBox" hidden><span class="small muted">Guida</span><div class="chips" id="carGuida"></div></div></div>`
+        :`<button class="btn sm" id="carSetup" style="align-self:flex-start">Turno macchine: aggiungi i colleghi</button>`}
         <input type="text" id="fNote" value="${esc(rec.note||"")}" placeholder="Nota" aria-label="Nota">
       </div>
     </div>
@@ -911,6 +995,22 @@ function openDay(ds){
   { const sm=semestre(semKey(ds)), mine=dayRec(ds)?.flessibilitaMin||0;
     $("#flexInfo").textContent = `saldo ${fmtHM(sm.saldo+mine)}`; }
   const detVis=()=>{};
+  let conArr=[...(rec.macchina?.con||[])].filter(id=>colleghi().some(c=>c.id===id)), guida=rec.macchina?.guida||"", guidaScelta=!!rec.macchina;
+  const CG=carGroups(ds);
+  const drawCar=()=>{ if(!$("#carCon")) return;
+    $("#carCon").querySelectorAll("[data-p]").forEach(b=>b.setAttribute("aria-pressed", conArr.includes(b.dataset.p)));
+    if(!conArr.length){ $("#carGuidaBox").hidden=true; $("#carTurn").textContent=""; return; }
+    const membri=["io",...conArr], g=CG[gruppoKey(conArr)], tocca=turnoDi(g,membri);
+    if(!guidaScelta || !membri.includes(guida)) guida=tocca;
+    $("#carTurn").innerHTML=`Tocca a <b>${tocca==="io"?"te":esc(nomeP(tocca))}</b>`;
+    $("#carGuidaBox").hidden=false;
+    $("#carGuida").innerHTML=membri.map(p=>`<button class="chip" data-g="${esc(p)}" aria-pressed="${p===guida}">${esc(nomeP(p))} <span class="muted">${g?.guide[p]||0}</span></button>`).join("");
+  };
+  if($("#carCon")){
+    $("#carCon").onclick=e=>{ const b=e.target.closest("[data-p]"); if(!b) return; const id=b.dataset.p; conArr=conArr.includes(id)?conArr.filter(x=>x!==id):[...conArr,id]; drawCar(); };
+    $("#carGuida").onclick=e=>{ const b=e.target.closest("[data-g]"); if(!b) return; guida=b.dataset.g; guidaScelta=true; drawCar(); };
+    drawCar();
+  } else $("#carSetup").onclick=()=>{ close(); UI.setSec="macchine"; setTab("impostazioni"); };
   congMode(); congInfo(); detVis();
   $("#congYears").onclick = e=>{ const b=e.target.closest("[data-y]"); if(!b) return; congAnno=b.dataset.y; drawYears(); congInfo(); };
   const close = ()=>{ $("#modal").innerHTML=""; };
@@ -954,6 +1054,7 @@ function openDay(ds){
     if($("#xDa").value && $("#xA").value) n.flessibilitaFascia={dalle:$("#xDa").value, alle:$("#xA").value};
     if(pm>0){ const [py,pmm]=parts(ds); const pp=permessiMese(py,pmm); const disp=pp.residui+(dayRec(ds)?.permessoMin||0); if(pm>disp) toast(`Attenzione: permessi oltre le ${fmtHM(pp.spettanti)} del mese (disponibili ${fmtHM(disp)})`); }
     if(xm>0){ const sm=semestre(semKey(ds)); const disp=sm.saldo+(dayRec(ds)?.flessibilitaMin||0); if(xm>disp) toast(`Attenzione: flessibilità oltre il saldo straordinario (${fmtHM(disp)})`); }
+    if(conArr.length && guida) n.macchina={con:[...conArr].sort(), guida};
     const note=$("#fNote").value.trim(); if(note) n.note=note;
     }
     if(rec.residuoCalendario && sel===rec.codice) n.residuoCalendario=rec.residuoCalendario;
@@ -970,6 +1071,31 @@ function toast(msg){
   let t=$("#toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status");
     t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:14px;z-index:70;max-width:calc(100vw - 32px)"; document.body.appendChild(t); }
   t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true, 2600);
+}
+
+/* ============================ TURNO MACCHINE ============================ */
+function colleghi(){ return (S.config.macchina?.colleghi||[]).filter(c=>c.nome); }
+function nomeP(id){ return id==="io" ? "Tu" : ((S.config.macchina?.colleghi||[]).find(c=>c.id===id)?.nome || "?"); }
+function gruppoKey(con){ return ["io",...[...con].sort()].join(","); }
+/** Ogni combinazione di persone ha il suo conto, indipendente dalle altre. */
+function carGroups(primaDi){
+  const G={}, days=[];
+  for(const y of Object.keys(S.anni)) for(const [ds,r] of Object.entries(S.anni[y].giorni))
+    if(r.macchina?.con?.length && r.macchina.guida && (!primaDi || ds<primaDi)) days.push([ds,r.macchina]);
+  days.sort((a,b)=>a[0]<b[0]?-1:1);
+  for(const [ds,m] of days){
+    const k=gruppoKey(m.con), g=G[k] ||= {key:k, membri:k.split(","), guide:{}, ultima:{}, viaggi:0, ultimoViaggio:null};
+    g.membri.forEach(p=>g.guide[p] ||= 0);
+    if(g.membri.includes(m.guida)){ g.guide[m.guida]++; g.ultima[m.guida]=ds; }
+    g.viaggi++; g.ultimoViaggio=ds;
+  }
+  for(const g of Object.values(G)) g.prossimo=turnoDi(g, g.membri);
+  return G;
+}
+/** Tocca a chi ha guidato meno in quel gruppo; a parità, a chi non guida da più tempo. */
+function turnoDi(g, membri){
+  const n=p=>g?.guide[p]||0, u=p=>g?.ultima[p]||"";
+  return [...membri].sort((a,b)=>(n(a)-n(b)) || (u(a)<u(b)?-1:u(a)>u(b)?1:0))[0];
 }
 
 /* ============================ REPORT ============================ */
@@ -1061,6 +1187,12 @@ function renderReport(){
     ${mk.map(k=>{const M=st.mesi[k];return `<tr><td>${MESI[+k.slice(5)-1]} ${k.slice(0,4)}</td><td class="n">${M.lavorate}</td><td class="n">${M.trasferte}</td><td class="n">${M.congedo}</td><td class="n">${M.malattia}</td><td class="n">${fmtHM(M.straordMin)}</td><td class="n">${fmtHM(M.flexMin)}</td><td class="n">${fmtHM(M.permessoMin)} / ${fmtHM(permessiMese(+k.slice(0,4),+k.slice(5,7)).spettanti)}</td><td class="n">${M.turniPom}</td></tr>`}).join("")}
     <tr><th>Totale</th><th class="n">${st.lavorate}</th><th class="n">${st.trasferte}</th><th class="n">${st.congedo}</th><th class="n">${st.malattia}</th><th class="n">${fmtHM(st.straordMin)}</th><th class="n">${fmtHM(st.flexMin)}</th><th class="n">${fmtHM(st.permessoMin)}</th><th class="n">${st.turniPom}</th></tr>
   </table></div></section>`;
+  // Turno macchine: conto separato per ogni gruppo
+  { const G=Object.values(carGroups()).sort((a,b)=>a.ultimoViaggio<b.ultimoViaggio?1:-1);
+    if(G.length) h += `<section class="card" style="margin-top:14px"><h2>Turno macchine</h2><div class="cargroups">${G.map(g=>`<div class="cgrp">
+      <div class="cgh"><b>${g.membri.map(p=>esc(nomeP(p))).join(" · ")}</b><span class="small muted">${g.viaggi} ${g.viaggi===1?"viaggio":"viaggi"}</span></div>
+      <div class="cgm">${g.membri.map(p=>`<span class="${p===g.prossimo?"next":""}">${esc(nomeP(p))} <b>${g.guide[p]||0}</b></span>`).join("")}</div>
+      <div class="small">Prossimo: <b>${g.prossimo==="io"?"tu":esc(nomeP(g.prossimo))}</b></div></div>`).join("")}</div></section>`; }
   // Mezzi
   const mz = Object.entries(st.mezzi).sort((x,y)=>y[1]-x[1]);
   if(mz.length){ const mx=mz[0][1]; h += `<section class="card" style="margin-top:14px"><h2>Mezzi su cui hai lavorato</h2><div class="hbar">${mz.slice(0,12).map(([k,v])=>`<span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/mx*100}%"></div></div><b>${v}</b>`).join("")}</div>${mz.length>12?`<p class="small muted" style="margin:8px 0 0">Altri ${mz.length-12} mezzi con meno interventi.</p>`:""}</section>`; }
@@ -1102,13 +1234,13 @@ function bindTips(){
 document.addEventListener("touchstart",e=>{ if(!e.target.closest("[data-tip]")) $("#tip").hidden=true; },{passive:true});
 
 /* ============================ IMPOSTAZIONI ============================ */
-const SEZ = [["codici","Codici"],["anni","Anni"],["parametri","Parametri annuali"],["backup","Backup e dati"],["excel","Excel e CSV"],["dati","Gestione dati"],["generali","Aspetto e preferenze"],["reset","Ripristina applicazione"]];
+const SEZ = [["codici","Codici"],["anni","Anni"],["parametri","Parametri annuali"],["backup","Backup e dati"],["excel","Excel e CSV"],["dati","Gestione dati"],["macchine","Turno macchine"],["generali","Aspetto e preferenze"],["reset","Ripristina applicazione"]];
 function renderSettings(){
   let h = `${_installEvt?`<div class="card row" style="justify-content:space-between;margin-bottom:14px"><span><b>Installa l'app</b><br><span class="small muted">Si apre dalla schermata Home, a schermo intero.</span></span><button class="btn primary" id="installBtn">Installa</button></div>`:""}<div class="set"><nav class="setnav" aria-label="Sezioni impostazioni">${SEZ.map(([k,n])=>`<button data-s="${k}" aria-current="${UI.setSec===k}">${n}</button>`).join("")}</nav><div id="setBody" class="stack" style="min-width:0"></div></div>`;
   $("#view").innerHTML = h;
   document.querySelectorAll(".setnav button").forEach(b=>b.onclick=()=>{ UI.setSec=b.dataset.s; renderSettings(); });
   $("#installBtn") && ($("#installBtn").onclick=async()=>{ const e=_installEvt; if(!e) return; _installEvt=null; e.prompt(); try{ const r=await e.userChoice; if(r.outcome==="accepted") toast("App installata"); }catch(err){} renderSettings(); });
-  ({codici:setCodici, anni:setAnni, parametri:setParametri, backup:setBackup, excel:setExcel, dati:setDati, generali:setGenerali, reset:setReset})[UI.setSec]();
+  ({codici:setCodici, anni:setAnni, parametri:setParametri, backup:setBackup, excel:setExcel, dati:setDati, macchine:setMacchine, generali:setGenerali, reset:setReset})[UI.setSec]();
 }
 const CATS = ["Presenza","Trasferta","Formazione","Congedo","Malattia","Riposo","Festività","Permesso","Altro"];
 function setCodici(){
@@ -1396,6 +1528,16 @@ function spiegaDiff(v){
   if(sp && d===sp && !(y in (v.exp.perAnno||{})))
     return `L'app accredita i ${sp} giorni del ${y} il 1° gennaio; nel calendario compaiono solo da un'annotazione successiva. Senza il ${y} i totali coincidono.`;
   return `Differenza di ${d>0?"+":""}${d} giorni: controlla le giornate di congedo precedenti o i residui di avvio.`;
+}
+function setMacchine(){
+  const L=S.config.macchina.colleghi, used={};
+  for(const y of Object.keys(S.anni)) for(const r of Object.values(S.anni[y].giorni)) (r.macchina?.con||[]).forEach(id=>used[id]=1);
+  $("#setBody").innerHTML = `<div class="card"><h2>Colleghi in macchina</h2>
+    <div class="stack" style="gap:8px">${L.map((c,i)=>`<div class="row"><input type="text" data-i="${i}" value="${esc(c.nome)}" class="grow" aria-label="Nome collega"><button class="btn sm danger" data-del="${i}" ${used[c.id]?"disabled title=\"Ha già dei viaggi registrati\"":""}>Elimina</button></div>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><input type="text" id="newP" placeholder="Nome" class="grow"><button class="btn primary" id="addP">Aggiungi</button></div></div>`;
+  $("#setBody").querySelectorAll("input[data-i]").forEach(inp=>inp.onchange=()=>{ const v=inp.value.trim(); if(!v) return; L[+inp.dataset.i].nome=v; Store.touch("config"); toast("Nome aggiornato"); });
+  $("#setBody").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ L.splice(+b.dataset.del,1); Store.touch("config"); setMacchine(); });
+  $("#addP").onclick=()=>{ const v=$("#newP").value.trim(); if(!v) return; L.push({id:"p"+Date.now().toString(36), nome:v}); Store.touch("config"); setMacchine(); toast(`${v} aggiunto`); };
 }
 function setGenerali(){
   const p=S.config.preferenze;
