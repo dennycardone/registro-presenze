@@ -319,7 +319,11 @@ body .calA .grid.compact .day .det{display:none}
 .car{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
 .carh{display:flex;justify-content:space-between;align-items:center}
 #carTurn{display:inline-flex;align-items:center;gap:6px;font-size:13px}#carTurn .av{margin:0;width:22px;height:22px}
-.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px}
+.pgrid{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px}
+.pcol{display:flex;flex-direction:column;gap:5px;min-width:0}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:5px;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:13px;padding:0}
+.gbtn b{font-weight:700}
+.gbtn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .ptile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 4px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
 .ptile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ptile .av{width:38px;height:38px;font-size:16px;margin:0;filter:grayscale(1);opacity:.45}
@@ -986,8 +990,9 @@ function openDay(ds){
         ${tr("p","Permesso",pH,pM,pf,"permInfo")}
         ${tr("x","Flessibilità",xH,xM,ff,"flexInfo")}</div>
         ${colleghi().length?`<div class="car"><div class="carh"><span class="lbl">Macchina</span><span id="carTurn" class="small"></span></div>
-          <div class="pgrid" id="carCon"><div class="ptile on">${avatar("io")}<span>${esc(nomeP("io"))}</span></div>${colleghi().map(c=>`<button class="ptile" data-p="${esc(c.id)}" aria-pressed="false">${avatar(c.id)}<span>${esc(c.nome)}</span></button>`).join("")}</div>
-          <div class="carg" id="carGuidaBox" hidden><span class="small muted">Guida</span><div class="gsel" id="carGuida"></div></div></div>`
+          <div class="pgrid" id="carCon" style="--n:${colleghi().length+1}">${["io",...colleghi().map(c=>c.id)].map(id=>`<div class="pcol">
+            ${id==="io"?`<div class="ptile on">${avatar("io")}<span>${esc(nomeP("io"))}</span></div>`:`<button class="ptile" data-p="${esc(id)}" aria-pressed="false">${avatar(id)}<span>${esc(nomeP(id))}</span></button>`}
+            <button class="gbtn" data-g="${esc(id)}" aria-pressed="false" aria-label="Ha guidato ${esc(nomeP(id))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10h17M12 14v7"/></svg><b>0</b></button></div>`).join("")}</div></div>`
         :`<button class="btn sm" id="carSetup" style="align-self:flex-start">Turno macchine: aggiungi i colleghi</button>`}
         <input type="text" id="fNote" value="${esc(rec.note||"")}" placeholder="Nota" aria-label="Nota">
       </div>
@@ -1017,18 +1022,23 @@ function openDay(ds){
   const detVis=()=>{};
   let conArr=[...(rec.macchina?.con||[])].filter(id=>colleghi().some(c=>c.id===id)), guida=rec.macchina?.guida||"", guidaScelta=!!rec.macchina;
   const CG=carGroups(ds);
+  const passato = ds < todayStr();
   const drawCar=()=>{ if(!$("#carCon")) return;
     $("#carCon").querySelectorAll("[data-p]").forEach(b=>b.setAttribute("aria-pressed", conArr.includes(b.dataset.p)));
-    if(!conArr.length){ $("#carGuidaBox").hidden=true; $("#carTurn").textContent=""; return; }
-    const membri=["io",...conArr], g=CG[gruppoKey(conArr)], tocca=turnoDi(g,membri);
-    if(!guidaScelta || !membri.includes(guida)) guida=tocca;
-    $("#carTurn").innerHTML=`<span class="muted">Tocca a</span> ${avatar(tocca)}<b>${esc(nomeP(tocca))}</b>`;
-    $("#carGuidaBox").hidden=false;
-    $("#carGuida").innerHTML=membri.map(p=>`<button class="gpick" data-g="${esc(p)}" aria-pressed="${p===guida}" aria-label="Guida ${esc(nomeP(p))}">${avatar(p)}${esc(nomeP(p))}<span class="cnt">${g?.guide[p]||0}</span></button>`).join("");
+    const membri=["io",...conArr], g=CG[gruppoKey(conArr)];
+    const tocca = conArr.length ? turnoDi(g,membri,CG._tutti) : null;
+    if(tocca && (!guidaScelta || !membri.includes(guida))) guida=tocca;
+    if(!conArr.length) guida="";
+    $("#carTurn").innerHTML = (tocca && !passato) ? `<span class="muted">Tocca a</span> ${avatar(tocca)}<b>${esc(nomeP(tocca))}</b>` : "";
+    $("#carCon").querySelectorAll(".gbtn").forEach(b=>{ const p=b.dataset.g, on=membri.includes(p) && conArr.length>0;
+      b.style.visibility = on ? "visible" : "hidden";
+      b.setAttribute("aria-pressed", p===guida);
+      b.querySelector("b").textContent = (g?.guide[p]||0) + (p===guida?1:0); });
   };
   if($("#carCon")){
-    $("#carCon").onclick=e=>{ const b=e.target.closest("[data-p]"); if(!b) return; const id=b.dataset.p; conArr=conArr.includes(id)?conArr.filter(x=>x!==id):[...conArr,id]; drawCar(); };
-    $("#carGuida").onclick=e=>{ const b=e.target.closest("[data-g]"); if(!b) return; guida=b.dataset.g; guidaScelta=true; drawCar(); };
+    $("#carCon").onclick=e=>{ const gb=e.target.closest("[data-g]");
+      if(gb){ guida=gb.dataset.g; guidaScelta=true; drawCar(); return; }
+      const b=e.target.closest("[data-p]"); if(!b) return; const id=b.dataset.p; conArr=conArr.includes(id)?conArr.filter(x=>x!==id):[...conArr,id]; drawCar(); };
     drawCar();
   } else $("#carSetup").onclick=()=>{ close(); UI.setSec="macchine"; setTab("impostazioni"); };
   congMode(); congInfo(); detVis();
@@ -1106,9 +1116,10 @@ function fotoTonda(file){ return new Promise((ok,ko)=>{ const img=new Image(), u
     let u=cv.toDataURL("image/webp",0.85); if(!u.startsWith("data:image/webp")) u=cv.toDataURL("image/png"); ok(u); };
   img.onerror=()=>{ URL.revokeObjectURL(url); ko(new Error("immagine non leggibile")); }; img.src=url; }); }
 function gruppoKey(con){ return ["io",...[...con].sort()].join(","); }
-/** Ogni combinazione di persone ha il suo conto, indipendente dalle altre. */
+/** Ogni combinazione di persone ha il suo conto, indipendente dalle altre.
+ *  In _tutti ci sono le guide di ognuno su tutti i gruppi, usate solo per decidere a parità. */
 function carGroups(primaDi){
-  const G={}, days=[];
+  const G={}, days=[], T={guide:{}, ultima:{}};
   for(const y of Object.keys(S.anni)) for(const [ds,r] of Object.entries(S.anni[y].giorni))
     if(r.macchina?.con?.length && r.macchina.guida && (!primaDi || ds<primaDi)) days.push([ds,r.macchina]);
   days.sort((a,b)=>a[0]<b[0]?-1:1);
@@ -1116,15 +1127,19 @@ function carGroups(primaDi){
     const k=gruppoKey(m.con), g=G[k] ||= {key:k, membri:k.split(","), guide:{}, ultima:{}, viaggi:0, ultimoViaggio:null};
     g.membri.forEach(p=>g.guide[p] ||= 0);
     if(g.membri.includes(m.guida)){ g.guide[m.guida]++; g.ultima[m.guida]=ds; }
+    T.guide[m.guida]=(T.guide[m.guida]||0)+1; T.ultima[m.guida]=ds;
     g.viaggi++; g.ultimoViaggio=ds;
   }
-  for(const g of Object.values(G)) g.prossimo=turnoDi(g, g.membri);
+  for(const g of Object.values(G)) g.prossimo=turnoDi(g, g.membri, T);
+  Object.defineProperty(G,"_tutti",{value:T,enumerable:false});
   return G;
 }
-/** Tocca a chi ha guidato meno in quel gruppo; a parità, a chi non guida da più tempo. */
-function turnoDi(g, membri){
-  const n=p=>g?.guide[p]||0, u=p=>g?.ultima[p]||"";
-  return [...membri].sort((a,b)=>(n(a)-n(b)) || (u(a)<u(b)?-1:u(a)>u(b)?1:0))[0];
+/** Tocca a chi ha guidato meno in quel gruppo. A parità: chi non guida in quel gruppo da più tempo,
+ *  poi chi non guida da più tempo in assoluto, poi chi ha guidato meno in totale. */
+function turnoDi(g, membri, T){
+  const n=p=>g?.guide[p]||0, u=p=>g?.ultima[p]||"", ut=p=>T?.ultima[p]||"", nt=p=>T?.guide[p]||0;
+  const cmp=(x,y)=>x<y?-1:x>y?1:0;
+  return [...membri].sort((a,b)=>(n(a)-n(b)) || cmp(u(a),u(b)) || cmp(ut(a),ut(b)) || (nt(a)-nt(b)))[0];
 }
 
 /* ============================ REPORT ============================ */
