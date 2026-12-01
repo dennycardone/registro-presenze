@@ -292,7 +292,9 @@ body .calA .day .num{font-family:var(--f-display);font-size:14px;font-weight:700
 body .calA .day .codes{margin-top:auto;display:flex;flex-direction:column;min-width:0}
 body .calA .day .code{font-family:var(--f-body);font-size:10px;font-weight:600;line-height:1.15;letter-spacing:-.1px;hyphens:none;-webkit-hyphens:none;color:color-mix(in srgb,var(--cc,var(--c)) 78%,var(--ink))}
 body .calA .day .det{font-size:9.5px;line-height:1.15;color:var(--ink-2);-webkit-line-clamp:1}
-body .calA .grid.compact .day .det{display:none}
+body .calA .grid.compact .day .det{display:-webkit-box}
+body .calA .day .det{-webkit-line-clamp:2;font-weight:500;color:var(--ink-2);word-break:break-word}
+.dguida{display:flex}.av.mini{width:17px;height:17px;font-size:9px;margin:0;box-shadow:0 0 0 1.5px var(--surface)}
 .dpanel{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;height:92px;display:flex;flex-direction:column;gap:6px;overflow:hidden;cursor:pointer}
 .dph{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .dph b{font-size:14.5px;text-transform:capitalize}
@@ -860,18 +862,13 @@ function renderCal(){
     const out = ds < start;
     const cls = ["day"]; if(dow(ds)===0||isFestivo(ds)) cls.push("sun"); if(ds===oggi) cls.push("today"); if(ds===UI.sel) cls.push("sel");
     if(out) cls.push("out"); else if(c) cls.push(ec.auto?"auto":"coded");
-    const dots = [];
-    if(rec.turno) dots.push(`<i style="--dc:var(--ink)" title="Turno pomeridiano"></i>`);
-    if(rec.straordinarioMin) dots.push(`<i style="--dc:#E08A00" title="Straordinario"></i>`);
-    if(rec.permessoMin) dots.push(`<i style="--dc:#0F8A83" title="Permesso"></i>`);
-    if(rec.flessibilitaMin) dots.push(`<i style="--dc:#5B4FC4" title="Flessibilità"></i>`);
-    if(rec.macchina?.guida==="io") dots.push(`<i style="--dc:#D6457A" title="Hai guidato"></i>`);
+    const dots = rec.macchina?.guida ? [avatar(rec.macchina.guida,"mini")] : [];
     const extra = (!ec?.auto && (rec.codiciExtra||[]).length) ? (rec.codiciExtra||[]).map(id=>codeById(id)).filter(Boolean) : [];
     const label = `${fmtDate(ds,true)}${c?", "+[c,...extra].map(x=>x.nome).join(" e "):""}${rec.turno?", turno pomeridiano":""}`;
     const list = c ? (ec.auto?[c]:codesOf(rec).map(codeById).filter(Boolean)) : [];
     const det = c && c.scalaCongedo && !ec.auto ? (rec.congedoAnno || congYearOf(ds) || "") : (rec.dettaglio && c && !codesOf(rec).some(id=>codeById(id)?.nome.toLowerCase()===rec.dettaglio.trim().toLowerCase()) ? rec.dettaglio : "");
     h += `<button class="${cls.join(" ")}" ${out?"disabled":""} data-day="${ds}" style="--c:${c?esc(c.colore):"var(--muted)"}${extra.length?`;--c2:${esc(extra[0].colore)}`:""}" aria-label="${esc(label)}">
-      <span class="dtp"><span class="num">${d}</span><span class="dots">${dots.join("")}</span></span>
+      <span class="dtp"><span class="num">${d}</span><span class="dguida">${dots.join("")}</span></span>
       <span class="codes">${list.map(x=>`<span class="code" style="--cc:${esc(x.colore)}">${esc(x.nome)}</span>`).join("")}${det?`<span class="det">${esc(det)}</span>`:""}</span>
     </button>`;
   }
