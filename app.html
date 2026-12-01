@@ -275,9 +275,10 @@ body .calA .hpick{padding:0 2px}body .calA .hpick.yr span{display:none}body .cal
 .cnav{display:flex;gap:6px;flex:none}
 .cbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink);padding:0}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
-.kpis>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:7px 9px;min-width:0}
+.kpis>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 8px;min-width:0}
 .kpis b{display:block;font-family:var(--f-display);font-size:17px;font-weight:700;line-height:1.2}
-.kpis span{display:block;font-size:10.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpis span{display:block;font-size:10px;line-height:1.2;color:var(--ink-2);min-height:2.4em;overflow-wrap:break-word;hyphens:none}
+html:not(.phone) .kpis span{font-size:12px;min-height:0}
 body .calA .grid{gap:4px}
 body .calA .wd{font-size:11px;letter-spacing:0;font-weight:600}
 body .calA .day{border:1.5px solid transparent;border-radius:10px;background:var(--surface);padding:4px 4px 5px;gap:0;min-height:0;box-shadow:none}
@@ -847,10 +848,10 @@ function renderCal(){
       <label class="hpick yr" title="Anno"><select id="yearSel" aria-label="Anno">${ys.map(v=>`<option value="${v}" ${v===y?"selected":""}>${v}</option>`).join("")}</select><span aria-hidden="true">▾</span></label></h2>
       <div class="cnav"><button class="cbtn" id="mPrev" aria-label="Mese precedente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="cbtn" id="mNext" aria-label="Mese successivo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
     <div class="kpis">
-      <div><b>${ms.lavorate}</b><span>lavorate${ms.congedo?` · ${ms.congedo} cong.`:""}</span></div>
-      <div><b>${fmtHM(ms.straordMin||0)}</b><span>straord.</span></div>
-      <div><b>${fmtHM(passato?pm.usati:pm.residui)}</b><span>${passato?"perm. usati":"perm. disp."}</span></div>
-      <div><b>${fmtHM(semestre(semKey(ymd(y,m,1))).saldo)}</b><span>saldo sem.</span></div></div>`;
+      <div><b>${ms.lavorate}</b><span>giornate lavorate${ms.congedo?` · ${ms.congedo} congedo`:""}</span></div>
+      <div><b>${fmtHM(ms.straordMin||0)}</b><span>straordinario del mese</span></div>
+      <div><b>${fmtHM(passato?pm.usati:pm.residui)}</b><span>${passato?"permessi usati":"permessi disponibili"}</span></div>
+      <div><b>${fmtHM(semestre(semKey(ymd(y,m,1))).saldo)}</b><span>saldo del semestre</span></div></div>`;
   const fd = S.config.preferenze.primoGiorno===0 ? 0 : 1;
   const order = fd===1 ? [1,2,3,4,5,6,0] : [0,1,2,3,4,5,6];
   h += `<div class="grid">${order.map(i=>`<div class="wd${i===0?" sun":""}">${WD1[i]}</div>`).join("")}`;
