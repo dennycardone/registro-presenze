@@ -1,0 +1,1661 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1D5C96">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Presenze">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="firebase-config.js"></script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Registro Presenze Denny</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: officina ferroviaria — griglia mensile come un foglio turni, barra di navigazione fissa a tre voci */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --surface-2:#F6F8FA; --ink:#14181F; --ink-2:#4A5361; --muted:#7A838F;
+  --line:#E3E7EC; --accent:#2563A8; --accent-ink:#FFFFFF; --accent-soft:#DCE8F4;
+  --good:#23794A; --warn:#A2640F; --bad:#B8362B; --today:#E0A526;
+  --f-display:"Space Grotesk","Inter",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:10px; --nav-h:62px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E141A; --surface:#161F28; --surface-2:#1B2631; --ink:#E5EBF1; --ink-2:#AEBAC6; --muted:#7D8997;
+  --line:#2A3643; --accent:#78AEE0; --accent-ink:#0E141A; --accent-soft:#1D3247;
+  --good:#5CC48A; --warn:#E3A54A; --bad:#EE7B70; --today:#F0BE4E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141A; --surface:#161F28; --surface-2:#1B2631; --ink:#E5EBF1; --ink-2:#AEBAC6; --muted:#7D8997;
+  --line:#2A3643; --accent:#78AEE0; --accent-ink:#0E141A; --accent-soft:#1D3247;
+  --good:#5CC48A; --warn:#E3A54A; --bad:#EE7B70; --today:#F0BE4E; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
+button,.chip,.day,nav.tabs,.setnav{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;letter-spacing:.01em;margin:0;text-wrap:balance}
+.wrap{max-width:1100px;margin:0 auto;padding-inline:16px;padding-block:14px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom,0px))}
+/* header */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;padding-block:4px 12px}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.sync>i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.sync.ok>i{background:var(--good)} .sync.pending>i{background:var(--warn)} .sync.err>i{background:var(--bad)}
+/* nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs button{flex:1;max-width:240px;height:var(--nav-h);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;color:var(--muted);font-weight:500}
+nav.tabs button b{display:block;line-height:0;font-weight:400}
+nav.tabs button[aria-current="page"]{color:var(--accent);font-weight:600}
+nav.tabs button{position:relative}
+nav.tabs button.needbk b::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-left:-4px;margin-top:-2px;border:2px solid var(--surface)}
+@media (min-width:900px){html:not(.phone) nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);bottom:auto;border-top:0;border-bottom:1px solid var(--line);justify-content:flex-start;gap:4px;padding:0 max(16px,calc((100vw - 1100px)/2 + 16px))}
+html:not(.phone) nav.tabs button{flex:0 0 auto;flex-direction:row;height:48px;gap:8px;font-size:14.5px;padding:0 14px;border-bottom:2px solid transparent}
+html:not(.phone) nav.tabs button b svg{width:18px;height:18px}
+html:not(.phone) nav.tabs button[aria-current="page"]{border-bottom-color:var(--accent)}
+html:not(.phone) .wrap{padding-block:18px 40px}}
+/* generic */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.btn.danger.solid{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 9px;font-size:13px}
+select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+textarea{width:100%;resize:vertical;min-height:64px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink-2);font-weight:500}
+.lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)} .small{font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:2px 9px;font-size:12.5px;font-weight:500;background:color-mix(in srgb,var(--c,var(--muted)) 16%,var(--surface));color:var(--ink);border:1px solid color-mix(in srgb,var(--c,var(--muted)) 38%,transparent)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted));flex:none}
+.ok{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.notice{border-radius:8px;padding:10px 12px;font-size:13.5px;background:var(--accent-soft);color:var(--ink)}
+.notice.warn{background:color-mix(in srgb,var(--warn) 14%,var(--surface))}
+.notice.bad{background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.stack{display:flex;flex-direction:column;gap:14px}
+/* calendar */
+.calcard{padding:12px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:center;font-weight:700;padding:2px 0}
+.wd.sun{color:var(--bad)}
+.day{position:relative;min-height:84px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:5px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0;overflow:hidden}
+.day.coded{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 13%,var(--surface)) 0 55%,color-mix(in srgb,var(--c2,var(--c)) 13%,var(--surface)) 55% 100%);border-color:color-mix(in srgb,var(--c) 35%,var(--line))}
+.day.auto{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 9%,var(--surface)) 0 6px,var(--surface) 6px 12px)}
+.day.out{opacity:.35;cursor:default;background:transparent;border-style:dashed}
+.day.pad{visibility:hidden}
+.day.dim{opacity:.28}
+.day .num{font-family:var(--f-display);font-size:19px;font-weight:600;line-height:1}
+.day.sun .num{color:var(--bad)}
+.day.today{box-shadow:inset 0 0 0 2px var(--today)}
+.day .code{font-family:var(--f-display);font-stretch:condensed;font-size:14px;font-weight:600;line-height:1.05;hyphens:auto;-webkit-hyphens:auto}
+.day .det{font-size:11px;line-height:1.15;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+@media (max-width:560px){
+  .calcard{margin-inline:-14px;border-radius:0;border-left:0;border-right:0;padding:10px 2px}
+  .grid{gap:2px}
+  .day{min-height:78px;padding:3px 2px;border-radius:6px}
+  .day .num{font-size:15px}
+  .day .code{font-size:11px;letter-spacing:-.1px;line-height:1.05}
+  .day .det{font-size:8.5px;line-height:1.1;letter-spacing:-.1px}
+  .card{padding:12px}
+}
+.hpicks{display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap}
+.hpick{position:relative;display:inline-flex;align-items:center;cursor:pointer;border-radius:8px;padding:0 4px}
+.hpick:hover,.hpick:focus-within{background:var(--surface-2)}
+.hpick select{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;padding:0 22px 0 0;cursor:pointer;min-width:0}
+.hpick select:focus{outline:none}
+.hpick span{position:absolute;right:4px;font-size:.6em;color:var(--muted);pointer-events:none}
+.hpick.yr{color:var(--muted);font-weight:500;font-size:.8em}
+.hpick option{font-family:var(--f-body);font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink);background:var(--surface)}
+body.calmode .wrap{padding-bottom:calc(var(--nav-h) + 4px + env(safe-area-inset-bottom,0px))}
+@media (min-width:900px){html:not(.phone) body.calmode .wrap{padding-bottom:12px}}
+body.calmode .calcard{padding-bottom:6px;margin-bottom:0;margin-top:0}
+body.calmode .wd{height:20px;line-height:16px;padding:2px 0}
+.grid.compact .day .det{display:none}
+.grid.compact .day .num{font-size:14px}
+.grid.compact .day{padding-top:2px;padding-bottom:2px}
+/* pagina giornata */
+.dpage{position:fixed;left:0;top:0;width:100%;height:var(--appvh,100vh);background:var(--bg);z-index:40;display:flex;flex-direction:column}
+.dtop{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;border-bottom:1px solid var(--line);background:var(--surface)}
+.dtop h3{flex:1;font-size:17px;text-transform:capitalize;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dback{background:none;border:0;font-size:30px;line-height:1;padding:0 10px 4px;color:var(--ink);cursor:pointer}
+.dclear{font-size:13px;padding:6px 10px;color:var(--bad,#c0392b)}
+.dbody{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;max-width:560px;width:100%;margin:0 auto}
+.dbody .chips{gap:5px}.dbody .chip{padding:5px 9px;font-size:13px}
+.dbody input[type=text]{width:100%;padding:8px 10px;height:38px}
+.trs{display:flex;flex-direction:column;gap:6px}
+.detrow{display:flex;gap:8px;align-items:center}.detrow input[type=text]{flex:1}
+.pomsw{flex:none;font-size:13px;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 10px;height:38px}
+.tr{display:grid;grid-template-columns:52px 52px minmax(0,1fr) minmax(0,1fr);gap:4px 6px;align-items:center}
+.tr input{padding:6px 4px;font-size:15px;min-width:0;width:100%;height:36px;text-align:center}
+.tr input[type=time]{padding:6px 6px;text-align:left}
+.trl{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;line-height:1.2;margin-top:2px}.trl i{font-style:normal;font-weight:400;font-size:12px;color:var(--muted)}
+.tr.th{margin-bottom:-4px}.tr.th span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:center}
+.dbar{display:flex;gap:8px;justify-content:flex-end;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.dbar .btn{flex:1;max-width:200px}
+/* sheet */
+.scrim{position:fixed;left:0;top:0;width:100%;height:var(--appvh,100vh);background:rgb(10 16 22 / .45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:calc(var(--appvh,100vh) * .92);overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:14px}}
+.sheet h3{font-size:24px;text-transform:capitalize;min-width:0}
+.sheet>.row:first-child{flex-wrap:nowrap}
+@media (max-width:560px){.sheet h3{font-size:20px}}
+html.phone .sheet h3{font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 11px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--c,var(--ink)) 20%,var(--surface));border-color:var(--c,var(--ink));font-weight:600}
+.switch{display:flex;align-items:center;gap:10px;font-weight:500;font-size:14px}
+.switch input{width:18px;height:18px;accent-color:var(--accent)}
+/* report */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+.tile b{display:block;font-family:var(--f-display);font-size:34px;font-weight:600;line-height:1.05}
+.tile span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.tile small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+.rgrid>*,.tiles>*{min-width:0}
+.hbar{grid-template-columns:minmax(70px,150px) minmax(0,1fr) auto}
+.card h2{font-size:18px;margin-bottom:10px;letter-spacing:-.01em;font-weight:700}
+.semlist{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.sem{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface-2)}
+.sem .kv{margin-top:6px;font-size:13.5px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px}
+.kv dt{color:var(--ink-2)} .kv dd{margin:0;font-weight:600;text-align:right}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
+.chart .v{fill:var(--ink);font-weight:600}
+.chart rect.b{fill:var(--accent)}
+.chart rect.b:hover{fill:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+.chart line{stroke:var(--line)}
+.hbar{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:6px 10px;align-items:center;font-size:13.5px}
+.hbar .track{height:12px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.hbar .fill{height:100%;background:var(--c,var(--accent));border-radius:0 3px 3px 0}
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;padding:5px 8px;border-radius:6px;white-space:nowrap}
+/* settings */
+.set{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.setnav{display:flex;flex-direction:column;gap:2px;position:sticky;top:64px}
+.setnav button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:8px;font-size:14.5px;color:var(--ink-2)}
+.setnav button[aria-current="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+@media (max-width:820px){
+  .set{grid-template-columns:1fr}
+  .setnav{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px}
+  .setnav button{flex:none;border:1px solid var(--line);background:var(--surface)}
+  .setnav button[aria-current="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+}
+.codes td input[type=text]{width:100%;min-width:120px}
+.codes th,.codes td{padding:6px 5px}
+.codes input[type=color]{width:34px;height:30px;border:1px solid var(--line);border-radius:6px;padding:1px;background:var(--surface)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.empty{padding:30px 16px;text-align:center;color:var(--ink-2)}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:.6}}}
+/* PHONE-START */
+html.phone .calcard{margin-inline:-14px;border-radius:0;border-left:0;border-right:0;padding:10px 2px}
+html.phone .grid{gap:2px}
+html.phone .day{min-height:78px;padding:3px 2px;border-radius:6px}
+html.phone .day .num{font-size:15px}
+html.phone .day .code{font-size:11px;letter-spacing:-.1px;line-height:1.05}
+html.phone .day .det{font-size:8.5px;line-height:1.1;letter-spacing:-.1px}
+html.phone .card{padding:12px}
+html.phone .sheet h3{font-size:20px}
+html.phone .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.phone .rgrid{grid-template-columns:minmax(0,1fr)}
+html.phone .set{grid-template-columns:1fr}
+html.phone .setnav{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px}
+html.phone .setnav button{flex:none;border:1px solid var(--line);background:var(--surface)}
+html.phone .setnav button[aria-current="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+/* PHONE-END */
+/* calendario A */
+body .calA{background:transparent;border:0;padding:2px 0 0;margin:0 -6px;border-radius:0}
+body .calA .chead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 10px}
+body .calA .hpicks{justify-content:flex-start;gap:4px;font-size:27px;font-weight:700;letter-spacing:-.02em;flex-wrap:nowrap;min-width:0}
+body .calA .hpick.yr{font-size:1em;font-weight:500;color:var(--muted)}
+body .calA .hpick{padding:0 2px}body .calA .hpick.yr span{display:none}body .calA .hpick.yr select{padding-right:0}body .calA .hpick select{padding-right:16px}body .calA .hpick span{right:0;font-size:.45em}
+@media (max-width:400px){body .calA .hpicks{font-size:24px}}html.phone body .calA .hpicks{font-size:24px}
+.cnav{display:flex;gap:6px;flex:none}
+.cbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink);padding:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.kpis>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 8px;min-width:0}
+.kpis b{display:block;font-family:var(--f-display);font-size:17px;font-weight:700;line-height:1.2}
+.kpis span{display:block;font-size:10px;line-height:1.2;color:var(--ink-2);min-height:2.4em;overflow-wrap:break-word;hyphens:none}
+html:not(.phone) .kpis span{font-size:12px;min-height:0}
+body .calA .grid{gap:4px}
+body .calA .wd{font-size:11px;letter-spacing:0;font-weight:600}
+body .calA .day{border:1.5px solid transparent;border-radius:10px;background:var(--surface);padding:4px 4px 5px;gap:0;min-height:0;box-shadow:none}
+body .calA .day.coded{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 15%,var(--surface)) 0 55%,color-mix(in srgb,var(--c2,var(--c)) 15%,var(--surface)) 55% 100%);border-color:transparent}
+body .calA .day.auto{background:color-mix(in srgb,var(--c) 8%,var(--surface))}
+body .calA .day.today{border-color:var(--ink)}
+body .calA .day.sel{background:var(--surface);border-color:var(--c)}
+body .calA .day.out{opacity:.35;background:transparent;border:1px dashed var(--line)}
+body .calA .day .dtp{display:flex;justify-content:space-between;align-items:center;gap:2px}
+body .calA .day .num{font-family:var(--f-display);font-size:14px;font-weight:700;line-height:1.1}
+.dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}.dots i{width:5px;height:5px;border-radius:50%;background:var(--dc)}
+body .calA .day .codes{margin-top:auto;display:flex;flex-direction:column;min-width:0}
+body .calA .day .code{font-family:var(--f-body);font-size:10px;font-weight:600;line-height:1.15;letter-spacing:-.1px;hyphens:none;-webkit-hyphens:none;color:color-mix(in srgb,var(--cc,var(--c)) 78%,var(--ink))}
+body .calA .day .det{font-size:9.5px;line-height:1.15;color:var(--ink-2);-webkit-line-clamp:1}
+body .calA .grid.compact .day .det{display:-webkit-box}
+body .calA .day .det{-webkit-line-clamp:2;font-weight:500;color:var(--ink-2);word-break:break-word}
+.dguida{display:flex;margin-left:auto;flex:none}
+body .calA .day.pom{box-shadow:inset 0 3px 0 var(--ink)}
+body .calA .day.pom .num{background:var(--ink);color:var(--bg);border-radius:5px;padding:1px 2px;margin-left:-2px;letter-spacing:-.3px}.av.mini{width:15px;height:15px;font-size:9px;margin:0;box-shadow:0 0 0 1.5px var(--surface)}
+.dpanel{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;height:92px;display:flex;flex-direction:column;gap:6px;overflow:hidden;cursor:pointer}
+.dph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dph b{font-size:14.5px;text-transform:capitalize}
+.dpe{color:var(--accent);font-weight:600;font-size:13px}
+.dpc{display:flex;gap:5px;overflow:hidden}
+.dpc span{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--c,var(--muted)) 15%,var(--surface));color:color-mix(in srgb,var(--c,var(--muted)) 75%,var(--ink));white-space:nowrap}
+.dpc span.pm{background:var(--ink);color:var(--bg)}
+.dpi{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpi b{color:var(--ink);font-weight:600}
+@media (min-width:900px){html:not(.phone) body .calA{margin:0}html:not(.phone) .calA .day .code{font-size:12.5px}html:not(.phone) .calA .day .det{font-size:11.5px}html:not(.phone) .calA .day .num{font-size:16px}}
+/* turno macchine */
+.av{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700;font-style:normal;margin-left:-5px}
+.av.foto{background:transparent}
+.av.lg{width:52px;height:52px;font-size:20px;margin:0}
+.chip.fixed{cursor:default}
+.prow{display:flex;align-items:center;gap:10px}
+.avpick{cursor:pointer;position:relative;flex:none}
+.prow{position:relative}.nof{position:absolute;left:-6px;top:-6px;width:24px;height:24px;border-radius:50%;border:2px solid var(--surface);background:var(--ink);color:var(--bg);font-size:15px;line-height:18px;padding:0;z-index:1}
+.car .chip{font-size:12.5px;padding:4px 9px}
+.avpick::after{content:"+";position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:15px;line-height:19px;text-align:center;border:2px solid var(--surface)}
+.cgm span{display:inline-flex;align-items:center;gap:6px}
+.cgm .av{margin-left:-4px}
+.car{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.carh{display:flex;justify-content:space-between;align-items:center}
+#carTurn{display:inline-flex;align-items:center;gap:6px;font-size:13px}#carTurn .av{margin:0;width:22px;height:22px}
+.pgrid{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px}
+.pcol{display:flex;flex-direction:column;gap:5px;min-width:0}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:5px;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:13px;padding:0}
+.gbtn b{font-weight:700}
+.gbtn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ptile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 4px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
+.ptile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptile .av{width:38px;height:38px;font-size:16px;margin:0;filter:grayscale(1);opacity:.45}
+.ptile.on,.ptile[aria-pressed="true"]{border-style:solid;border-color:var(--ink);background:var(--surface);color:var(--ink)}
+.ptile.on .av,.ptile[aria-pressed="true"] .av{filter:none;opacity:1}
+.ptile.on{cursor:default}
+.cargroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.cgrp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
+.cgh{display:flex;justify-content:space-between;gap:8px}
+.cgm{display:flex;gap:6px;flex-wrap:wrap}
+.cgm span{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--line)}
+.cgm span.next{border-color:var(--ink);font-weight:600}
+</style>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="calendario"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></b>Calendario</button>
+  <button data-tab="report"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></b>Report</button>
+  <button data-tab="impostazioni"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></b>Impostazioni</button>
+</nav>
+<div class="wrap">
+  <main id="view"><div class="empty">Caricamento del registro…</div></main>
+</div>
+<div id="tip" hidden></div>
+<div id="modal"></div>
+
+<script>
+"use strict";
+/* Riconosce il telefono anche se il browser mostra la pagina come sito desktop */
+(function(){
+  const sw=Math.min(screen.width,screen.height), coarse=matchMedia("(pointer:coarse)").matches;
+  if(coarse && sw<600){
+    document.documentElement.classList.add("phone");
+    const fit=()=>{ const z=innerWidth/screen.width, on=z>1.15; document.documentElement.style.zoom = on ? z.toFixed(3) : ""; document.documentElement.style.setProperty("--appvh", (on ? innerHeight/z : innerHeight)+"px"); };
+    fit(); addEventListener("resize",fit); addEventListener("orientationchange",()=>setTimeout(fit,300));
+  }
+})();
+if(!document.documentElement.classList.contains("phone")){ const setVh=()=>document.documentElement.style.setProperty("--appvh", innerHeight+"px"); setVh(); addEventListener("resize",setVh); }
+/* ============================ utilità ============================ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MESI = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+const MESI3 = MESI.map(m => m.slice(0,3));
+const GIORNI = ["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
+const WD1 = ["D","L","M","M","G","V","S"];
+const pad = n => String(n).padStart(2,"0");
+const ymd = (y,m,d) => `${y}-${pad(m)}-${pad(d)}`;
+const parts = ds => ds.split("-").map(Number);
+const dow = ds => { const [y,m,d] = parts(ds); return new Date(Date.UTC(y,m-1,d)).getUTCDay(); };
+const dim = (y,m) => new Date(Date.UTC(y,m,0)).getUTCDate();
+const addDays = (ds,n) => { const [y,m,d] = parts(ds); const t = new Date(Date.UTC(y,m-1,d+n)); return ymd(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()); };
+const todayStr = () => { const t = new Date(); return ymd(t.getFullYear(), t.getMonth()+1, t.getDate()); };
+const fmtHM = min => { min = Math.round(min||0); const s = min<0?"-":""; min=Math.abs(min); return `${s}${Math.floor(min/60)}:${pad(min%60)}`; };
+const fmtOre = min => { min = Math.round(min||0); const h=Math.floor(min/60), m=min%60; return h&&m?`${h} h ${m} min`:h?`${h} h`:`${m} min`; };
+function fmtDate(ds, long){
+  if(!ds) return "";
+  const [y,m,d] = parts(ds);
+  if(long) return `${GIORNI[dow(ds)]} ${d} ${MESI[m-1].toLowerCase()} ${y}`;
+  return S?.config?.preferenze?.formatoData === "aaaa-mm-gg" ? ds : `${pad(d)}/${pad(m)}/${y}`;
+}
+function easter(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1; return ymd(y,mo,da); }
+const clone = o => JSON.parse(JSON.stringify(o));
+const slug = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"") || "codice";
+const MEZZI_RE = /\b(sbt\d+|sb\d+|st\d+)\b/gi;
+const estraiMezzi = t => [...new Set((String(t||"").match(MEZZI_RE)||[]).map(x=>x.toUpperCase()))];
+
+/* ============================ stato ============================ */
+let S = null;            // {config, anni:{[y]:{giorni}}, meta}
+let UI = { tab:"calendario", year:null, month:null, setSec:"codici",
+           rep:{tipo:"mese", anno:null, mese:null, da:"", a:""} };
+
+/* ============================ archiviazione ============================ */
+const LS_KEY = "registroPresenze.v1", LS_BAK = "registroPresenze.backupAuto";
+const Store = {
+  mode:"local", db:null, downloads:null, status:"ok", err:"", dirty:new Set(), timer:null, chain:Promise.resolve(), unsubs:[],
+  async init(){
+    if(window.claude && typeof window.claude.use === "function"){
+      try{ this.db = await Promise.race([window.claude.use("db"), new Promise(r=>setTimeout(()=>r(null),10000))]); }catch(e){ this.db=null; }
+      window.claude.use("downloads").then(d=>{ this.downloads=d; }).catch(()=>{});
+    }
+    if(this.db){ this.mode="cloud"; return this.loadCloud(); }
+    this.mode="local"; return this.loadLocal();
+  },
+  async loadLocal(){
+    let data=null;
+    try{ const raw = localStorage.getItem(LS_KEY); if(raw) data = JSON.parse(raw); }catch(e){}
+    S = data ? normalize(data) : null; return !!S;
+  },
+  writeLocal(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); this.setStatus("ok"); }
+    catch(e){ this.setStatus("err","Il browser non permette di salvare: esporta un backup."); }
+  },
+  async loadCloud(){
+    const [cfg, anni] = await Promise.all([this.db.doc("registro/config").get(), this.db.collection("anni").get()]);
+    if(!cfg.exists) { S=null; return false; }
+    const d = cfg.data();
+    const data = { config: clone(d.config), meta: clone(d.meta||{}), anni:{} };
+    anni.docs.forEach(doc => { data.anni[doc.id] = { giorni: clone(doc.data().giorni||{}) }; });
+    S = normalize(data);
+    this.subscribe();
+    return true;
+  },
+  subscribe(){
+    if(this.unsubs.length) return;
+    this.unsubs.push(this.db.doc("registro/config").onSnapshot(s=>{
+      if(!s.exists || s.metadata.hasPendingWrites || this.dirty.has("config")) return;
+      const d=s.data(); if(JSON.stringify(d.config)===JSON.stringify(S.config)) return;
+      S.config = normalize({config:clone(d.config),anni:S.anni}).config; S.meta = clone(d.meta||S.meta); render();
+    }, e=>this.setStatus("err","Sincronizzazione interrotta: ricarica la pagina.")));
+    this.unsubs.push(this.db.collection("anni").onSnapshot(q=>{
+      if(q.metadata.hasPendingWrites) return;
+      let changed=false;
+      q.docs.forEach(doc=>{ if(this.dirty.has("anno:"+doc.id)) return;
+        const g = doc.data().giorni||{};
+        if(!S.anni[doc.id] || JSON.stringify(S.anni[doc.id].giorni)!==JSON.stringify(g)){ S.anni[doc.id]={giorni:clone(g)}; changed=true; } });
+      if(changed) render();
+    }, e=>this.setStatus("err","Sincronizzazione interrotta: ricarica la pagina.")));
+  },
+  touch(key){ // key: "config" | "anno:2026"; senza key salva solo i dati di servizio
+    S.meta.ultimaModifica = new Date().toISOString();
+    if(key==="config") S.meta.configIl = S.meta.ultimaModifica;
+    if(key) this.dirty.add(key);
+    this.dirty.add("config");
+    this.setStatus("pending");
+    clearTimeout(this.timer); this.timer = setTimeout(()=>this.flush(), 500);
+  },
+  flush(){
+    if(this.mode==="local"){ this.dirty.clear(); this.writeLocal(); Cloud.schedulePush(); return Promise.resolve(); }
+    const keys=[...this.dirty]; this.dirty.clear();
+    this.chain = this.chain.then(async ()=>{
+      try{
+        for(const k of keys){
+          if(k==="config") await this.db.doc("registro/config").set({config:S.config, meta:S.meta});
+          else { const y=k.slice(5); await this.db.doc("anni/"+y).set({giorni:(S.anni[y]||{giorni:{}}).giorni}); }
+        }
+        if(!this.dirty.size) this.setStatus("ok");
+      }catch(e){
+        keys.forEach(k=>this.dirty.add(k));
+        this.setStatus("err", e && e.code==="quota_exceeded" ? "Spazio del database esaurito: esporta un backup." : e && e.code==="invalid_argument" ? "Non hai i permessi per modificare questo registro." : "Salvataggio non riuscito: riprovo tra poco.");
+        clearTimeout(this.timer); this.timer=setTimeout(()=>this.flush(), 6000);
+      }
+    });
+    return this.chain;
+  },
+  async replaceAll(data){ // usato da ripristino, reset e prima configurazione
+    // con un registro già aperto il ripristino vince sugli altri dispositivi; su un dispositivo vuoto si unisce ai dati online
+    const vince = !!S, ora = new Date().toISOString();
+    S = normalize(data); _ledCache=_usage=null;
+    if(vince) S.meta.ultimaModifica = S.meta.configIl = S.meta.ripristinatoIl = ora;
+    if(this.mode==="local"){ this.writeLocal(); Cloud.schedulePush(true); return; }
+    this.setStatus("pending");
+    await this.chain;
+    const old = await this.db.collection("anni").get();
+    for(const d of old.docs) if(!S.anni[d.id]) await this.db.doc("anni/"+d.id).delete();
+    await this.db.doc("registro/config").set({config:S.config, meta:S.meta});
+    for(const y of Object.keys(S.anni)) await this.db.doc("anni/"+y).set({giorni:S.anni[y].giorni});
+    this.subscribe();
+    this.setStatus("ok");
+  },
+  async saveAutoBackup(){
+    const snap = { salvatoIl:new Date().toISOString(), dati:exportObj() };
+    if(this.mode==="cloud"){ try{ await this.db.doc("backup/automatico").set(snap); return true; }catch(e){ return false; } }
+    try{ localStorage.setItem(LS_BAK, JSON.stringify(snap)); return true; }catch(e){ return false; }
+  },
+  async readAutoBackup(){
+    if(this.mode==="cloud"){ try{ const s=await this.db.doc("backup/automatico").get(); return s.exists? s.data():null; }catch(e){ return null; } }
+    try{ const r=localStorage.getItem(LS_BAK); return r?JSON.parse(r):null; }catch(e){ return null; }
+  },
+  setStatus(st,msg=""){ this.status=st; this.err=msg; if(st==="err" && msg) toast(msg); }
+};
+let _migrato = false;
+function normalize(d){
+  const c = d.config || {};
+  c.dataInizio ||= "2025-09-25";
+  c.codici ||= []; c.parametri ||= {}; c.congedoAvvio ||= {};
+  c.festivita ||= ["01-01","01-06","04-25","05-01","06-02","08-15","11-01","12-08","12-25","12-26"];
+  if(c.pasquetta===undefined) c.pasquetta=true;
+  if(c.domenicaRiposo===undefined) c.domenicaRiposo=true;
+  c.preferenze = Object.assign({tema:"auto",primoGiorno:1,formatoData:"gg/mm/aaaa"}, c.preferenze||{});
+  c.anniArchiviati ||= [];
+  c.macchina ||= {}; c.macchina.colleghi ||= []; c.macchina.io ||= {nome:"Denny"};
+  { // un collega con il nome del titolare diventa il titolare stesso
+    const me=(c.macchina.io.nome||"").trim().toLowerCase(), dup=c.macchina.colleghi.filter(x=>(x.nome||"").trim().toLowerCase()===me);
+    if(dup.length){ const ids=dup.map(x=>x.id);
+      if(!c.macchina.io.foto){ const f=dup.find(x=>x.foto); if(f) c.macchina.io.foto=f.foto; }
+      c.macchina.colleghi=c.macchina.colleghi.filter(x=>!ids.includes(x.id));
+      for(const y of Object.keys(d.anni||{})) for(const r of Object.values(d.anni[y].giorni||{})) if(r.macchina){
+        r.macchina.con=(r.macchina.con||[]).filter(id=>!ids.includes(id)); if(ids.includes(r.macchina.guida)) r.macchina.guida="io";
+        if(!r.macchina.con.length) delete r.macchina; }
+      _migrato=true; } }
+  const anni = d.anni || {};
+  for(const y of Object.keys(anni)) anni[y].giorni ||= {};
+  c.migrazioni ||= [];
+  if(!c.migrazioni.includes("41bis-ordine-in-lavoro")){
+    // 30/09/2026: «41 bis» e «Ordine cattedrale» diventano attività del codice Lavoro
+    const map = {"41bis":"41 bis", "ordine_cattedrale":"ordine cattedrale"};
+    for(const y of Object.keys(anni)) for(const r of Object.values(anni[y].giorni)){
+      if(map[r.codice]){ if(!r.dettaglio) r.dettaglio = map[r.codice]; r.codice = "lavoro"; }
+    }
+    c.codici = c.codici.filter(x=>!map[x.id]);
+    c.migrazioni.push("41bis-ordine-in-lavoro");
+    _migrato = true;
+  }
+  if(!c.migrazioni.includes("permessi-mensili-4h")){
+    // 01/10/2026: i permessi sono 4 h al mese, non cumulabili
+    for(const p of Object.values(c.parametri)){ p.permessiMensiliOre = 4; delete p.permessiOre; }
+    c.migrazioni.push("permessi-mensili-4h");
+    _migrato = true;
+  }
+  for(const y of Object.keys(c.parametri)) if(!anni[y]) anni[y]={giorni:{}};
+  const meta = Object.assign({ultimaModifica:null, ultimaEsportazione:null}, d.meta||{});
+  meta.configIl ??= meta.ultimaModifica; meta.cancellati ||= {};
+  return { config:c, anni, meta };
+}
+/** Testo uguale per dati uguali: Firestore non conserva l'ordine delle chiavi. */
+const canon = x => JSON.stringify(x, (k,v)=> v && typeof v==="object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)) : v);
+/** Unisce due copie del registro giorno per giorno: vince la versione più recente, a parità sceglie sempre la stessa.
+ *  Dopo un ripristino, dell'altra copia valgono solo le modifiche fatte più tardi. */
+function unisci(a,b){
+  const rip=x=>x.meta.ripristinatoIl||"", t=r=>r?.modificatoIl||"", max=(x,y)=>(x||"")>(y||"")?x:y;
+  const [base,altra] = rip(b)>rip(a) ? [b,a] : [a,b], dopo = rip(a)===rip(b) ? "" : rip(base);
+  const out=clone(base), canc=out.meta.cancellati;
+  out.meta={...clone(altra.meta), ...out.meta};
+  for(const y of Object.keys(altra.anni)){
+    if(!dopo) out.anni[y] ||= {giorni:{}};
+    for(const [ds,r] of Object.entries(altra.anni[y].giorni)){
+      if(dopo && t(r)<=dopo) continue;
+      const o=out.anni[y]?.giorni[ds];
+      if(!o || t(r)>t(o) || (t(r)===t(o) && canon(r)>canon(o))) (out.anni[y] ||= {giorni:{}}).giorni[ds]=clone(r);
+    }
+  }
+  for(const [ds,q] of Object.entries(altra.meta.cancellati)) if(q>dopo && q>(canc[ds]||"")) canc[ds]=q;
+  for(const [ds,q] of Object.entries(canc)){ const g=out.anni[ds.slice(0,4)]?.giorni; if(g?.[ds] && q>t(g[ds])) delete g[ds]; }
+  const ca=altra.meta.configIl||"", cb=base.meta.configIl||"";
+  if(ca>cb || (ca===cb && !dopo && canon(altra.config)>canon(base.config))){ out.config=clone(altra.config); out.meta.configIl=altra.meta.configIl; }
+  out.meta.ultimaModifica=max(a.meta.ultimaModifica,b.meta.ultimaModifica)||null;
+  out.meta.ultimaEsportazione=max(a.meta.ultimaEsportazione,b.meta.ultimaEsportazione)||null;
+  return out;
+}
+function svuotaGiorno(ds){ delete S.anni[ds.slice(0,4)]?.giorni[ds]; (S.meta.cancellati ||= {})[ds]=new Date().toISOString(); }
+
+/* ============================ logica del registro ============================ */
+const codeById = id => S.config.codici.find(c=>c.id===id);
+const dayRec = ds => (S.anni[ds.slice(0,4)]?.giorni||{})[ds];
+function isFestivo(ds){
+  const md = ds.slice(5);
+  if(S.config.festivita.includes(md)) return true;
+  if(S.config.pasquetta && ds === addDays(easter(+ds.slice(0,4)),1)) return true;
+  return false;
+}
+/** Tutti i codici registrati in una giornata (il primo è il principale). */
+const codesOf = r => r ? [r.codice, ...(r.codiciExtra||[])].filter(Boolean) : [];
+/** Turno pomeridiano a rotazione: una settimana di pomeriggio ogni R.ciclo settimane, a partire dalla data R.dal. */
+const lunedi = ds => addDays(ds, -((dow(ds)+6)%7));
+function turnoAuto(ds, rec=dayRec(ds)){
+  const R=S.config.rotazionePom; if(!R?.dal || !R.rif || ds<R.dal || dow(ds)===0 || isFestivo(ds)) return false;
+  const ec=effCode(ds,rec);
+  if(ec){ if(ec.auto || !codesOf(rec).some(id=>codeById(id)?.lavorativo)) return false; }
+  else if(ds<todayStr()) return false;  // giorni passati senza registrazione: niente turno inventato
+  const w=Math.round((Date.parse(lunedi(ds))-Date.parse(lunedi(R.rif)))/(7*864e5));
+  return ((w % R.ciclo) + R.ciclo) % R.ciclo === 0;
+}
+/** Il valore scritto nella giornata vince ("pomeriggio" o "mattina"); altrimenti decide la rotazione. */
+function isPom(ds, rec){ rec ||= dayRec(ds)||{}; return rec.turno ? rec.turno!=="mattina" : turnoAuto(ds,rec); }
+/** Prima di cambiare la rotazione scrive i pomeriggi già passati, così lo storico non cambia. */
+function fissaPomeriggi(){
+  const ora=new Date().toISOString();
+  for(const y of Object.keys(S.anni)) for(const [ds,r] of Object.entries(S.anni[y].giorni))
+    if(ds<todayStr() && !r.turno && turnoAuto(ds,r)){ r.turno="pomeriggio"; r.modificatoIl=ora; Store.touch("anno:"+y); }
+}
+/** Codice effettivo: quello inserito; altrimenti festività/domenica automatiche. */
+function effCode(ds, r=dayRec(ds)){
+  if(r && r.codice) return { id:r.codice, auto:false };
+  if(ds < S.config.dataInizio) return null;
+  if(isFestivo(ds) && codeById("festivita")) return { id:"festivita", auto:true };
+  if(S.config.domenicaRiposo && dow(ds)===0 && codeById("riposo")) return { id:"riposo", auto:true };
+  return null;
+}
+function yearsList(includeArchived){
+  const ys = new Set(Object.keys(S.anni));
+  ys.add(S.config.dataInizio.slice(0,4));
+  return [...ys].map(Number).sort((a,b)=>a-b).filter(y=> includeArchived || !S.config.anniArchiviati.includes(y));
+}
+function* dates(from, to){ for(let d=from; d<=to; d=addDays(d,1)) yield d; }
+
+/** Libro del congedo: saldi per anno di maturazione, consumati dal più vecchio (come il registro modello). */
+function congedoLedger(){
+  const cfg=S.config, start=cfg.dataInizio, sy=+start.slice(0,4);
+  const b={}; for(const [y,v] of Object.entries(cfg.congedoAvvio)) b[y]=(+v||0);
+  const s0 = +(cfg.parametri[sy]?.congedoSpettante||0); if(s0) b[sy]=(b[sy]||0)+s0;
+  const points=[{date:start, b:clone(b), kind:"avvio"}];
+  const ys = yearsList(true); const maxY = Math.max(sy, ...ys);
+  const scala = new Set(cfg.codici.filter(c=>c.scalaCongedo).map(c=>c.id));
+  const yearStart={}; yearStart[sy]=clone(b);
+  for(let y=sy; y<=maxY; y++){
+    if(y>sy){ const a=+(cfg.parametri[y]?.congedoSpettante||0); if(a) b[y]=(b[y]||0)+a; yearStart[y]=clone(b); points.push({date:ymd(y,1,1), b:clone(b), kind:"accredito"}); }
+    const g = S.anni[y]?.giorni || {};
+    for(const ds of Object.keys(g).sort()){
+      if(ds<start || !scala.has(g[ds].codice)) continue;
+      const ks=Object.keys(b).sort(); let done=false;
+      const scelto=g[ds].congedoAnno; if(scelto){ b[scelto]=(b[scelto]||0)-1; done=true; }
+      if(!done) for(const k of ks) if(b[k]>0){ b[k]--; done=true; break; }
+      if(!done){ const k=String(y); b[k]=(b[k]||0)-1; }
+      points.push({date:ds, b:clone(b), kind:"uso"});
+    }
+  }
+  return { points, yearStart,
+    at(ds){ let r=null; for(const p of points){ if(p.date<=ds) r=p; else break; } return r?r.b:{}; },
+    beforeDay(ds){ let r=null; for(const p of points){ if(p.date<ds || (p.date===ds && p.kind!=="uso")) r=p; else break; } return r?r.b:{}; },
+    afterDay(ds){ const p=points.filter(p=>p.date===ds&&p.kind==="uso"); return p.length?p[p.length-1].b:null; } };
+}
+/** Permessi: ore mensili (4 h salvo diversa impostazione), non cumulabili: il 1° del mese ripartono da capo. */
+const permOreMese = y => +(S.config.parametri[y]?.permessiMensiliOre ?? 4);
+function permessiMese(y,m){
+  const da=ymd(y,m,1), a=ymd(y,m,dim(y,m));
+  if(a < S.config.dataInizio) return {spettanti:0, usati:0, residui:0, persi:0};
+  const spettanti = permOreMese(y)*60;
+  let usati=0; for(const ds of dates(da,a)){ const r=dayRec(ds); if(r?.permessoMin) usati+=r.permessoMin; }
+  const residui = spettanti-usati, chiuso = a < todayStr();
+  return {spettanti, usati, residui, persi: chiuso ? Math.max(0,residui) : 0};
+}
+function permessiPeriodo(da,a){
+  const r={spettanti:0, usati:0, persi:0, mesi:0};
+  let [y,m]=parts(da); const [y2,m2]=parts(a);
+  const oggi=todayStr();
+  while(y<y2 || (y===y2 && m<=m2)){ if(ymd(y,m,1)>oggi) break; const p=permessiMese(y,m); if(p.spettanti){ r.spettanti+=p.spettanti; r.usati+=p.usati; r.persi+=p.persi; r.mesi++; } m++; if(m>12){m=1;y++;} }
+  return r;
+}
+/** Straordinario: si accumula per semestre (gen–giu, lug–dic) e si azzera il 1° gennaio e il 1° luglio.
+ *  La flessibilità si usa come un permesso ma scala dal saldo straordinario del semestre. */
+const semKey = ds => ds.slice(0,4)+(+ds.slice(5,7)<=6?"-1":"-2");
+const semRange = k => { const y=+k.slice(0,4), h=+k.slice(5); return h===1?[ymd(y,1,1),ymd(y,6,30)]:[ymd(y,7,1),ymd(y,12,31)]; };
+const semNome = k => (k.endsWith("-1")?"Gennaio–giugno ":"Luglio–dicembre ")+k.slice(0,4);
+function semestre(k){
+  let [da,a]=semRange(k); if(da<S.config.dataInizio) da=S.config.dataInizio;
+  let maturato=0, flex=0;
+  if(a>=da) for(const ds of dates(da,a)){ const r=dayRec(ds); if(!r) continue; maturato+=r.straordinarioMin||0; flex+=r.flessibilitaMin||0; }
+  const saldo=maturato-flex, chiuso=semRange(k)[1]<todayStr();
+  return {k, nome:semNome(k), maturato, flex, saldo, chiuso, azzerato: chiuso?Math.max(0,saldo):0};
+}
+function semestriTra(da,a){ const out=[]; let k=semKey(da<S.config.dataInizio?S.config.dataInizio:da); const end=semKey(a); while(k<=end){ out.push(k); const y=+k.slice(0,4); k = k.endsWith("-1") ? y+"-2" : (y+1)+"-1"; } return out; }
+let _ledCache=null, _ledAt=null;
+function congYearOf(ds){
+  if(_ledAt!==S.meta.ultimaModifica || !_ledCache){ _ledCache=congedoLedger(); _ledAt=S.meta.ultimaModifica; }
+  const before=_ledCache.beforeDay(ds), after=_ledCache.afterDay(ds); if(!after) return "";
+  return Object.keys(after).find(k=>(after[k]||0)<(before[k]||0)) || "";
+}
+const tot = b => Object.values(b||{}).reduce((a,v)=>a+v,0);
+const bucketsTxt = b => { const e=Object.entries(b||{}).filter(([k,v])=>v!==0).sort(); return e.length? e.map(([k,v])=>`${k}: ${v}`).join(" · ") : "nessun residuo"; };
+
+/** Verifica i residui annotati nel calendario contro il calcolo dell'app. */
+function verificaCongedo(L){
+  const out=[];
+  for(const y of Object.keys(S.anni)) for(const [ds,r] of Object.entries(S.anni[y].giorni)){
+    if(!r.residuoCalendario) continue;
+    const calc = L.afterDay(ds) || {};
+    const exp = r.residuoCalendario;
+    let ok = tot(calc)===exp.totale;
+    for(const [k,v] of Object.entries(exp.perAnno||{})) if((calc[k]||0)!==v) ok=false;
+    out.push({ds, ok, calc, exp});
+  }
+  return out.sort((a,b)=>a.ds<b.ds?-1:1);
+}
+
+/** Statistiche su un intervallo [da, a] (incluso). */
+function stats(da, a){
+  const oggi = todayStr(), start=S.config.dataInizio;
+  if(da<start) da=start;
+  const r = { da, a, perCodice:{}, lavorate:0, trasferte:0, congedo:0, malattia:0, riposi:0, festivi:0, turniPom:0, turniPomLav:0,
+              straordMin:0, straordGiorni:[], flexMin:0, flexGiorni:[], permessoMin:0, permessoGiorni:[], vuoti:[], mesi:{}, mezzi:{}, registrate:0 };
+  if(a<da) return r;
+  for(const ds of dates(da,a)){
+    const rec = dayRec(ds) || {};
+    const ec = effCode(ds);
+    const mk = ds.slice(0,7);
+    const M = r.mesi[mk] ||= {lavorate:0,trasferte:0,congedo:0,malattia:0,straordMin:0,flexMin:0,turniPom:0,permessoMin:0};
+    if(ec && ec.auto && ds>oggi) { continue; }
+    if(rec.codice) r.registrate++;
+    if(ec){
+      const ids = ec.auto ? [ec.id] : codesOf(rec), cs = ids.map(codeById).filter(Boolean);
+      ids.forEach(id=>{ r.perCodice[id]=(r.perCodice[id]||0)+1; });
+      const any = f => cs.some(f);
+      if(any(c=>c.lavorativo)){ r.lavorate++; M.lavorate++; }
+      if(any(c=>c.categoria==="Trasferta")){ r.trasferte++; M.trasferte++; }
+      if(any(c=>c.scalaCongedo)){ r.congedo++; M.congedo++; }
+      if(any(c=>c.categoria==="Malattia")){ r.malattia++; M.malattia++; }
+      if(any(c=>c.categoria==="Riposo")) r.riposi++;
+      if(any(c=>c.categoria==="Festività")) r.festivi++;
+      if(isPom(ds,rec) && any(c=>c.lavorativo)) r.turniPomLav++;
+    } else if(ds<oggi && !rec.codice){ r.vuoti.push(ds); }
+    if(isPom(ds,rec) && (ds<=oggi || rec.codice)){ r.turniPom++; M.turniPom++; }
+    if(rec.straordinarioMin){ r.straordMin+=rec.straordinarioMin; M.straordMin+=rec.straordinarioMin; r.straordGiorni.push(ds); }
+    if(rec.flessibilitaMin){ r.flexMin+=rec.flessibilitaMin; M.flexMin+=rec.flessibilitaMin; r.flexGiorni.push(ds); }
+    if(rec.permessoMin){ r.permessoMin+=rec.permessoMin; M.permessoMin+=rec.permessoMin; r.permessoGiorni.push(ds); }
+    for(const m of rec.mezzi||[]) r.mezzi[m]=(r.mezzi[m]||0)+1;
+  }
+  return r;
+}
+
+/* ============================ rendering generale ============================ */
+function setTab(t){ UI.tab=t; if(location.hash!=="#"+t) history.replaceState(null,"","#"+t); render(); window.scrollTo(0,0); }
+$("#tabs").addEventListener("click", e=>{ const b=e.target.closest("button[data-tab]"); if(b) setTab(b.dataset.tab); });
+function applyTheme(){
+  const t = S?.config?.preferenze?.tema;
+  if(t==="light"||t==="dark") document.documentElement.setAttribute("data-theme", t);
+  else if(document.documentElement.dataset.userTheme==="1") document.documentElement.removeAttribute("data-theme");
+  if(t==="light"||t==="dark") document.documentElement.dataset.userTheme="1";
+}
+function render(){
+  document.body.classList.toggle("calmode", UI.tab==="calendario");
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===UI.tab?"page":"false"));
+  if(S && Store.mode==="local" && !Cloud.user){ const last=S.meta.ultimaEsportazione?Date.parse(S.meta.ultimaEsportazione):0; const old=Date.now()-last>14*864e5; $('#tabs [data-tab="impostazioni"]').classList.toggle("needbk", old); }
+  else document.querySelector('#tabs [data-tab="impostazioni"]')?.classList.remove("needbk");
+  if(!S){ $("#view").innerHTML = emptyState(); return; }
+  applyTheme();
+    if(UI.tab==="calendario") renderCal();
+  else if(UI.tab==="report") renderReport();
+  else renderSettings();
+}
+function emptyState(){
+  return `<div class="card empty stack" style="align-items:center">
+    <h2 style="font-size:24px">Il registro è vuoto</h2>
+    <p class="muted" style="max-width:46ch;margin:0">${Cloud.available()?"Accedi con Google per scaricare i tuoi dati, oppure ripristina un backup.":"Ripristina un backup salvato in precedenza (Impostazioni → Backup e dati → Esporta backup)."}</p>
+    <div class="row" style="justify-content:center">
+      ${Cloud.available()?`<button class="btn primary" id="gLogin">Accedi con Google</button>`:""}
+      <label class="btn">Ripristina backup<input type="file" accept=".json,application/json" id="emptyRestore" hidden></label>
+    </div><p class="small bad" id="emptyMsg"></p></div>`;
+}
+document.addEventListener("change", async e=>{
+  if(e.target.id==="emptyRestore" && e.target.files[0]){
+    try{ const d=JSON.parse(await e.target.files[0].text()); if(!isBackup(d)) throw 0; await Store.replaceAll(d.dati||d); render(); }
+    catch(err){ $("#emptyMsg").textContent="Questo file non è un backup del Registro presenze."; }
+  }
+});
+
+/* ============================ SALVATAGGIO SU GOOGLE ============================ */
+/* Accesso con Google (Firebase Auth) e copia dei dati in Firestore, nel documento utenti/<uid>/registro/dati.
+   La copia sul dispositivo resta: si lavora anche offline e al ritorno online le due copie si uniscono giorno per giorno (vedi unisci). */
+const Cloud = {
+  user:null, db:null, ref:null, unsub:null, status:"off", err:"", timer:null, _p:null, lastSync:null,
+  available(){ return Store.mode==="local" && !!window.FIREBASE_CONFIG; },
+  load(){
+    if(this._p) return this._p;
+    const base="https://www.gstatic.com/firebasejs/10.12.2/";
+    const add=src=>new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src=src; sc.onload=res; sc.onerror=()=>rej(new Error("load")); document.head.appendChild(sc); });
+    this._p=(async()=>{ await add(base+"firebase-app-compat.js"); await add(base+"firebase-auth-compat.js"); await add(base+"firebase-firestore-compat.js");
+      if(!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG); this.db=firebase.firestore(); })();
+    this._p.catch(()=>{ this._p=null; });
+    return this._p;
+  },
+  async init(){
+    if(!this.available()) return;
+    try{ await this.load(); }catch(e){ this.set("err","Servizio Google non raggiungibile: i dati restano su questo dispositivo."); return; }
+    this.start();
+  },
+  start(){
+    if(this.started) return; this.started=true;
+    firebase.auth().getRedirectResult().catch(e=>this.set("err",this.msg(e)));
+    firebase.auth().onAuthStateChanged(u=>this.onUser(u));
+  },
+  riprova(){ if(this.user) this.schedulePush(true); else if(!this.started) this.init(); },
+  msg(e){ const c=e&&e.code||""; return c==="auth/unauthorized-domain"?"Questo indirizzo non è autorizzato nel progetto Firebase.":c==="auth/network-request-failed"||c==="unavailable"?"Nessuna connessione: riprova quando sei online.":c==="permission-denied"?"Accesso ai dati negato: controlla le regole di Firestore.":"Accesso con Google non riuscito ("+(c||e.message||"errore")+")."; },
+  async signIn(){
+    try{ await this.load(); this.start(); }catch(e){ toast("Servizio Google non raggiungibile: controlla la connessione."); return; }
+    const pr=new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({prompt:"select_account"});
+    try{ await firebase.auth().signInWithPopup(pr); }
+    catch(e){
+      if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/cancelled-popup-request"].includes(e.code)) return firebase.auth().signInWithRedirect(pr);
+      if(e.code!=="auth/popup-closed-by-user") { this.set("err",this.msg(e)); toast(this.msg(e)); }
+    }
+  },
+  async signOut(){ if(this.unsub) this.unsub(); this.unsub=null; try{ await firebase.auth().signOut(); }catch(e){} },
+  async onUser(u){
+    this.user=u;
+    if(!u){ if(this.unsub) this.unsub(); this.unsub=null; this.ref=null; this.set("off"); render(); return; }
+    this.ref=this.db.collection("utenti").doc(u.uid).collection("registro").doc("dati");
+    this.set("pending");
+    try{
+      await this.push(); this.listen(); render();
+    }catch(e){ this.set("err",this.msg(e)); render(); }
+  },
+  listen(){
+    if(this.unsub) this.unsub();
+    this.unsub=this.ref.onSnapshot(snap=>{
+      if(!snap.exists || snap.metadata.hasPendingWrites) return;
+      const r=snap.data().dati; if(!r) return;
+      const rem=normalize(clone(r)); this.applica(rem);
+      if(canon(S)!==canon(rem)) this.schedulePush();
+    }, e=>this.set("err",this.msg(e)));
+  },
+  schedulePush(now){
+    if(!this.user || !this.ref) return;
+    this.set("pending");
+    clearTimeout(this.timer);
+    this.timer=setTimeout(()=>{ this.timer=null; this.push().catch(e=>this.set("err",this.msg(e))); }, now?0:1200);
+  },
+  /** Unisce i dati ricevuti a quelli del dispositivo (che possono essere cambiati nel frattempo). */
+  applica(rem){
+    const m = S ? unisci(S,rem) : rem;
+    if(S && canon(m)===canon(S)) return;
+    if(S && (rem.meta.ripristinatoIl||"")>(S.meta.ripristinatoIl||"")) Store.saveAutoBackup();
+    S=m; _ledCache=_usage=null; Store.writeLocal(); render();
+  },
+  async push(){
+    if(!this.ref) return;
+    const ref=this.ref;
+    const rem = await this.db.runTransaction(async tx=>{
+      const snap=await tx.get(ref), d=snap.exists?snap.data().dati:null, r=d?normalize(clone(d)):null;
+      const m = r ? (S ? unisci(S,r) : r) : S;
+      if(m && (!r || canon(m)!==canon(r))) tx.set(ref, { dati: clone(m), aggiornatoIl: firebase.firestore.FieldValue.serverTimestamp() });
+      return m && clone(m);
+    });
+    if(rem) this.applica(rem);
+    this.lastSync=new Date(); this.set("ok");
+  },
+  set(st,msg=""){ this.status=st; this.err=msg; const el=$("#cloudState"); if(el) el.innerHTML=this.stateHtml(); },
+  stateHtml(){
+    if(!this.user) return this.err?`<span class="bad">${esc(this.err)}</span>`:`Non collegato: i dati sono solo su questo dispositivo.`;
+    const who=esc(this.user.email||this.user.displayName||"account Google");
+    return this.status==="ok"?`🟢 Collegato come <b>${who}</b> · dati salvati su Google${this.lastSync?` alle ${this.lastSync.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}`:""}`
+      : this.status==="pending"?`🟠 Collegato come <b>${who}</b> · salvataggio in corso…`
+      : `🔴 Collegato come <b>${who}</b> · ${esc(this.err||"salvataggio non riuscito")}`;
+  }
+};
+function cloudCard(){
+  if(!Cloud.available()) return "";
+  return `<div class="card"><h2>Salvataggio su Google</h2>
+    <p class="small muted" style="margin:0 0 10px">Accedi con il tuo account Google: i dati vengono salvati online in automatico e, accedendo da un altro telefono o dal PC, li ritrovi tutti.</p>
+    <p id="cloudState" style="margin:0 0 10px">${Cloud.stateHtml()}</p>
+    ${Cloud.user?`<button class="btn" id="gLogout">Esci dall'account</button>`:`<button class="btn primary" id="gLogin">Accedi con Google</button>`}</div>`;
+}
+document.addEventListener("click", e=>{
+  if(e.target.closest("#gLogin")) Cloud.signIn();
+  if(e.target.closest("#gLogout")) Cloud.signOut();
+});
+
+/* ============================ CALENDARIO ============================ */
+function renderCal(){
+  const ys = yearsList(false), oggi=todayStr();
+  if(UI.year==null || !ys.includes(UI.year)) UI.year = ys.includes(+oggi.slice(0,4)) ? +oggi.slice(0,4) : ys[ys.length-1];
+  const y = UI.year, start=S.config.dataInizio;
+  const firstM = (y===+start.slice(0,4)) ? +start.slice(5,7) : 1;
+  if(UI.month==null || UI.month<firstM) UI.month = (y===+oggi.slice(0,4)) ? +oggi.slice(5,7) : firstM;
+  const m = UI.month;
+  let h = ``;
+
+  const ms = stats(ymd(y,m,1), ymd(y,m,dim(y,m)));
+  const pm = permessiMese(y,m);
+  const passato = ymd(y,m,dim(y,m)) < oggi;
+  h += `<div class="card calcard calA">
+    <div class="chead"><h2 class="hpicks">
+      <label class="hpick" title="Mese"><select id="monSel" aria-label="Mese">${MESI.map((n,i)=>`<option value="${i+1}" ${i+1===m?"selected":""} ${i+1<firstM?"disabled":""}>${n}</option>`).join("")}</select><span aria-hidden="true">▾</span></label>
+      <label class="hpick yr" title="Anno"><select id="yearSel" aria-label="Anno">${ys.map(v=>`<option value="${v}" ${v===y?"selected":""}>${v}</option>`).join("")}</select><span aria-hidden="true">▾</span></label></h2>
+      <div class="cnav"><button class="cbtn" id="mPrev" aria-label="Mese precedente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="cbtn" id="mNext" aria-label="Mese successivo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+    <div class="kpis">
+      <div><b>${ms.lavorate}</b><span>giornate lavorate${ms.congedo?` · ${ms.congedo} congedo`:""}</span></div>
+      <div><b>${fmtHM(ms.straordMin||0)}</b><span>straordinario del mese</span></div>
+      <div><b>${fmtHM(passato?pm.usati:pm.residui)}</b><span>${passato?"permessi usati":"permessi disponibili"}</span></div>
+      <div><b>${fmtHM(semestre(semKey(ymd(y,m,1))).saldo)}</b><span>saldo del semestre</span></div></div>`;
+  const fd = S.config.preferenze.primoGiorno===0 ? 0 : 1;
+  const order = fd===1 ? [1,2,3,4,5,6,0] : [0,1,2,3,4,5,6];
+  h += `<div class="grid">${order.map(i=>`<div class="wd${i===0?" sun":""}">${WD1[i]}</div>`).join("")}`;
+  const lead = (dow(ymd(y,m,1)) - fd + 7) % 7;
+  for(let i=0;i<lead;i++) h += `<div class="day pad" aria-hidden="true"></div>`;
+  if(!UI.sel || UI.sel.slice(0,7)!==ymd(y,m,1).slice(0,7)) UI.sel = (oggi.slice(0,7)===ymd(y,m,1).slice(0,7)) ? oggi : null;
+  for(let d=1; d<=dim(y,m); d++){
+    const ds = ymd(y,m,d), rec = dayRec(ds)||{}, ec = effCode(ds), c = ec && codeById(ec.id);
+    const out = ds < start;
+    const cls = ["day"]; if(dow(ds)===0||isFestivo(ds)) cls.push("sun"); if(ds===oggi) cls.push("today"); if(ds===UI.sel) cls.push("sel"); const pom=isPom(ds,rec); if(pom) cls.push("pom");
+    if(out) cls.push("out"); else if(c) cls.push(ec.auto?"auto":"coded");
+    const dots = rec.macchina?.guida ? [avatar(rec.macchina.guida,"mini")] : [];
+    const extra = (!ec?.auto && (rec.codiciExtra||[]).length) ? (rec.codiciExtra||[]).map(id=>codeById(id)).filter(Boolean) : [];
+    const label = `${fmtDate(ds,true)}${c?", "+[c,...extra].map(x=>x.nome).join(" e "):""}${pom?", turno pomeridiano":""}`;
+    const list = c ? (ec.auto?[c]:codesOf(rec).map(codeById).filter(Boolean)) : [];
+    const det = c && c.scalaCongedo && !ec.auto ? (rec.congedoAnno || congYearOf(ds) || "") : (rec.dettaglio && c && !codesOf(rec).some(id=>codeById(id)?.nome.toLowerCase()===rec.dettaglio.trim().toLowerCase()) ? rec.dettaglio : "");
+    h += `<button class="${cls.join(" ")}" ${out?"disabled":""} data-day="${ds}" style="--c:${c?esc(c.colore):"var(--muted)"}${extra.length?`;--c2:${esc(extra[0].colore)}`:""}" aria-label="${esc(label)}">
+      <span class="dtp"><span class="num">${d}</span><span class="dguida">${dots.join("")}</span></span>
+      <span class="codes">${list.map(x=>`<span class="code" style="--cc:${esc(x.colore)}">${esc(x.nome)}</span>`).join("")}${det?`<span class="det">${esc(det)}</span>`:""}</span>
+    </button>`;
+  }
+  h += `</div><div class="dpanel" id="dpanel" role="button" tabindex="0" aria-label="Apri la giornata"></div>`;
+  h += `</div>`;
+  $("#view").innerHTML = h;
+
+  $("#yearSel").onchange = e=>{ UI.year=+e.target.value; const fm=(UI.year===+S.config.dataInizio.slice(0,4))?+S.config.dataInizio.slice(5,7):1; if(UI.month<fm) UI.month=fm; renderCal(); };
+  $("#monSel").onchange = e=>{ if(!e.target.value) return; UI.month=+e.target.value; renderCal(); };
+
+  { const g=$(".grid"); let x0=null,y0=null;
+    g.addEventListener("touchstart",e=>{ x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
+    g.addEventListener("touchend",e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null; if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) stepMonth(dx<0?1:-1); },{passive:true}); }
+
+  $("#mPrev").onclick=()=>stepMonth(-1); $("#mNext").onclick=()=>stepMonth(1);
+  document.querySelectorAll(".day[data-day]").forEach(b=>b.onclick=()=>{ const ds=b.dataset.day;
+    if(UI.sel===ds){ openDay(ds); return; }
+    UI.sel=ds; document.querySelectorAll(".day.sel").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); drawPanel(); });
+  const pan=$("#dpanel"); pan.onclick=e=>{ if(UI.sel) openDay(UI.sel); }; pan.onkeydown=e=>{ if((e.key==="Enter"||e.key===" ")&&UI.sel){ e.preventDefault(); openDay(UI.sel); } };
+  drawPanel();
+  sizeGrid();
+  fitCodes();
+}
+/** Riquadro sotto il calendario con il riepilogo della giornata selezionata. */
+function drawPanel(){
+  const p=$("#dpanel"); if(!p) return; const ds=UI.sel;
+  if(!ds){ p.innerHTML=`<div class="dph"><b class="muted" style="text-transform:none">Tocca un giorno</b></div>`; return; }
+  const rec=dayRec(ds)||{}, ec=effCode(ds);
+  const ids = ec ? (ec.auto?[ec.id]:codesOf(rec)) : [];
+  const chips = ids.map(codeById).filter(Boolean).map(c=>`<span style="--c:${esc(c.colore)}">${esc(c.nome)}</span>`);
+  if(isPom(ds,rec)) chips.push(`<span class="pm">Turno pomeridiano</span>`);
+  const info=[];
+  if(rec.dettaglio) info.push(`<b>${esc(rec.dettaglio)}</b>`);
+  if(rec.straordinarioMin) info.push(`straord. <b>+${fmtHM(rec.straordinarioMin)}</b>`);
+  if(rec.permessoMin) info.push(`permesso <b>${fmtHM(rec.permessoMin)}</b>`);
+  if(rec.flessibilitaMin) info.push(`flessibilità <b>${fmtHM(rec.flessibilitaMin)}</b>`);
+  if(ec && codeById(ec.id)?.scalaCongedo && !ec.auto) info.push(`congedo <b>${esc(rec.congedoAnno||congYearOf(ds)||"")}</b>`);
+  if(rec.macchina?.guida) info.push(`guida <b>${esc(nomeP(rec.macchina.guida))}</b>`);
+  if(rec.note) info.push(esc(rec.note));
+  p.innerHTML = `<div class="dph"><b>${esc(fmtDate(ds,true))}</b><span class="dpe">${dayRec(ds)?"Modifica":"Aggiungi"}</span></div>
+    <div class="dpc">${chips.join("")||`<span class="muted" style="background:none;padding:3px 0">Nessuna registrazione</span>`}</div>
+    <div class="dpi">${info.join(" · ")||"&nbsp;"}</div>`;
+}
+/** Dimensiona le righe del calendario perché tutto il mese stia nello schermo, senza scorrere. */
+function sizeGrid(){
+  const g=$(".grid"); if(!g) return;
+  const top = el=>{ let t=0; while(el){ t+=el.offsetTop; el=el.offsetParent; } return t; };
+  const cs = el=>getComputedStyle(el);
+  const vh = parseFloat(cs(document.documentElement).getPropertyValue("--appvh")) || innerHeight;
+  const wrap=$(".wrap"), card=g.closest(".calcard");
+  const below = parseFloat(cs(wrap).paddingBottom) + (card?parseFloat(cs(card).paddingBottom)+1:0) + 2;
+  const weeks = Math.ceil(g.querySelectorAll(".day").length/7);
+  const pan=$("#dpanel"), panH = pan ? pan.offsetHeight + parseFloat(cs(pan).marginTop) : 0;
+  const wdH = 20, gap = parseFloat(cs(g).rowGap)||2;
+  const avail = vh - top(g) - below - wdH - gap*weeks - panH;
+  const rowH = Math.max(44, Math.floor(avail/weeks));
+  g.style.gridTemplateRows = `${wdH}px repeat(${weeks}, ${rowH}px)`;
+  g.classList.toggle("compact", rowH<74);
+  g.querySelectorAll(".day").forEach(d=>{ d.style.minHeight="0"; d.style.height=rowH+"px"; });
+}
+/** Adatta il nome del codice alla cella: rimpicciolisce il testo finché ogni parola sta nella casella. */
+function fitCodes(){
+  document.querySelectorAll(".day .code").forEach(el=>{
+    el.style.fontSize=""; el.style.overflowWrap="";
+    let fs=parseFloat(getComputedStyle(el).fontSize);
+    while(el.scrollWidth>el.clientWidth+0.5 && fs>7.5){ fs-=0.5; el.style.fontSize=fs+"px"; }
+    if(el.scrollWidth>el.clientWidth+0.5) el.style.overflowWrap="anywhere";
+  });
+}
+addEventListener("resize",()=>{ if(UI.tab==="calendario" && S){ sizeGrid(); fitCodes(); } });
+function stepMonth(n){
+  let y=UI.year, m=UI.month+n; if(m<1){y--;m=12;} if(m>12){y++;m=1;}
+  const ys=yearsList(false); if(!ys.includes(y)) return;
+  const s=S.config.dataInizio; if(ymd(y,m,dim(y,m))<s) return;
+  UI.year=y; UI.month=m; renderCal();
+}
+let _usage=null, _usageAt=null;
+function usage(){ if(_usageAt===S.meta.ultimaModifica && _usage) return _usage; const u={}; for(const y of Object.keys(S.anni)) for(const r of Object.values(S.anni[y].giorni)) codesOf(r).forEach(id=>{ u[id]=(u[id]||0)+1; }); _usage=u; _usageAt=S.meta.ultimaModifica; return u; }
+
+/* ---------- editor giornata ---------- */
+function openDay(ds){
+  const rec = clone(dayRec(ds)||{}), ec = effCode(ds);
+  const L = congedoLedger();
+  const active = S.config.codici.filter(c=>c.attivo || codesOf(rec).includes(c.id));
+  const groups = {}; active.forEach(c=>(groups[c.categoria] ||= []).push(c));
+  let selArr = codesOf(rec), sel = selArr[0] || "";
+  const oH=Math.floor((rec.straordinarioMin||0)/60), oM=(rec.straordinarioMin||0)%60;
+  const pH=Math.floor((rec.permessoMin||0)/60), pM=(rec.permessoMin||0)%60;
+  const f1=(rec.straordinarioFasce||[])[0]||{}, pf=(rec.permessoFascia)||{}, ff=(rec.flessibilitaFascia)||{};
+  const xH=Math.floor((rec.flessibilitaMin||0)/60), xM=(rec.flessibilitaMin||0)%60;
+  const tr=(id,lab,H,M,f,info)=>`<div class="tr"><span class="trl">${lab}${info?` <i id="${info}"></i>`:""}</span>
+      <input type="number" id="${id}H" min="0" max="24" value="${H||""}" placeholder="h" aria-label="${lab} ore"><input type="number" id="${id}M" min="0" max="59" value="${M||""}" placeholder="m" aria-label="${lab} minuti">
+      <input type="time" id="${id}Da" value="${esc(f.dalle||"")}" aria-label="${lab} dalle"><input type="time" id="${id}A" value="${esc(f.alle||"")}" aria-label="${lab} alle"></div>`;
+  $("#modal").innerHTML = `<div class="dpage" id="scrim" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <div class="dtop"><button class="dback" id="shX" aria-label="Indietro">‹</button><h3 id="shT">${esc(fmtDate(ds,true).replace(/^(\S{3})\S*/,"$1"))}</h3><button class="btn ghost dclear" id="shClear" ${dayRec(ds)?"":"disabled"} aria-label="Svuota giornata">Svuota</button></div>
+    <div class="dbody">
+      <div class="chips" id="chips"><button class="chip" data-c="" aria-pressed="${!selArr.length}">Nessuno</button>
+      ${Object.entries(groups).map(([k,cs])=>cs.map(c=>`<button class="chip" data-c="${esc(c.id)}" style="--c:${esc(c.colore)}" aria-pressed="${selArr.includes(c.id)}"><span class="dot"></span>${esc(c.nome)}</button>`).join("")).join("")}</div>
+      <div id="congBox" class="stack" style="gap:6px" hidden><span class="lbl">Scala dal congedo</span><div class="chips" id="congYears"></div><div id="congInfo"></div></div>
+      <div id="altroBox" class="stack" style="gap:10px">
+        <div class="detrow"><input type="text" id="fDet" value="${esc(rec.dettaglio||"")}" placeholder="Attività (es. st4 c5)" aria-label="Attività svolta"><label class="switch pomsw"><input type="checkbox" id="fTurno" ${isPom(ds,rec)?"checked":""}> Pomeriggio</label></div>
+                <div class="trs">
+        ${tr("o","Straordinario",oH,oM,f1,"")}
+        ${tr("p","Permesso",pH,pM,pf,"permInfo")}
+        ${tr("x","Flessibilità",xH,xM,ff,"flexInfo")}</div>
+        ${colleghi().length?`<div class="car"><div class="carh"><span class="lbl">Macchina</span><span id="carTurn" class="small"></span></div>
+          <div class="pgrid" id="carCon" style="--n:${colleghi().length+1}">${["io",...colleghi().map(c=>c.id)].map(id=>`<div class="pcol">
+            ${id==="io"?`<div class="ptile on">${avatar("io")}<span>${esc(nomeP("io"))}</span></div>`:`<button class="ptile" data-p="${esc(id)}" aria-pressed="false">${avatar(id)}<span>${esc(nomeP(id))}</span></button>`}
+            <button class="gbtn" data-g="${esc(id)}" aria-pressed="false" aria-label="Ha guidato ${esc(nomeP(id))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10h17M12 14v7"/></svg><b>0</b></button></div>`).join("")}</div></div>`
+        :`<button class="btn sm" id="carSetup" style="align-self:flex-start">Turno macchine: aggiungi i colleghi</button>`}
+        <input type="text" id="fNote" value="${esc(rec.note||"")}" placeholder="Nota" aria-label="Nota">
+      </div>
+    </div>
+    <div class="dbar"><button class="btn" id="shCancel">Annulla</button><button class="btn primary" id="shSave">Salva</button></div></div>`;
+  // anni selezionabili: quello della giornata e i 2 precedenti
+  const dy=+ds.slice(0,4), anniCong=[dy-2,dy-1,dy].map(String);
+  const prima = clone(L.beforeDay(ds));
+  const fifo = ()=>{ const k=Object.keys(prima).sort().find(k=>prima[k]>0); return k && anniCong.includes(k) ? k : (k||String(dy)); };
+  let congAnno = rec.congedoAnno || fifo();
+  const drawYears = ()=>{ $("#congYears").innerHTML = anniCong.map(k=>`<button class="chip" data-y="${k}" aria-pressed="${congAnno===k}">${k} <span class="muted">· ${prima[k]||0} ${(prima[k]||0)===1?"giorno":"giorni"}</span></button>`).join(""); };
+  const congMode = ()=>{ const isC = !!codeById(sel)?.scalaCongedo; $("#congBox").hidden=!isC; $("#altroBox").hidden=isC; if(isC) drawYears(); };
+  const congInfo = ()=>{
+    const c = codeById(sel); const box=$("#congInfo");
+    if(!c?.scalaCongedo){ box.innerHTML=""; return; }
+    const after = clone(prima); after[congAnno]=(after[congAnno]||0)-1;
+    let chk="";
+    const rc = rec.residuoCalendario;
+    if(rc){ let ok=tot(after)===rc.totale; for(const [k,v] of Object.entries(rc.perAnno||{})) if((after[k]||0)!==v) ok=false;
+      chk = ` · calendario ${rc.totale} <b class="${ok?"ok":"bad"}">${ok?"✓":"✗"}</b>`; }
+    box.innerHTML = `<p class="small muted" style="margin:0">Residuo dopo: <b>${tot(after)}</b> (${bucketsTxt(after)})${chk}</p>`;
+  };
+  { const [py,pmm]=parts(ds); const pp=permessiMese(py,pmm), mine=dayRec(ds)?.permessoMin||0;
+    $("#permInfo").textContent = `disp. ${fmtHM(pp.residui+mine)}`; }
+  { const sm=semestre(semKey(ds)), mine=dayRec(ds)?.flessibilitaMin||0;
+    $("#flexInfo").textContent = `saldo ${fmtHM(sm.saldo+mine)}`; }
+  let conArr=[...(rec.macchina?.con||[])].filter(id=>colleghi().some(c=>c.id===id)), guida=rec.macchina?.guida||"", guidaScelta=!!rec.macchina;
+  const CG=carGroups(ds);
+  const passato = ds < todayStr();
+  const drawCar=()=>{ if(!$("#carCon")) return;
+    $("#carCon").querySelectorAll("[data-p]").forEach(b=>b.setAttribute("aria-pressed", conArr.includes(b.dataset.p)));
+    const membri=["io",...conArr], g=CG[gruppoKey(conArr)];
+    const tocca = conArr.length ? turnoDi(g,membri,CG._tutti) : null;
+    if(tocca && (!guidaScelta || !membri.includes(guida))) guida=tocca;
+    if(!conArr.length) guida="";
+    $("#carTurn").innerHTML = (tocca && !passato) ? `<span class="muted">Tocca a</span> ${avatar(tocca)}<b>${esc(nomeP(tocca))}</b>` : "";
+    $("#carCon").querySelectorAll(".gbtn").forEach(b=>{ const p=b.dataset.g, on=membri.includes(p) && conArr.length>0;
+      b.style.visibility = on ? "visible" : "hidden";
+      b.setAttribute("aria-pressed", p===guida);
+      b.querySelector("b").textContent = (g?.guide[p]||0) + (p===guida?1:0); });
+  };
+  if($("#carCon")){
+    $("#carCon").onclick=e=>{ const gb=e.target.closest("[data-g]");
+      if(gb){ guida=gb.dataset.g; guidaScelta=true; drawCar(); return; }
+      const b=e.target.closest("[data-p]"); if(!b) return; const id=b.dataset.p; conArr=conArr.includes(id)?conArr.filter(x=>x!==id):[...conArr,id]; drawCar(); };
+    drawCar();
+  } else $("#carSetup").onclick=()=>{ $("#modal").innerHTML=""; UI.setSec="macchine"; setTab("impostazioni"); };
+  congMode(); congInfo();
+  $("#congYears").onclick = e=>{ const b=e.target.closest("[data-y]"); if(!b) return; congAnno=b.dataset.y; drawYears(); congInfo(); };
+  history.pushState({giorno:ds},"");  // così il tasto indietro del telefono chiude solo la giornata
+  const close = ()=>{ $("#modal").innerHTML=""; if(history.state?.giorno) history.back(); };
+  $("#shX").onclick=close; $("#shCancel").onclick=close;
+  let pomScelto=!!rec.turno; $("#fTurno").onchange=()=>{ pomScelto=true; };
+  $("#chips").onclick = e=>{ const b=e.target.closest(".chip"); if(!b) return; const id=b.dataset.c;
+    if(!id) selArr=[];
+    else if(selArr.includes(id)) selArr=selArr.filter(x=>x!==id);
+    else if(codeById(id)?.scalaCongedo) selArr=[id];
+    else { const NOLAV=["distolto","visita_medica","malattia","riposo"];
+      selArr=selArr.filter(x=>!codeById(x)?.scalaCongedo);
+      if(id==="lavoro") selArr=selArr.filter(x=>!NOLAV.includes(x));
+      if(NOLAV.includes(id)) selArr=selArr.filter(x=>x!=="lavoro");
+      selArr=[...selArr, id]; }
+    sel = selArr[0] || "";
+    $("#chips").querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed", x.dataset.c ? selArr.includes(x.dataset.c) : !selArr.length));
+    if(!pomScelto) $("#fTurno").checked = turnoAuto(ds, {codice:sel, codiciExtra:selArr.slice(1)});
+    congMode(); congInfo(); };
+  const span = (a,b)=>{ if(!a||!b) return null; const [h1,m1]=a.split(":").map(Number),[h2,m2]=b.split(":").map(Number); let d=(h2*60+m2)-(h1*60+m1); if(d<0) d+=1440; return d; };
+  const fill = (a,b,H,Mi)=>()=>{ const d=span($(a).value,$(b).value); if(d!=null){ $(H).value=Math.floor(d/60)||""; $(Mi).value=d%60||""; } };
+  ["#oDa","#oA"].forEach(s=>$(s).onchange=fill("#oDa","#oA","#oH","#oM"));
+  ["#pDa","#pA"].forEach(s=>$(s).onchange=fill("#pDa","#pA","#pH","#pM"));
+  ["#xDa","#xA"].forEach(s=>$(s).onchange=fill("#xDa","#xA","#xH","#xM"));
+  $("#shClear").onclick = ()=>{ svuotaGiorno(ds); Store.touch("anno:"+ds.slice(0,4)); close(); render(); toast("Giornata svuotata"); };
+  $("#shSave").onclick = ()=>{
+    const y=ds.slice(0,4); S.anni[y] ||= {giorni:{}};
+    const n = {};
+    if(sel) n.codice = sel;
+    if(selArr.length>1) n.codiciExtra = selArr.slice(1);
+    const isCong = !!codeById(sel)?.scalaCongedo;
+    if(isCong){
+      if(congAnno !== fifo() || rec.congedoAnno) n.congedoAnno = congAnno;
+      if((prima[congAnno]||0)<=0) toast(`Attenzione: congedo ${congAnno} esaurito, il residuo va sotto zero`);
+    } else {
+    { const on=$("#fTurno").checked; if(on!==turnoAuto(ds,n)) n.turno = on ? "pomeriggio" : "mattina"; }  // si salva solo se diverso dalla rotazione
+    const det = $("#fDet").value.trim(); if(det){ n.dettaglio=det; const mz=estraiMezzi(det); if(mz.length) n.mezzi=mz; }
+    const om=(+$("#oH").value||0)*60+(+$("#oM").value||0); if(om>0) n.straordinarioMin=om;
+    if($("#oDa").value && $("#oA").value) n.straordinarioFasce=[{dalle:$("#oDa").value, alle:$("#oA").value}];
+    const pm=(+$("#pH").value||0)*60+(+$("#pM").value||0); if(pm>0) n.permessoMin=pm;
+    if($("#pDa").value && $("#pA").value) n.permessoFascia={dalle:$("#pDa").value, alle:$("#pA").value};
+    const xm=(+$("#xH").value||0)*60+(+$("#xM").value||0); if(xm>0) n.flessibilitaMin=xm;
+    if($("#xDa").value && $("#xA").value) n.flessibilitaFascia={dalle:$("#xDa").value, alle:$("#xA").value};
+    if(pm>0){ const [py,pmm]=parts(ds); const pp=permessiMese(py,pmm); const disp=pp.residui+(dayRec(ds)?.permessoMin||0); if(pm>disp) toast(`Attenzione: permessi oltre le ${fmtHM(pp.spettanti)} del mese (disponibili ${fmtHM(disp)})`); }
+    if(xm>0){ const sm=semestre(semKey(ds)); const disp=sm.saldo+(dayRec(ds)?.flessibilitaMin||0); if(xm>disp) toast(`Attenzione: flessibilità oltre il saldo straordinario (${fmtHM(disp)})`); }
+    if(conArr.length && guida) n.macchina={con:[...conArr].sort(), guida};
+    const note=$("#fNote").value.trim(); if(note) n.note=note;
+    }
+    if(rec.residuoCalendario && sel===rec.codice) n.residuoCalendario=rec.residuoCalendario;
+    const old = dayRec(ds);
+    const strip = o=>{ const c=clone(o||{}); delete c.origine; delete c.modificatoIl; return JSON.stringify(c); };
+    if(strip(old)===strip(n)){ close(); return; }
+    if(!Object.keys(n).length)svuotaGiorno(ds);
+    else { n.origine = old?.origine ? (old.origine.startsWith("calendario")? old.origine+" · corretto a mano" : old.origine) : "inserito a mano"; n.modificatoIl=new Date().toISOString(); S.anni[y].giorni[ds]=n; }
+    Store.touch("anno:"+y); close(); render(); toast("Giornata salvata");
+  };
+}
+addEventListener("popstate",()=>{ $("#modal").innerHTML=""; });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("#shX")?.click(); });
+let toastT;
+function toast(msg){
+  let t=$("#toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status");
+    t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:14px;z-index:70;max-width:calc(100vw - 32px)"; document.body.appendChild(t); }
+  t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true, 2600);
+}
+
+/* ============================ TURNO MACCHINE ============================ */
+function colleghi(){ return (S.config.macchina?.colleghi||[]).filter(c=>c.nome); }
+function persona(id){ return id==="io" ? (S.config.macchina?.io||{nome:"Denny"}) : ((S.config.macchina?.colleghi||[]).find(c=>c.id===id) || {nome:"?"}); }
+function nomeP(id){ return persona(id).nome || "?"; }
+/** Foto tonda della persona, o l'iniziale se non c'è la foto. */
+function avatar(id, cls=""){ const p=persona(id); return p.foto ? `<img class="av foto ${cls}" src="${esc(p.foto)}" alt="">` : `<span class="av ${cls}" aria-hidden="true">${esc((p.nome||"?").trim().charAt(0).toUpperCase())}</span>`; }
+/** Ritaglia l'immagine al centro, la riduce a 160×160 e la restituisce come WebP, mantenendo la trasparenza. */
+function fotoTonda(file){ return new Promise((ok,ko)=>{ const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{ const n=160, cv=document.createElement("canvas"); cv.width=cv.height=n; const k=Math.min(img.width,img.height);
+    cv.getContext("2d").drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,n,n); URL.revokeObjectURL(url);
+    let u=cv.toDataURL("image/webp",0.85); if(!u.startsWith("data:image/webp")) u=cv.toDataURL("image/png"); ok(u); };
+  img.onerror=()=>{ URL.revokeObjectURL(url); ko(new Error("immagine non leggibile")); }; img.src=url; }); }
+function gruppoKey(con){ return ["io",...[...con].sort()].join(","); }
+/** Ogni combinazione di persone ha il suo conto, indipendente dalle altre.
+ *  In _tutti ci sono le guide di ognuno su tutti i gruppi, usate solo per decidere a parità. */
+function carGroups(primaDi){
+  const G={}, days=[], T={guide:{}, ultima:{}};
+  for(const y of Object.keys(S.anni)) for(const [ds,r] of Object.entries(S.anni[y].giorni))
+    if(r.macchina?.con?.length && r.macchina.guida && (!primaDi || ds<primaDi)) days.push([ds,r.macchina]);
+  days.sort((a,b)=>a[0]<b[0]?-1:1);
+  for(const [ds,m] of days){
+    const k=gruppoKey(m.con), g=G[k] ||= {key:k, membri:k.split(","), guide:{}, ultima:{}, viaggi:0, ultimoViaggio:null};
+    g.membri.forEach(p=>g.guide[p] ||= 0);
+    if(g.membri.includes(m.guida)){ g.guide[m.guida]++; g.ultima[m.guida]=ds; }
+    T.guide[m.guida]=(T.guide[m.guida]||0)+1; T.ultima[m.guida]=ds;
+    g.viaggi++; g.ultimoViaggio=ds;
+  }
+  for(const g of Object.values(G)) g.prossimo=turnoDi(g, g.membri, T);
+  Object.defineProperty(G,"_tutti",{value:T,enumerable:false});
+  return G;
+}
+/** Tocca a chi ha guidato meno in quel gruppo. A parità: chi non guida in quel gruppo da più tempo,
+ *  poi chi non guida da più tempo in assoluto, poi chi ha guidato meno in totale. */
+function turnoDi(g, membri, T){
+  const n=p=>g?.guide[p]||0, u=p=>g?.ultima[p]||"", ut=p=>T?.ultima[p]||"", nt=p=>T?.guide[p]||0;
+  const cmp=(x,y)=>x<y?-1:x>y?1:0;
+  return [...membri].sort((a,b)=>(n(a)-n(b)) || cmp(u(a),u(b)) || cmp(ut(a),ut(b)) || (nt(a)-nt(b)))[0];
+}
+
+/* ============================ REPORT ============================ */
+function reportRange(){
+  const R=UI.rep, ys=yearsList(true), oggi=todayStr();
+  if(R.anno==null || !ys.includes(R.anno)) R.anno = ys.includes(+oggi.slice(0,4)) ? +oggi.slice(0,4) : ys[ys.length-1];
+  if(R.mese==null) R.mese = +oggi.slice(5,7);
+  if(R.tipo==="anno") return [ymd(R.anno,1,1), ymd(R.anno,12,31)];
+  if(R.tipo==="mese") return [ymd(R.anno,R.mese,1), ymd(R.anno,R.mese,dim(R.anno,R.mese))];
+  const da = R.da || S.config.dataInizio, a = R.a || oggi;
+  return da<=a ? [da,a] : [a,da];
+}
+function renderReport(){
+  const R=UI.rep, [da0,a]=reportRange(), ys=yearsList(true), oggi=todayStr();
+  const st = stats(da0,a), da=st.da;
+  const L = congedoLedger();
+  const fine = a<oggi ? a : oggi;
+  const resFine = L.at(fine), resIni = L.at(addDays(da,-1) < S.config.dataInizio ? S.config.dataInizio : addDays(da,-1));
+  const accrIn = Object.entries(S.config.parametri).filter(([y,p])=>+y>+S.config.dataInizio.slice(0,4) && ymd(+y,1,1)>=da && ymd(+y,1,1)<=a).reduce((s,[y,p])=>s+(+p.congedoSpettante||0),0);
+  // permessi: disponibilità degli anni coinvolti
+  const PP = permessiPeriodo(da,a);
+  const curY=+oggi.slice(0,4), curM=+oggi.slice(5,7);
+  const pCur = (ymd(curY,curM,1)<=a && oggi>=da) ? permessiMese(curY,curM) : null;
+  const periodo = R.tipo==="anno" ? `Anno ${R.anno}` : R.tipo==="mese" ? `${MESI[R.mese-1]} ${R.anno}` : `Dal ${fmtDate(da)} al ${fmtDate(a)}`;
+
+  let h = `<div class="card" style="margin-bottom:14px;padding:12px"><div class="row">
+    <div class="row" role="group" aria-label="Periodo">${["mese","anno","intervallo"].map(t=>`<button class="btn sm ${R.tipo===t?"primary":""}" data-rt="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div>
+    ${R.tipo==="mese"?`<select id="rMese" aria-label="Mese">${MESI.map((n,i)=>`<option value="${i+1}" ${i+1===R.mese?"selected":""}>${n}</option>`).join("")}</select>`:""}
+    ${R.tipo!=="intervallo"?`<select id="rAnno" aria-label="Anno">${ys.map(y=>`<option ${y===R.anno?"selected":""}>${y}</option>`).join("")}</select>`:""}
+    ${R.tipo==="intervallo"?`<label class="small">dal <input type="date" id="rDa" value="${esc(R.da||S.config.dataInizio)}" min="${S.config.dataInizio}"></label><label class="small">al <input type="date" id="rA" value="${esc(R.a||oggi)}"></label>`:""}
+  </div><p class="small muted" style="margin:8px 0 0">${esc(periodo)} · dati dal ${fmtDate(da)} al ${fmtDate(a)}${a>oggi?" (giorni futuri esclusi dai conteggi automatici)":""}</p></div>`;
+
+  h += `<div class="tiles" style="margin-bottom:14px">
+    <div class="tile"><span>Giornate lavorate</span><b>${st.lavorate}</b><small>di cui ${st.trasferte} in trasferta</small></div>
+    <div class="tile"><span>Straordinari</span><b>${fmtHM(st.straordMin)}</b><small>saldo semestre in corso ${fmtHM(semestre(semKey(oggi)).saldo)}</small></div>
+    <div class="tile"><span>Congedo usato</span><b>${st.congedo}</b><small>residuo ${tot(resFine)} giorni</small></div>
+    <div class="tile"><span>Turni pomeridiani</span><b>${st.turniPomLav}</b><small>lavorati su ${st.turniPom} in calendario</small></div>
+  </div>`;
+
+  const mk = Object.keys(st.mesi).sort();
+  h += `<div class="rgrid">`;
+  // Presenze
+  const lav = S.config.codici.filter(c=>c.lavorativo && st.perCodice[c.id]).sort((x,y)=>st.perCodice[y.id]-st.perCodice[x.id]);
+  const maxC = Math.max(1,...lav.map(c=>st.perCodice[c.id]));
+  h += `<section class="card"><h2>Presenze</h2>
+    ${mk.length>1?barChart(mk.map(k=>({l:MESI3[+k.slice(5)-1]+(mk.length>12?" "+k.slice(2,4):""), v:st.mesi[k].lavorate, t:`${MESI[+k.slice(5)-1]} ${k.slice(0,4)}: ${st.mesi[k].lavorate} giornate lavorate`})),"giornate"):""}
+    <div class="hbar" style="margin-top:12px">${lav.map(c=>`<span>${esc(c.nome)}</span><div class="track"><div class="fill" style="--c:${esc(c.colore)};width:${st.perCodice[c.id]/maxC*100}%"></div></div><b>${st.perCodice[c.id]}</b>`).join("") || `<span class="muted">Nessuna presenza nel periodo</span>`}</div>
+  </section>`;
+  // Straordinari
+  h += `<section class="card"><h2>Straordinari</h2>
+    <dl class="kv"><dt>Maturato nel periodo</dt><dd>${fmtHM(st.straordMin)}</dd><dt>Giornate con straordinario</dt><dd>${st.straordGiorni.length}</dd>
+      <dt>Flessibilità usata</dt><dd>${fmtHM(st.flexMin)}</dd><dt>Giornate di flessibilità</dt><dd>${st.flexGiorni.length}</dd></dl>
+    <p class="small muted" style="margin:10px 0 6px">Saldo per semestre = straordinario maturato meno flessibilità usata. Il 1° gennaio e il 1° luglio il conteggio riparte da zero; lo storico dei semestri chiusi resta qui.</p>
+    <div class="semlist">${semestriTra(da,a).map(k=>{const x=semestre(k);return `<div class="sem"><div class="row" style="justify-content:space-between"><b>${x.nome}</b><span class="pill" style="--c:${x.chiuso?"var(--muted)":"var(--good)"}">${x.chiuso?"chiuso":"in corso"}</span></div>
+      <dl class="kv"><dt>Maturato</dt><dd>${fmtHM(x.maturato)}</dd><dt>Flessibilità usata</dt><dd>${fmtHM(x.flex)}</dd><dt>${x.chiuso?"Saldo a fine semestre":"Saldo disponibile"}</dt><dd class="${x.saldo<0?"bad":""}">${fmtHM(x.saldo)}</dd></dl></div>`}).join("")}</div>
+    ${mk.length>1&&st.straordMin?barChart(mk.map(k=>({l:MESI3[+k.slice(5)-1]+(mk.length>12?" "+k.slice(2,4):""), v:st.mesi[k].straordMin/60, lab:st.mesi[k].straordMin?fmtHM(st.mesi[k].straordMin):"", t:`${MESI[+k.slice(5)-1]} ${k.slice(0,4)}: ${fmtOre(st.mesi[k].straordMin)}`})),"ore"):""}
+    ${st.straordGiorni.length?`<details style="margin-top:10px"><summary class="small" style="cursor:pointer">Giornate che hanno generato straordinario</summary><div class="tscroll"><table><tr><th>Data</th><th>Attività</th><th class="n">Ore</th></tr>
+      ${st.straordGiorni.map(ds=>{const r=dayRec(ds);return `<tr><td>${fmtDate(ds)}</td><td>${esc(r.dettaglio||"")}</td><td class="n">${fmtHM(r.straordinarioMin)}</td></tr>`}).join("")}</table></div></details>`:""}
+    ${st.flexGiorni.length?`<details style="margin-top:6px"><summary class="small" style="cursor:pointer">Giornate con flessibilità</summary><div class="tscroll"><table><tr><th>Data</th><th>Attività</th><th class="n">Ore</th></tr>
+      ${st.flexGiorni.map(ds=>{const r=dayRec(ds);return `<tr><td>${fmtDate(ds)}</td><td>${esc(r.dettaglio||"")}</td><td class="n">${fmtHM(r.flessibilitaMin)}</td></tr>`}).join("")}</table></div></details>`:""}
+  </section>`;
+  // Congedo
+  const cyP=+oggi.slice(0,4), spMancante = cyP>+S.config.dataInizio.slice(0,4) && !(+S.config.parametri[cyP]?.congedoSpettante);
+  h += `<section class="card"><h2>Congedo (ferie)</h2>
+    ${spMancante?`<p class="notice warn small" style="margin:0 0 10px">Il congedo spettante del ${cyP} non è impostato: il residuo non lo comprende. Impostalo in Impostazioni → Parametri annuali.</p>`:""}
+    <dl class="kv"><dt>Residuo a inizio periodo</dt><dd>${tot(resIni)}</dd>
+    ${accrIn?`<dt>Spettanza accreditata nel periodo</dt><dd>+${accrIn}</dd>`:""}
+    <dt>Disponibile nel periodo</dt><dd>${tot(resIni)+accrIn}</dd>
+    <dt>Utilizzato nel periodo</dt><dd>${st.congedo}</dd>
+    <dt>Residuo al ${fmtDate(fine)}</dt><dd>${tot(resFine)}</dd></dl>
+    <p class="small muted" style="margin:10px 0 6px">Residuo per anno di maturazione (si consuma prima il più vecchio)</p>
+    <div class="chips">${Object.entries(resFine).sort().map(([k,v])=>`<span class="pill">${k}: <b>${v}</b></span>`).join("")}</div>
+  </section>`;
+  // Permessi e assenze
+  h += `<section class="card"><h2>Permessi e altre voci</h2>
+    <dl class="kv">${R.tipo!=="anno"?`<dt>Permessi spettanti al mese</dt><dd>${fmtOre(permOreMese(+a.slice(0,4))*60)}</dd>`:""}
+    <dt>${R.tipo==="anno"?"Permessi spettanti":`Spettanti nel periodo (${PP.mesi} ${PP.mesi===1?"mese":"mesi"})`}</dt><dd>${fmtHM(PP.spettanti)}</dd>
+    <dt>Usati nel periodo</dt><dd>${fmtHM(PP.usati)}</dd>
+    ${pCur && R.tipo!=="anno"?`<dt>Ancora disponibili a ${MESI[curM-1].toLowerCase()}</dt><dd>${fmtHM(pCur.residui)}</dd>`:""}
+    <dt>Non usati e azzerati</dt><dd>${fmtHM(PP.persi)}</dd>
+    <dt>Malattia</dt><dd>${st.malattia} giorni</dd><dt>Riposi</dt><dd>${st.riposi} giorni</dd><dt>Festività</dt><dd>${st.festivi} giorni</dd><dt>Turni pomeridiani in calendario</dt><dd>${st.turniPom}</dd>
+    <dt>Giorni senza registrazione</dt><dd class="${st.vuoti.length?"warn":""}">${st.vuoti.length}</dd></dl>
+    ${st.vuoti.length?`<p class="small muted" style="margin:8px 0 0">${st.vuoti.map(d=>fmtDate(d)).join(", ")}</p>`:""}
+  </section>`;
+  h += `</div>`;
+  // Andamento mensile
+  if(mk.length>1) h += `<section class="card" style="margin-top:14px"><h2>Andamento mensile</h2><div class="tscroll"><table>
+    <tr><th>Mese</th><th class="n">Lavorate</th><th class="n">Trasferte</th><th class="n">Congedo</th><th class="n">Malattia</th><th class="n">Straord.</th><th class="n">Flessib.</th><th class="n">Permessi</th><th class="n">Turni pom.</th></tr>
+    ${mk.map(k=>{const M=st.mesi[k];return `<tr><td>${MESI[+k.slice(5)-1]} ${k.slice(0,4)}</td><td class="n">${M.lavorate}</td><td class="n">${M.trasferte}</td><td class="n">${M.congedo}</td><td class="n">${M.malattia}</td><td class="n">${fmtHM(M.straordMin)}</td><td class="n">${fmtHM(M.flexMin)}</td><td class="n">${fmtHM(M.permessoMin)} / ${fmtHM(permessiMese(+k.slice(0,4),+k.slice(5,7)).spettanti)}</td><td class="n">${M.turniPom}</td></tr>`}).join("")}
+    <tr><th>Totale</th><th class="n">${st.lavorate}</th><th class="n">${st.trasferte}</th><th class="n">${st.congedo}</th><th class="n">${st.malattia}</th><th class="n">${fmtHM(st.straordMin)}</th><th class="n">${fmtHM(st.flexMin)}</th><th class="n">${fmtHM(st.permessoMin)}</th><th class="n">${st.turniPom}</th></tr>
+  </table></div></section>`;
+  // Turno macchine: conto separato per ogni gruppo
+  { const G=Object.values(carGroups()).sort((a,b)=>a.ultimoViaggio<b.ultimoViaggio?1:-1);
+    if(G.length) h += `<section class="card" style="margin-top:14px"><h2>Turno macchine</h2><div class="cargroups">${G.map(g=>`<div class="cgrp">
+      <div class="cgh"><b>${g.membri.map(p=>esc(nomeP(p))).join(" · ")}</b><span class="small muted">${g.viaggi} ${g.viaggi===1?"viaggio":"viaggi"}</span></div>
+      <div class="cgm">${g.membri.map(p=>`<span class="${p===g.prossimo?"next":""}">${avatar(p)}${esc(nomeP(p))} <b>${g.guide[p]||0}</b></span>`).join("")}</div>
+      <div class="small">Prossimo: <b>${esc(nomeP(g.prossimo))}</b></div></div>`).join("")}</div></section>`; }
+  // Mezzi
+  const mz = Object.entries(st.mezzi).sort((x,y)=>y[1]-x[1]);
+  if(mz.length){ const mx=mz[0][1]; h += `<section class="card" style="margin-top:14px"><h2>Mezzi su cui hai lavorato</h2><div class="hbar">${mz.slice(0,12).map(([k,v])=>`<span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/mx*100}%"></div></div><b>${v}</b>`).join("")}</div>${mz.length>12?`<p class="small muted" style="margin:8px 0 0">Altri ${mz.length-12} mezzi con meno interventi.</p>`:""}</section>`; }
+  $("#view").innerHTML = h;
+  document.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{ R.tipo=b.dataset.rt; renderReport(); });
+  $("#rAnno") && ($("#rAnno").onchange=e=>{ R.anno=+e.target.value; renderReport(); });
+  $("#rMese") && ($("#rMese").onchange=e=>{ R.mese=+e.target.value; renderReport(); });
+  $("#rDa") && ($("#rDa").onchange=e=>{ R.da=e.target.value; renderReport(); });
+  $("#rA") && ($("#rA").onchange=e=>{ R.a=e.target.value; renderReport(); });
+  bindTips();
+}
+function barChart(data, unit){
+  const W=Math.max(320, data.length*34), H=170, pl=8, pr=8, pt=18, pb=24;
+  const max = Math.max(...data.map(d=>d.v), 0);
+  const nice = max<=0?1: (()=>{ const p=Math.pow(10,Math.floor(Math.log10(max))); const n=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=max); return n; })();
+  const bw = (W-pl-pr)/data.length, barW=Math.min(26, bw-6);
+  const yv = v=> pt + (H-pt-pb)*(1-v/nice);
+  let s = `<div class="tscroll"><svg class="chart" viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W,320)}px" role="img" aria-label="Grafico per mese (${unit})">`;
+  s += `<line x1="${pl}" x2="${W-pr}" y1="${yv(0)}" y2="${yv(0)}"/><line x1="${pl}" x2="${W-pr}" y1="${yv(nice/2)}" y2="${yv(nice/2)}" stroke-dasharray="2 3"/>`;
+  s += `<text x="${W-pr}" y="${yv(nice/2)-4}" text-anchor="end">${unit==="ore"?nice/2+" h":nice/2}</text>`;
+  data.forEach((d,i)=>{
+    const x = pl + i*bw + (bw-barW)/2, y=yv(d.v), h=Math.max(0,yv(0)-y);
+    if(h>0) s += `<path d="M${x},${yv(0)} v${-(h-Math.min(4,h))} q0,-${Math.min(4,h)} ${Math.min(4,h)},-${Math.min(4,h)} h${barW-2*Math.min(4,h)} q${Math.min(4,h)},0 ${Math.min(4,h)},${Math.min(4,h)} v${h-Math.min(4,h)} z" fill="var(--accent)"/>`;
+    s += `<rect class="hit" data-tip="${esc(d.t)}" x="${pl+i*bw}" y="${pt}" width="${bw}" height="${H-pt-pb}" fill="transparent"/>`;
+    const lab = d.lab!=null ? d.lab : (d.v? String(Math.round(d.v)) : "");
+    if(lab) s += `<text class="v" x="${x+barW/2}" y="${y-4}" text-anchor="middle">${esc(lab)}</text>`;
+    s += `<text x="${x+barW/2}" y="${H-7}" text-anchor="middle">${esc(d.l)}</text>`;
+  });
+  return s+`</svg></div>`;
+}
+function bindTips(){
+  const tip=$("#tip");
+  document.querySelectorAll("[data-tip]").forEach(el=>{
+    const show=e=>{ tip.textContent=el.dataset.tip; tip.hidden=false; const p=e.touches?e.touches[0]:e; tip.style.left=Math.min(p.clientX+12, innerWidth-tip.offsetWidth-8)+"px"; tip.style.top=(p.clientY-34)+"px"; };
+    el.addEventListener("mousemove",show); el.addEventListener("touchstart",show,{passive:true});
+    el.addEventListener("mouseleave",()=>tip.hidden=true);
+  });
+}
+document.addEventListener("touchstart",e=>{ if(!e.target.closest("[data-tip]")) $("#tip").hidden=true; },{passive:true});
+
+/* ============================ IMPOSTAZIONI ============================ */
+const SEZ = [["codici","Codici"],["anni","Anni"],["parametri","Parametri annuali"],["backup","Backup e dati"],["excel","Excel e CSV"],["dati","Gestione dati"],["macchine","Turno macchine"],["generali","Turno pomeridiano e aspetto"],["reset","Ripristina applicazione"]];
+function renderSettings(){
+  let h = `${_installEvt?`<div class="card row" style="justify-content:space-between;margin-bottom:14px"><span><b>Installa l'app</b><br><span class="small muted">Si apre dalla schermata Home, a schermo intero.</span></span><button class="btn primary" id="installBtn">Installa</button></div>`:""}<div class="set"><nav class="setnav" aria-label="Sezioni impostazioni">${SEZ.map(([k,n])=>`<button data-s="${k}" aria-current="${UI.setSec===k}">${n}</button>`).join("")}</nav><div id="setBody" class="stack" style="min-width:0"></div></div>`;
+  $("#view").innerHTML = h;
+  document.querySelectorAll(".setnav button").forEach(b=>b.onclick=()=>{ UI.setSec=b.dataset.s; renderSettings(); });
+  $("#installBtn") && ($("#installBtn").onclick=async()=>{ const e=_installEvt; if(!e) return; _installEvt=null; e.prompt(); try{ const r=await e.userChoice; if(r.outcome==="accepted") toast("App installata"); }catch(err){} renderSettings(); });
+  ({codici:setCodici, anni:setAnni, parametri:setParametri, backup:setBackup, excel:setExcel, dati:setDati, macchine:setMacchine, generali:setGenerali, reset:setReset})[UI.setSec]();
+}
+const CATS = ["Presenza","Trasferta","Formazione","Congedo","Malattia","Riposo","Festività","Permesso","Altro"];
+function setCodici(){
+  const u = usage();
+  const cats = [...new Set([...CATS, ...S.config.codici.map(c=>c.categoria)])];
+  $("#setBody").innerHTML = `<div class="card"><h2>Codici</h2>
+    <p class="small muted" style="margin:0 0 10px">Ricavati dal tuo calendario. Rinominare un codice non cambia le giornate già registrate: restano collegate al codice. Un codice già usato si può solo disattivare.</p>
+    <div class="tscroll"><table class="codes"><tr><th>Colore</th><th>Nome</th><th>Sigla</th><th>Categoria</th><th title="Conta come giornata lavorata">Lavorativo</th><th title="Scala il saldo del congedo">Scala congedo</th><th>Valore</th><th>Attivo</th><th class="n">Usato</th><th></th></tr>
+    ${S.config.codici.map((c,i)=>`<tr data-i="${i}">
+      <td><input type="color" data-k="colore" value="${esc(c.colore)}" aria-label="Colore di ${esc(c.nome)}"></td>
+      <td><input type="text" data-k="nome" value="${esc(c.nome)}" aria-label="Nome"></td>
+      <td><input type="text" data-k="sigla" value="${esc(c.sigla||"")}" style="min-width:56px;width:64px" aria-label="Sigla"></td>
+      <td><select data-k="categoria" aria-label="Categoria">${cats.map(k=>`<option ${k===c.categoria?"selected":""}>${esc(k)}</option>`).join("")}</select></td>
+      <td><input type="checkbox" data-k="lavorativo" ${c.lavorativo?"checked":""} aria-label="Lavorativo"></td>
+      <td><input type="checkbox" data-k="scalaCongedo" ${c.scalaCongedo?"checked":""} aria-label="Scala congedo"></td>
+      <td><input type="number" data-k="valore" value="${c.valore??""}" step="0.5" style="width:58px" placeholder="—" aria-label="Valore"></td>
+      <td><input type="checkbox" data-k="attivo" ${c.attivo?"checked":""} aria-label="Attivo"></td>
+      <td class="n">${u[c.id]||0}</td>
+      <td><button class="btn sm danger" data-del="${i}" ${u[c.id]?"disabled title=\"Già usato: disattivalo invece di eliminarlo\"":""}>Elimina</button></td></tr>`).join("")}
+    </table></div>
+    <div class="row" style="margin-top:12px"><input type="text" id="newCode" placeholder="Nome del nuovo codice" class="grow" style="max-width:260px"><select id="newCat">${cats.map(k=>`<option>${esc(k)}</option>`).join("")}</select><button class="btn primary" id="addCode">Aggiungi codice</button></div>
+    <p class="small muted" style="margin:10px 0 0">Valore: quantità facoltativa associata al codice (ad esempio ore). Turno pomeridiano, straordinario, flessibilità e permesso si registrano dentro la giornata.</p></div>`;
+  $("#setBody").querySelectorAll("tr[data-i] [data-k]").forEach(inp=>inp.onchange=()=>{
+    const c = S.config.codici[+inp.closest("tr").dataset.i], k=inp.dataset.k;
+    if(inp.type==="checkbox") c[k]=inp.checked;
+    else if(k==="valore") { if(inp.value==="") delete c.valore; else c.valore=+inp.value; }
+    else if(k==="nome"){ if(!inp.value.trim()){ inp.value=c.nome; return; } c.nome=inp.value.trim(); }
+    else c[k]=inp.value;
+    Store.touch("config"); toast("Codice aggiornato");
+  });
+  $("#setBody").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.del; const c=S.config.codici[i]; if(usage()[c.id]) return; S.config.codici.splice(i,1); Store.touch("config"); setCodici(); toast(`Codice «${c.nome}» eliminato`); });
+  $("#addCode").onclick=()=>{ const n=$("#newCode").value.trim(); if(!n) return;
+    let id=slug(n), k=2; while(codeById(id)) id=slug(n)+"_"+k++;
+    const cat=$("#newCat").value;
+    S.config.codici.push({id, nome:n, categoria:cat, colore:"#6E7F91", lavorativo:["Presenza","Trasferta","Formazione"].includes(cat), attivo:true, scalaCongedo: cat==="Congedo"});
+    Store.touch("config"); setCodici(); toast(`Codice «${n}» aggiunto`); };
+}
+function setAnni(){
+  const ys = yearsList(true), next = Math.max(...ys)+1;
+  const rows = ys.map(y=>{ const g=S.anni[y]?.giorni||{}; const n=Object.values(g).filter(r=>r.codice).length; const a=S.config.anniArchiviati.includes(y);
+    const first = y===+S.config.dataInizio.slice(0,4) ? fmtDate(S.config.dataInizio) : fmtDate(ymd(y,1,1));
+    const leap = (y%4===0&&y%100!==0)||y%400===0;
+    return `<tr><td><b>${y}</b>${leap?` <span class="small muted">bisestile</span>`:""}</td><td>${first} → ${fmtDate(ymd(y,12,31))}</td><td class="n">${n}</td><td>${a?`<span class="pill">Archiviato</span>`:`<span class="pill" style="--c:var(--good)">Attivo</span>`}</td>
+    <td><button class="btn sm" data-arch="${y}">${a?"Ripristina":"Archivia"}</button></td></tr>`; }).join("");
+  const prevSp = S.config.parametri[next-1]?.congedoSpettante ?? "";
+  $("#setBody").innerHTML = `<div class="card"><h2>Anni</h2><div class="tscroll"><table><tr><th>Anno</th><th>Periodo</th><th class="n">Giornate registrate</th><th>Stato</th><th></th></tr>${rows}</table></div>
+    <p class="small muted" style="margin:10px 0 0">Un anno archiviato resta nei report e nei residui ma non compare nel calendario.</p></div>
+    <div class="card"><h2>Aggiungi anno</h2>
+    <p class="small muted" style="margin:0 0 10px">Il calendario del nuovo anno viene creato con i giorni e le settimane corrette. Le presenze dell'anno precedente non vengono copiate; i residui di congedo e permessi passano da soli all'anno nuovo.</p>
+    <div class="row"><label class="f">Anno<input type="number" id="nyY" value="${next}" style="width:100px"></label>
+    <label class="f">Congedo spettante (giorni)<input type="number" id="nySp" value="${esc(prevSp)}" min="0" style="width:130px"></label>
+    <label class="f">Permessi al mese (ore)<input type="number" id="nyP" value="${permOreMese(next-1)}" min="0" step="0.5" style="width:130px"></label>
+    <button class="btn primary" id="addYear" style="align-self:flex-end">Crea anno</button></div>
+    <p class="small muted" style="margin:8px 0 0">Il congedo spettante è precompilato con il valore dell'anno prima: controllalo con la tua busta paga prima di confermare.</p></div>`;
+  $("#setBody").querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>{ const y=+b.dataset.arch, A=S.config.anniArchiviati; const i=A.indexOf(y); if(i>=0) A.splice(i,1); else A.push(y); Store.touch("config"); setAnni(); });
+  $("#addYear").onclick=()=>{ const y=+$("#nyY").value; if(!(y>=2000&&y<=2100)){ toast("Inserisci un anno valido"); return; }
+    if(S.anni[y]){ toast(`L'anno ${y} esiste già`); return; }
+    if(ymd(y,12,31)<S.config.dataInizio){ toast("Il registro inizia il "+fmtDate(S.config.dataInizio)); return; }
+    S.anni[y]={giorni:{}}; S.config.parametri[y]={congedoSpettante:+$("#nySp").value||0, permessiMensiliOre:+$("#nyP").value||0, note:""};
+    Store.touch("anno:"+y); Store.touch("config"); setAnni(); toast(`Anno ${y} creato`); };
+}
+function setParametri(){
+  const ys=yearsList(true); UI.parY ||= +todayStr().slice(0,4); if(!ys.includes(UI.parY)) UI.parY=ys[ys.length-1];
+  const y=UI.parY, p = S.config.parametri[y] ||= {congedoSpettante:0, permessiMensiliOre:4, note:""};
+  const L=congedoLedger(), sy=+S.config.dataInizio.slice(0,4);
+  const ini = L.yearStart[y]||{};
+  const st = stats(ymd(y,1,1), ymd(y,12,31));
+  const resOggi = L.at(todayStr()<ymd(y,12,31)?todayStr():ymd(y,12,31));
+  const avvio = Object.entries(S.config.congedoAvvio).sort();
+  $("#setBody").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>Parametri annuali</h2>
+    <select id="parY" aria-label="Anno">${ys.map(v=>`<option ${v===y?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div class="row" style="align-items:flex-end">
+      <label class="f">Congedo spettante ${y} (giorni)<input type="number" id="pSp" value="${p.congedoSpettante??0}" min="0" style="width:150px"></label>
+      <label class="f">Permessi al mese ${y} (ore)<input type="number" id="pPe" value="${p.permessiMensiliOre??4}" min="0" step="0.5" style="width:150px"></label>
+    </div>
+    <label class="f" style="margin-top:10px">Note<input type="text" id="pNo" value="${esc(p.note||"")}"></label>
+    <p class="small muted" style="margin:10px 0 0">${y===sy?`Nel ${y} il registro parte dal ${fmtDate(S.config.dataInizio)}: il congedo disponibile a quella data è nei residui di avvio qui sotto.`:`Il congedo spettante viene accreditato il 1° gennaio ${y} e si somma ai residui degli anni precedenti.`}</p></div>
+  <div class="card"><h2>Calcolati per il ${y}</h2><dl class="kv">
+    <dt>Congedo disponibile a inizio ${y===sy?"registro":"anno"}</dt><dd>${tot(ini)} <span class="small muted">(${bucketsTxt(ini)})</span></dd>
+    <dt>Congedo usato nel ${y}</dt><dd>${st.congedo}</dd>
+    <dt>Congedo residuo ${todayStr()<ymd(y,12,31)?"oggi":"a fine anno"}</dt><dd>${tot(resOggi)} <span class="small muted">(${bucketsTxt(resOggi)})</span></dd>
+    ${(()=>{const pp=permessiPeriodo(ymd(y,1,1),ymd(y,12,31));return `<dt>Permessi usati nel ${y}</dt><dd>${fmtHM(pp.usati)}</dd><dt>Permessi non usati e azzerati</dt><dd>${fmtHM(pp.persi)}</dd>`})()}
+    <dt>Straordinari ${y}</dt><dd>${fmtHM(st.straordMin)}</dd></dl>
+    <p class="small muted" style="margin:10px 0 0">Questi valori non si modificano a mano: derivano dalle giornate e dai parametri.</p></div>
+  <div class="card"><h2>Residui di congedo all'avvio del registro</h2>
+    <p class="small muted" style="margin:0 0 10px">Saldi al ${fmtDate(S.config.dataInizio)} per anno di maturazione, ricostruiti dalle annotazioni del tuo calendario (es. «64 congedo · 17 2024 · 18 2025 · 29 2026»).</p>
+    <div class="row">${avvio.map(([k,v])=>`<label class="f">Congedo ${esc(k)}<input type="number" data-av="${esc(k)}" value="${v}" style="width:110px"></label>`).join("")}
+    <label class="f">Aggiungi anno<input type="number" id="avNew" placeholder="es. 2023" style="width:110px"></label></div></div>`;
+  $("#parY").onchange=e=>{ UI.parY=+e.target.value; setParametri(); };
+  const upd=(k,v)=>{ p[k]=v; Store.touch("config"); setParametri(); toast("Parametri aggiornati"); };
+  $("#pSp").onchange=e=>upd("congedoSpettante", +e.target.value||0);
+  $("#pPe").onchange=e=>upd("permessiMensiliOre", +e.target.value||0);
+  $("#pNo").onchange=e=>{ p.note=e.target.value; Store.touch("config"); };
+  $("#setBody").querySelectorAll("[data-av]").forEach(i=>i.onchange=()=>{ const v=+i.value||0; if(v===0) delete S.config.congedoAvvio[i.dataset.av]; else S.config.congedoAvvio[i.dataset.av]=v; Store.touch("config"); setParametri(); });
+  $("#avNew").onchange=e=>{ const k=String(+e.target.value); if(+k>1990 && !(k in S.config.congedoAvvio)){ S.config.congedoAvvio[k]=0; setParametri(); } };
+}
+
+/* ---------- backup ---------- */
+function exportObj(){ return { formato:"registro-presenze", versione:1, esportatoIl:new Date().toISOString(), config:S.config, anni:S.anni, meta:S.meta }; }
+function isBackup(d){ const x=d&&(d.dati||d); return x && x.config && x.anni && Array.isArray(x.config.codici); }
+async function saveFile(name, data, mime){
+  if(Store.downloads){ try{ await Store.downloads.save({filename:name, data}); return true; }catch(e){ if(e&&e.code==="declined") return false; } }
+  try{ const blob = data instanceof Blob ? data : new Blob([data],{type:mime}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500); return true; }
+  catch(e){ toast("Il download non è disponibile in questa finestra."); return false; }
+}
+const stamp = ()=>todayStr().replaceAll("-","");
+async function exportJSON(){
+  const ok = await saveFile(`registro-presenze-backup-${stamp()}.json`, JSON.stringify(exportObj(),null,1), "application/json");
+  if(ok){ S.meta.ultimaEsportazione=new Date().toISOString(); Store.touch(); toast("Backup esportato"); if(UI.tab==="impostazioni") renderSettings(); }
+}
+function setBackup(){
+  const cloud = Store.mode==="cloud";
+  $("#setBody").innerHTML = `${cloudCard()}<div class="card"><h2>Backup e dati</h2>
+    ${!cloud && !Cloud.user && (!S.meta.ultimaEsportazione || Date.now()-Date.parse(S.meta.ultimaEsportazione)>14*864e5)?`<p class="notice bad" style="margin:0 0 12px"><b>Backup da fare:</b> ${S.meta.ultimaEsportazione?"l'ultimo è di più di 14 giorni fa":"non hai ancora esportato nessun backup"}. Il pallino rosso su Impostazioni sparisce dopo l'esportazione.</p>`:""}
+    <p class="notice ${cloud||Cloud.user?"":"warn"}" style="margin:0 0 12px">${cloud||Cloud.user?"I dati sono salvati online e si sincronizzano su tutti i dispositivi da cui accedi. Un backup ogni tanto resta comunque una buona abitudine.":"<b>I dati sono salvati solo su questo dispositivo, in questo browser.</b> Se svuoti i dati del browser o cambi telefono li perdi: accedi con Google qui sopra oppure esporta un backup regolarmente."}</p>
+    <div class="row"><button class="btn primary" id="bExp">📥 Esporta backup</button>
+    <label class="btn">📤 Importa backup<input type="file" id="bImp" accept=".json,application/json" hidden></label></div>
+    <p class="small muted" style="margin:10px 0 0">Il backup (JSON) contiene anni, giornate, codici, congedo, permessi, straordinari, note, parametri annuali e preferenze. Ultima esportazione: ${S.meta.ultimaEsportazione?fmtDate(S.meta.ultimaEsportazione.slice(0,10)):"mai"}.</p>
+    <div id="bConfirm"></div></div>
+    <div class="card"><h2>Backup automatico</h2><p class="small muted" style="margin:0 0 10px">Prima di ogni ripristino o reset l'app salva una copia dei dati del momento. Puoi tornare a quella copia qui.</p>
+    <div id="autoBak" class="small muted">Controllo…</div></div>`;
+  $("#bExp").onclick=exportJSON;
+  $("#bImp").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; let d; try{ d=JSON.parse(await f.text()); }catch(err){ d=null; }
+    if(!isBackup(d)){ $("#bConfirm").innerHTML=`<p class="notice bad" style="margin:12px 0 0">Questo file non è un backup del Registro presenze.</p>`; return; }
+    const x=d.dati||d; const nG=Object.values(x.anni).reduce((s,a)=>s+Object.keys(a.giorni||{}).length,0);
+    confirmBox("#bConfirm", `Il ripristino sostituirà i dati attualmente presenti. Vuoi continuare?<br><span class="small">Il file contiene ${Object.keys(x.anni).length} anni e ${nG} giornate${x.esportatoIl?`, esportato il ${fmtDate(x.esportatoIl.slice(0,10))}`:""}. Prima del ripristino salvo in automatico una copia dei dati attuali.</span>`,
+      "Ripristina", async ()=>{ await Store.saveAutoBackup(); await Store.replaceAll(x); toast("Backup ripristinato"); render(); }); };
+  Store.readAutoBackup().then(b=>{ const el=$("#autoBak"); if(!el) return;
+    if(!b){ el.textContent="Nessuna copia automatica per ora."; return; }
+    el.innerHTML=`Copia del ${esc(fmtDate(b.salvatoIl.slice(0,10)))} alle ${esc(b.salvatoIl.slice(11,16))} UTC. <button class="btn sm" id="useAuto">Torna a questa copia</button><div id="autoConf"></div>`;
+    $("#useAuto").onclick=()=>confirmBox("#autoConf","Il ripristino sostituirà i dati attualmente presenti. Vuoi continuare?","Ripristina", async ()=>{ const cur=exportObj(); await Store.replaceAll(b.dati); if(Store.mode==="cloud"){ try{ await Store.db.doc("backup/automatico").set({salvatoIl:new Date().toISOString(), dati:cur}); }catch(e){} } else { try{ localStorage.setItem(LS_BAK, JSON.stringify({salvatoIl:new Date().toISOString(), dati:cur})); }catch(e){} } toast("Copia ripristinata"); render(); }); });
+}
+function confirmBox(sel, html, okLabel, onOk){
+  $(sel).innerHTML = `<div class="notice warn" style="margin-top:12px"><p style="margin:0 0 10px">${html}</p><div class="row"><button class="btn" data-cx>Annulla</button><button class="btn" data-bk>Scarica prima un backup</button><button class="btn danger solid" data-ok>${esc(okLabel)}</button></div></div>`;
+  $(sel+" [data-cx]").onclick=()=>$(sel).innerHTML="";
+  $(sel+" [data-bk]").onclick=exportJSON;
+  $(sel+" [data-ok]").onclick=async ()=>{ $(sel+" [data-ok]").disabled=true; try{ await onOk(); }catch(e){ toast("Operazione non riuscita: riprova."); } };
+}
+
+/* ---------- Excel / CSV ---------- */
+let xlsxP=null;
+function loadXLSX(){ return xlsxP ||= new Promise((res,rej)=>{ if(window.XLSX) return res(window.XLSX); const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload=()=>res(window.XLSX); s.onerror=()=>{xlsxP=null;rej(new Error("xlsx"));}; document.head.appendChild(s); }); }
+function giornateRows(){
+  const out=[]; const ys=Object.keys(S.anni).sort();
+  for(const y of ys) for(const ds of Object.keys(S.anni[y].giorni).sort()){
+    const r=S.anni[y].giorni[ds], cs=codesOf(r).map(id=>codeById(id)||{nome:id,categoria:""});
+    out.push({ Data:fmtDate(ds), Giorno:GIORNI[dow(ds)], Codice:cs.map(c=>c.nome).join(" + "), Categoria:[...new Set(cs.map(c=>c.categoria))].join(" + "),
+      "Turno pomeridiano":isPom(ds,r)?"Sì":"", "Straordinario (h:mm)":r.straordinarioMin?fmtHM(r.straordinarioMin):"", "Straordinario (min)":r.straordinarioMin||"",
+      "Permesso (h:mm)":r.permessoMin?fmtHM(r.permessoMin):"", "Permesso (min)":r.permessoMin||"",
+      "Flessibilità (h:mm)":r.flessibilitaMin?fmtHM(r.flessibilitaMin):"", "Flessibilità (min)":r.flessibilitaMin||"", Attività:r.dettaglio||"", Mezzi:(r.mezzi||[]).join(", "), Note:r.note||"", Origine:r.origine||"" });
+  }
+  return out;
+}
+async function exportCSV(){
+  const rows=giornateRows(); const cols=Object.keys(rows[0]||{Data:""});
+  const q=v=>{ v=String(v??""); return /[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v; };
+  const csv="﻿"+[cols.join(";"),...rows.map(r=>cols.map(c=>q(r[c])).join(";"))].join("\r\n");
+  if(await saveFile(`registro-presenze-${stamp()}.csv`, csv, "text/csv")){ S.meta.ultimaEsportazione=new Date().toISOString(); Store.touch(); toast("CSV esportato"); }
+}
+async function exportXLSX(){
+  let X; try{ X=await loadXLSX(); }catch(e){ toast("Impossibile caricare il modulo Excel: controlla la connessione."); return; }
+  const wb=X.utils.book_new();
+  const L=congedoLedger();
+  // Riepilogo mensile
+  const rie=[]; for(const y of yearsList(true)) for(let m=1;m<=12;m++){ const a=ymd(y,m,1), b=ymd(y,m,dim(y,m)); if(b<S.config.dataInizio) continue; const st=stats(a,b); if(a>todayStr() && !st.registrate) continue;
+    rie.push({Anno:y, Mese:MESI[m-1], "Giornate lavorate":st.lavorate, Trasferte:st.trasferte, Congedo:st.congedo, Malattia:st.malattia, "Straordinario (h:mm)":fmtHM(st.straordMin), "Flessibilità (h:mm)":fmtHM(st.flexMin), "Saldo straordinario semestre":fmtHM(semestre(semKey(b)).saldo), "Permessi (h:mm)":fmtHM(st.permessoMin), "Turni pomeridiani":st.turniPom, "Congedo residuo a fine mese":tot(L.at(b<todayStr()?b:todayStr()))}); }
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(rie), "Riepilogo mensile");
+  // Griglia per anno, come il registro cartaceo
+  for(const y of yearsList(true)){
+    const aoa=[[`REGISTRO PRESENZE ${y}`],[],["Mese",...Array.from({length:31},(_,i)=>i+1)]];
+    for(let m=1;m<=12;m++){ const row=[MESI[m-1]], row2=["  turno / straord."];
+      for(let d=1;d<=31;d++){ if(d>dim(y,m)){row.push("");row2.push("");continue;} const ds=ymd(y,m,d); const ec=effCode(ds); const r=dayRec(ds)||{};
+        row.push(ds<S.config.dataInizio?"":ec?(ec.auto?[ec.id]:codesOf(r)).map(id=>codeById(id)?.nome||id).join(" + "):""); row2.push([isPom(ds,r)?"POM":"", r.straordinarioMin?"+"+fmtHM(r.straordinarioMin):""].filter(Boolean).join(" ")); }
+      aoa.push(row,row2); }
+    const ws=X.utils.aoa_to_sheet(aoa); ws["!cols"]=[{wch:16},...Array(31).fill({wch:11})];
+    X.utils.book_append_sheet(wb, ws, `Registro ${y}`);
+  }
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(giornateRows()), "Giornate");
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(S.config.codici.map(c=>({Codice:c.id, Nome:c.nome, Sigla:c.sigla||"", Categoria:c.categoria, Colore:c.colore, Lavorativo:c.lavorativo?"Sì":"No", "Scala congedo":c.scalaCongedo?"Sì":"No", Valore:c.valore??"", Attivo:c.attivo?"Sì":"No"}))), "Codici");
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(Object.entries(S.config.parametri).sort().map(([y,p])=>({Anno:+y, "Congedo spettante":p.congedoSpettante||0, "Permessi al mese (ore)":p.permessiMensiliOre??4, Note:p.note||""}))), "Parametri");
+  const buf = X.write(wb,{bookType:"xlsx",type:"array"});
+  if(await saveFile(`registro-presenze-${stamp()}.xlsx`, new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")){ S.meta.ultimaEsportazione=new Date().toISOString(); Store.touch(); toast("Excel esportato"); }
+}
+function findCode(v){ v=String(v||"").trim(); if(!v) return null; const l=v.toLowerCase(); return S.config.codici.find(c=>c.id.toLowerCase()===l||c.nome.toLowerCase()===l||(c.sigla||"").toLowerCase()===l)||null; }
+function parseDateCell(v, X){
+  if(typeof v==="number"){ const o=X.SSF.parse_date_code(v); return o?ymd(o.y,o.m,o.d):null; }
+  v=String(v||"").trim(); let m;
+  if(m=v.match(/^(\d{4})-(\d{2})-(\d{2})/)) return `${m[1]}-${m[2]}-${m[3]}`;
+  if(m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)) return ymd(+m[3],+m[2],+m[1]);
+  return null;
+}
+async function analyzeExcel(file){
+  const X=await loadXLSX(); const wb=X.read(await file.arrayBuffer(),{type:"array"});
+  const recs={}, unknown={}, years=new Set();
+  const hmToMin = v=>{ if(v===""||v==null) return 0; if(typeof v==="number") return Math.round(v); const m=String(v).match(/^(\d+):(\d{2})$/); return m?(+m[1]*60+ +m[2]):Math.round(+v||0); };
+  if(wb.Sheets["Giornate"]){ // formato esportato dall'app
+    for(const r of X.utils.sheet_to_json(wb.Sheets["Giornate"],{defval:""})){
+      const ds=parseDateCell(r.Data,X); if(!ds) continue; const n={};
+      if(r.Codice){ for(const part of String(r.Codice).split("+").map(x=>x.trim()).filter(Boolean)){ const c=findCode(part); if(c){ if(!n.codice) n.codice=c.id; else (n.codiciExtra ||= []).push(c.id); } else { unknown[part]=(unknown[part]||0)+1; n._ignoto ||= part; } } }
+      if(String(r["Turno pomeridiano"]).toLowerCase().startsWith("s")) n.turno="pomeriggio";
+      const om=hmToMin(r["Straordinario (min)"]!==""?r["Straordinario (min)"]:r["Straordinario (h:mm)"]); if(om) n.straordinarioMin=om;
+      const pm=hmToMin(r["Permesso (min)"]!==""?r["Permesso (min)"]:r["Permesso (h:mm)"]); if(pm) n.permessoMin=pm;
+      const fx=hmToMin((r["Flessibilità (min)"]??"")!==""?r["Flessibilità (min)"]:(r["Flessibilità (h:mm)"]??"")); if(fx) n.flessibilitaMin=fx;
+      if(r["Attività"]){ n.dettaglio=String(r["Attività"]); const mz=estraiMezzi(n.dettaglio); if(mz.length) n.mezzi=mz; }
+      if(r.Note) n.note=String(r.Note);
+      n.origine="importato da Excel"; recs[ds]=n; years.add(ds.slice(0,4));
+    }
+  } else { // formato «Registro presenze» a blocchi mensili
+    for(const name of wb.SheetNames){
+      const aoa=X.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
+      for(let i=0;i<aoa.length;i++){
+        const row=aoa[i]; const mi=row.findIndex(c=>typeof c==="string"&&MESI.map(m=>m.toUpperCase()).includes(c.trim().toUpperCase()));
+        if(mi<0) continue;
+        const dr=aoa[i+2]||[], cr=aoa[i+3]||[], cr2=aoa[i+4]||[];
+        for(let j=0;j<dr.length;j++){ if(typeof dr[j]!=="number"||dr[j]<20000) continue; const ds=parseDateCell(dr[j],X); if(!ds) continue;
+          for(const cell of [cr[j],cr2[j]]){ const v=String(cell||"").trim(); if(!v) continue; const c=findCode(v);
+            const n=recs[ds]||={origine:"importato da Excel"};
+            if(c){ if(!n.codice) n.codice=c.id; } else { unknown[v]=(unknown[v]||0)+1; if(!n._ignoto) n._ignoto=v; } years.add(ds.slice(0,4)); } }
+      }
+    }
+  }
+  const conflicts=[]; for(const [ds,n] of Object.entries(recs)){ const o=dayRec(ds); if(o&&o.codice&&n.codice&&o.codice!==n.codice) conflicts.push(ds); }
+  const before=Object.keys(recs).filter(ds=>ds<S.config.dataInizio);
+  return {recs, unknown, years:[...years].sort(), conflicts, before};
+}
+function setExcel(){
+  $("#setBody").innerHTML = `<div class="card"><h2>Esporta</h2>
+    <p class="small muted" style="margin:0 0 10px">L'Excel contiene il riepilogo mensile, una griglia per anno simile al registro cartaceo, l'elenco delle giornate, i codici e i parametri. Il CSV contiene l'elenco delle giornate.</p>
+    <div class="row"><button class="btn primary" id="xExp">📊 Esporta Excel</button><button class="btn" id="cExp">Esporta CSV</button></div></div>
+  <div class="card"><h2>Importa Excel</h2>
+    <p class="small muted" style="margin:0 0 10px">Accetta un Excel esportato da questa app oppure un file nel formato «Registro presenze» a blocchi mensili. Prima di importare vedi cosa contiene e decidi tu.</p>
+    <label class="btn">📊 Scegli file Excel<input type="file" id="xImp" accept=".xlsx,.xls" hidden></label>
+    <div id="xPrev"></div></div>`;
+  $("#xExp").onclick=exportXLSX; $("#cExp").onclick=exportCSV;
+  $("#xImp").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; $("#xPrev").innerHTML=`<p class="small muted">Analisi del file…</p>`;
+    let A; try{ A=await analyzeExcel(f); }catch(err){ $("#xPrev").innerHTML=`<p class="notice bad" style="margin-top:12px">Non riesco a leggere questo file. Controlla che sia un .xlsx valido.</p>`; return; }
+    const n=Object.keys(A.recs).length, unk=Object.entries(A.unknown);
+    if(!n){ $("#xPrev").innerHTML=`<p class="notice warn" style="margin-top:12px">Non ho trovato giornate registrate in questo file.</p>`; return; }
+    $("#xPrev").innerHTML=`<div class="notice" style="margin-top:12px"><dl class="kv" style="margin:0 0 10px">
+      <dt>Anni trovati</dt><dd>${A.years.length} (${A.years.join(", ")})</dd><dt>Giornate con dati</dt><dd>${n}</dd>
+      <dt>Conflitti con giornate già registrate</dt><dd class="${A.conflicts.length?"warn":""}">${A.conflicts.length}</dd>
+      <dt>Giornate prima dell'inizio del registro</dt><dd>${A.before.length} (verranno ignorate)</dd>
+      <dt>Codici non riconosciuti</dt><dd class="${unk.length?"warn":""}">${unk.length}</dd></dl>
+      ${unk.length?`<p class="small" style="margin:0 0 8px">Non riconosciuti: ${unk.map(([k,v])=>`<b>${esc(k)}</b> (${v})`).join(", ")}</p><label class="switch small"><input type="checkbox" id="xNew"> Crea questi codici (categoria «Altro»); altrimenti quelle giornate restano senza codice</label>`:""}
+      ${A.conflicts.length?`<label class="switch small" style="margin-top:6px"><input type="checkbox" id="xOver"> Sovrascrivi le ${A.conflicts.length} giornate in conflitto (altrimenti tengo le mie)</label>`:""}
+      <div class="row" style="margin-top:10px"><button class="btn" id="xNo">Annulla</button><button class="btn primary" id="xYes">Importa ${n-A.before.length} giornate</button></div></div>`;
+    $("#xNo").onclick=()=>$("#xPrev").innerHTML="";
+    $("#xYes").onclick=async ()=>{
+      await Store.saveAutoBackup();
+      const mk=$("#xNew")?.checked, over=$("#xOver")?.checked; let k=0;
+      if(mk) for(const [name] of unk){ if(!findCode(name)){ let id=slug(name),i=2; while(codeById(id)) id=slug(name)+"_"+i++; S.config.codici.push({id,nome:name,categoria:"Altro",colore:"#6E7F91",lavorativo:false,attivo:true}); } }
+      for(const [ds,n0] of Object.entries(A.recs)){ if(ds<S.config.dataInizio) continue; const n=clone(n0);
+        if(n._ignoto){ const c=mk?findCode(n._ignoto):null; if(c) n.codice=c.id; delete n._ignoto; }
+        n.modificatoIl=new Date().toISOString();
+        const y=ds.slice(0,4); S.anni[y] ||= {giorni:{}}; S.config.parametri[y] ||= {congedoSpettante:0,permessiMensiliOre:4,note:""};
+        const o=S.anni[y].giorni[ds]; if(o&&o.codice&&!over){ if(!Object.keys(n).some(key=>key!=="origine"&&key!=="codice"&&key!=="modificatoIl"&&!o[key])) continue; S.anni[y].giorni[ds]={...n,...o,modificatoIl:n.modificatoIl}; }
+        else S.anni[y].giorni[ds]= o? {...o,...n} : n;
+        Store.touch("anno:"+y); k++; }
+      Store.touch("config"); $("#xPrev").innerHTML=`<p class="notice" style="margin-top:12px">Importate ${k} giornate. Una copia dei dati precedenti è nel backup automatico.</p>`;
+    };
+  };
+}
+
+/* ---------- gestione dati ---------- */
+function setDati(){
+  const ys=yearsList(true); const nG=Object.values(S.anni).reduce((s,a)=>s+Object.values(a.giorni).filter(r=>r.codice||r.turno).length,0);
+  const L=congedoLedger(), ver=verificaCongedo(L), ko=ver.filter(v=>!v.ok);
+  const excl = S.meta.esclusi||[];
+  $("#setBody").innerHTML = `<div class="card"><h2>Gestione dati</h2><div class="stats">
+    <div class="tile"><span>Anni</span><b>${ys.length}</b></div><div class="tile"><span>Giornate registrate</span><b>${nG}</b></div>
+    <div class="tile"><span>Codici</span><b>${S.config.codici.length}</b><small>${S.config.codici.filter(c=>c.attivo).length} attivi</small></div>
+    <div class="tile"><span>Primo giorno</span><b style="font-size:24px">${fmtDate(S.config.dataInizio)}</b></div></div>
+    <dl class="kv" style="margin-top:14px"><dt>Ultima modifica</dt><dd>${S.meta.ultimaModifica?new Date(S.meta.ultimaModifica).toLocaleString("it-IT"):"—"}</dd>
+    <dt>Ultima esportazione</dt><dd>${S.meta.ultimaEsportazione?new Date(S.meta.ultimaEsportazione).toLocaleString("it-IT"):"mai"}</dd>
+    <dt>Dove sono salvati</dt><dd>${Store.mode==="cloud"?"Cloud del tuo account (sincronizzati)":Cloud.user?"Questo dispositivo e Google (sincronizzati)":"Solo questo browser"}</dd>
+    <dt>Sincronizzazione</dt><dd class="${Store.status==="ok"?"ok":Store.status==="pending"?"warn":"bad"}">${Store.mode==="cloud"?(Store.status==="ok"?"🟢 Dati sincronizzati":Store.status==="pending"?"🟠 Modifiche non sincronizzate":"🔴 Errore sincronizzazione"):(Cloud.user?(Cloud.status==="ok"?"🟢 Salvati su Google":Cloud.status==="pending"?"🟠 Salvataggio in corso":"🔴 "+esc(Cloud.err)):"Non attiva: accedi con Google in Backup e dati")}</dd>
+    ${S.meta.importatoIl?`<dt>Import dal calendario</dt><dd>${fmtDate(S.meta.importatoIl)}</dd>`:""}</dl></div>
+  <div class="card"><h2>Controlli</h2>
+    <p style="margin:0 0 8px">${ver.length?`Residui di congedo annotati nel calendario: <b class="${ko.length?"bad":"ok"}">${ver.length-ko.length} su ${ver.length} coincidono</b> con il calcolo dell'app.`:"Nessun residuo annotato da confrontare."}</p>
+    ${ko.length?`<div class="tscroll"><table><tr><th>Data</th><th>Calendario</th><th>App</th><th>Da cosa deriva</th></tr>${ko.map(v=>`<tr><td>${fmtDate(v.ds)}</td><td>${v.exp.totale}${Object.keys(v.exp.perAnno||{}).length?` (${bucketsTxt(v.exp.perAnno)})`:""}</td><td>${tot(v.calc)} (${bucketsTxt(v.calc)})</td><td class="small">${spiegaDiff(v)}</td></tr>`).join("")}</table></div>
+    <p class="small muted" style="margin:8px 0 0">Le differenze non vengono corrette in automatico.</p>`:""}
+    ${excl.length?`<p class="small muted" style="margin:8px 0 0">Esclusi dall'import perché non sono giornate di lavoro: ${excl.map(e=>`${fmtDate(e.data)} «${esc(e.titolo)}»`).join(", ")}. Esclusi anche i compleanni.</p>`:""}</div>`;
+}
+function spiegaDiff(v){
+  const y=v.ds.slice(0,4), sp=+(S.config.parametri[y]?.congedoSpettante||0), d=tot(v.calc)-v.exp.totale;
+  if(sp && d===sp && !(y in (v.exp.perAnno||{})))
+    return `L'app accredita i ${sp} giorni del ${y} il 1° gennaio; nel calendario compaiono solo da un'annotazione successiva. Senza il ${y} i totali coincidono.`;
+  return `Differenza di ${d>0?"+":""}${d} giorni: controlla le giornate di congedo precedenti o i residui di avvio.`;
+}
+function setMacchine(){
+  const M=S.config.macchina, L=M.colleghi, used={};
+  for(const y of Object.keys(S.anni)) for(const r of Object.values(S.anni[y].giorni)) (r.macchina?.con||[]).forEach(id=>used[id]=1);
+  const riga=(id,nome,i)=>`<div class="prow">
+    <label class="avpick" title="Scegli la foto">${avatar(id,"lg")}<input type="file" accept="image/*" data-foto="${id}" hidden></label>
+    <input type="text" ${id==="io"?'id="ioNome"':`data-i="${i}"`} value="${esc(nome)}" class="grow" aria-label="Nome">
+    ${persona(id).foto?`<button class="nof" data-nof="${id}" aria-label="Togli la foto di ${esc(nome)}">×</button>`:""}
+    ${id==="io"?"":`<button class="btn sm danger" data-del="${i}" ${used[id]?"disabled title=\"Ha già dei viaggi registrati\"":""}>Elimina</button>`}</div>`;
+  $("#setBody").innerHTML = `<div class="card"><h2>Turno macchine</h2>
+    <div class="stack" style="gap:10px">${riga("io",M.io.nome||"",-1)}${L.map((c,i)=>riga(c.id,c.nome,i)).join("")}</div>
+    <div class="row" style="margin-top:12px"><input type="text" id="newP" placeholder="Nome del collega" class="grow"><button class="btn primary" id="addP">Aggiungi</button></div></div>`;
+  $("#ioNome").onchange=e=>{ const v=e.target.value.trim(); if(!v) return; M.io.nome=v; Store.touch("config"); toast("Nome aggiornato"); };
+  $("#setBody").querySelectorAll("input[data-i]").forEach(inp=>inp.onchange=()=>{ const v=inp.value.trim(); if(!v) return; L[+inp.dataset.i].nome=v; Store.touch("config"); toast("Nome aggiornato"); });
+  $("#setBody").querySelectorAll("input[data-foto]").forEach(inp=>inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return;
+    try{ persona(inp.dataset.foto).foto=await fotoTonda(f); Store.touch("config"); setMacchine(); toast("Foto salvata"); }catch(e){ toast("Non riesco a leggere questa immagine"); } });
+  $("#setBody").querySelectorAll("[data-nof]").forEach(b=>b.onclick=()=>{ delete persona(b.dataset.nof).foto; Store.touch("config"); setMacchine(); });
+  $("#setBody").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ L.splice(+b.dataset.del,1); Store.touch("config"); setMacchine(); });
+  $("#addP").onclick=()=>{ const v=$("#newP").value.trim(); if(!v) return;
+    if(v.toLowerCase()===(M.io.nome||"").toLowerCase()){ toast(`${v} è già il titolare del registro`); return; }
+    L.push({id:"p"+Date.now().toString(36), nome:v}); Store.touch("config"); setMacchine(); toast(`${v} aggiunto`); };
+}
+function setGenerali(){
+  const p=S.config.preferenze;
+  const R=S.config.rotazionePom||{}, ultimaPom=Object.keys(S.anni).flatMap(y=>Object.entries(S.anni[y].giorni)).filter(([d,r])=>r.turno && r.turno!=="mattina").map(([d])=>d).sort().pop();
+  const rif=R.rif||ultimaPom||todayStr(), ciclo=R.ciclo||3;
+  const prossime=[]; if(R.dal){ let w=lunedi(todayStr()); for(let i=0;prossime.length<4 && i<60;i++,w=addDays(w,7)){ const k=Math.round((Date.parse(w)-Date.parse(lunedi(R.rif)))/(7*864e5)); if(((k%R.ciclo)+R.ciclo)%R.ciclo===0) prossime.push(w); } }
+  $("#setBody").innerHTML = `<div class="card"><h2>Turno pomeridiano a rotazione</h2>
+    <div class="row" style="align-items:flex-end">
+      <label class="f">Un giorno in cui fai pomeriggio<input type="date" id="rRif" value="${esc(rif)}"></label>
+      <label class="f">Una settimana di pomeriggio ogni<select id="rCic">${[2,3,4,5,6].map(n=>`<option value="${n}" ${n===ciclo?"selected":""}>${n} settimane (${n-1} di mattina)</option>`).join("")}</select></label>
+      <button class="btn ${R.dal?"":"primary"}" id="rOn">${R.dal?"Aggiorna":"Attiva"}</button>${R.dal?`<button class="btn danger" id="rOff">Disattiva</button>`:""}</div>
+    ${R.dal?`<p class="small muted" style="margin:10px 0 0">Attiva dal ${fmtDate(R.dal)}. Prossime settimane di pomeriggio: ${prossime.map(w=>fmtDate(w)).join(" · ")}</p>`:""}</div>
+  <div class="card"><h2>Aspetto</h2><div class="row" role="radiogroup" aria-label="Tema">
+    ${[["auto","Automatico"],["light","Chiaro"],["dark","Scuro"]].map(([k,n])=>`<button class="btn ${p.tema===k?"primary":""}" data-th="${k}">${n}</button>`).join("")}</div></div>
+  <div class="card"><h2>Preferenze</h2><div class="row" style="align-items:flex-end">
+    <label class="f">Primo giorno della settimana<select id="gFd"><option value="1" ${p.primoGiorno!==0?"selected":""}>Lunedì</option><option value="0" ${p.primoGiorno===0?"selected":""}>Domenica</option></select></label>
+    <label class="f">Formato data<select id="gDf"><option value="gg/mm/aaaa" ${p.formatoData!=="aaaa-mm-gg"?"selected":""}>30/09/2026</option><option value="aaaa-mm-gg" ${p.formatoData==="aaaa-mm-gg"?"selected":""}>2026-09-30</option></select></label></div>
+    <label class="switch" style="margin-top:12px"><input type="checkbox" id="gSun" ${S.config.domenicaRiposo?"checked":""}> Domeniche senza registrazione = Riposo automatico</label>
+    <label class="switch" style="margin-top:6px"><input type="checkbox" id="gPq" ${S.config.pasquetta?"checked":""}> Lunedì di Pasqua festivo</label>
+    <label class="f" style="margin-top:10px">Festività nazionali (giorno-mese, separate da virgola)<input type="text" id="gFe" value="${esc(S.config.festivita.map(x=>x.slice(3)+"/"+x.slice(0,2)).join(", "))}"></label>
+    <p class="small muted" style="margin:8px 0 0">Domeniche e festività vengono segnate in automatico (tratteggiate) solo se la giornata non ha un codice: se hai lavorato, il tuo codice ha la precedenza.</p></div>`;
+  $("#rOn").onclick=()=>{ const v=$("#rRif").value; if(!v){ toast("Scegli un giorno di pomeriggio"); return; }
+    fissaPomeriggi(); S.config.rotazionePom={rif:v, ciclo:+$("#rCic").value, dal:todayStr()}; Store.touch("config"); setGenerali(); toast("Rotazione attiva"); };
+  if($("#rOff")) $("#rOff").onclick=()=>{ fissaPomeriggi(); delete S.config.rotazionePom; Store.touch("config"); setGenerali(); toast("Rotazione disattivata"); };
+  $("#setBody").querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{ p.tema=b.dataset.th; if(p.tema==="auto") document.documentElement.removeAttribute("data-theme"); Store.touch("config"); render(); });
+  $("#gFd").onchange=e=>{ p.primoGiorno=+e.target.value; Store.touch("config"); };
+  $("#gDf").onchange=e=>{ p.formatoData=e.target.value; Store.touch("config"); render(); };
+  $("#gSun").onchange=e=>{ S.config.domenicaRiposo=e.target.checked; Store.touch("config"); };
+  $("#gPq").onchange=e=>{ S.config.pasquetta=e.target.checked; Store.touch("config"); };
+  $("#gFe").onchange=e=>{ const v=e.target.value.split(/[,;\s]+/).map(s=>s.match(/^(\d{1,2})\/(\d{1,2})$/)).filter(Boolean).map(m=>`${pad(m[2])}-${pad(m[1])}`); S.config.festivita=[...new Set(v)].sort(); Store.touch("config"); setGenerali(); toast("Festività aggiornate"); };
+}
+function setReset(){
+  $("#setBody").innerHTML = `<div class="card"><h2>⚠️ Ripristina applicazione</h2>
+    <p style="margin:0 0 12px">Svuota il registro e riparti da zero, mantenendo codici e parametri. Prima del ripristino l'app salva una copia automatica dei dati attuali.</p>
+    <div id="rs"><button class="btn danger" id="r1">Voglio ripristinare l'applicazione</button></div></div>`;
+  $("#r1").onclick=()=>{ $("#rs").innerHTML=`<div class="notice warn"><p style="margin:0 0 10px"><b>Passo 1 di 2.</b> Tutte le giornate registrate verranno tolte. Ti consiglio di scaricare prima un backup.</p>
+    <div class="row"><button class="btn" id="rBk">📥 Scarica backup</button><button class="btn" id="rNo">Annulla</button><button class="btn danger" id="r2">Continua</button></div></div>`;
+    $("#rBk").onclick=exportJSON; $("#rNo").onclick=setReset;
+    $("#r2").onclick=()=>{ $("#rs").innerHTML=`<div class="notice bad"><p style="margin:0 0 10px"><b>Passo 2 di 2.</b> Scrivi <b>RIPRISTINA</b> per confermare.</p>
+      <div class="row"><input type="text" id="rTxt" autocomplete="off" aria-label="Conferma">
+      <button class="btn" id="rNo2">Annulla</button><button class="btn danger solid" id="r3" disabled>Ripristina ora</button></div></div>`;
+      $("#rTxt").oninput=e=>$("#r3").disabled=e.target.value.trim()!=="RIPRISTINA";
+      $("#rNo2").onclick=setReset;
+      $("#r3").onclick=async ()=>{ $("#r3").disabled=true; await Store.saveAutoBackup();
+        await Store.replaceAll({config:clone(S.config), anni:{}, meta:{}}); toast("Applicazione ripristinata"); UI.setSec="dati"; render(); };
+    };
+  };
+}
+
+/* Pulsante Installa: avvia direttamente l'installazione quando il browser lo permette */
+let _installEvt=null;
+addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); _installEvt=e; if(UI.tab==="impostazioni" && S) renderSettings(); });
+addEventListener("appinstalled", ()=>{ _installEvt=null; if(UI.tab==="impostazioni" && S) renderSettings(); });
+/* ============================ avvio ============================ */
+document.documentElement.lang ||= "it";
+(async function boot(){
+  const h = location.hash.slice(1); if(["calendario","report","impostazioni"].includes(h)) UI.tab=h;
+  try{ await Store.init(); }catch(e){ S=null; Store.setStatus("err","Impossibile leggere i dati: ricarica la pagina."); }
+  Store.setStatus(Store.status);
+  Cloud.init();
+  if(S){ // nuovo anno: crea il calendario dell'anno in corso se manca
+    const cy=todayStr().slice(0,4), ys=Object.keys(S.anni).map(Number);
+    if(!S.anni[cy] && +cy>Math.max(...ys)){
+      const prev=String(+cy-1);
+      S.anni[cy]={giorni:{}};
+      S.config.parametri[cy] ||= {congedoSpettante:0, permessiMensiliOre:+(S.config.parametri[prev]?.permessiMensiliOre ?? 4), note:"Da completare: congedo spettante"};
+      Store.touch("anno:"+cy);  // non "config": i parametri di un altro dispositivo restano più recenti
+      setTimeout(()=>toast(`Creato il ${cy}. Imposta il congedo spettante in Impostazioni → Parametri annuali.`),800);
+    }
+  }
+  if(S && _migrato){ _migrato=false; Store.touch(); for(const y of Object.keys(S.anni)) Store.touch("anno:"+y); }
+  render();
+})();
+addEventListener("hashchange", ()=>{ const h=location.hash.slice(1); if(["calendario","report","impostazioni"].includes(h) && h!==UI.tab){ UI.tab=h; render(); } });
+addEventListener("online", ()=>Cloud.riprova());
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) Cloud.riprova(); });
+addEventListener("pagehide", ()=>{ if(Store.dirty.size) Store.flush(); });
+</script>
+
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
+</body>
+</html>
