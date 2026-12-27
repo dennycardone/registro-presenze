@@ -33,6 +33,7 @@ alter table public.utenti_ammessi enable row level security;
 alter table public.chiavi enable row level security;
 alter table public.dispositivi enable row level security;
 alter table public.avvisi enable row level security;
+grant select, insert, update, delete on public.utenti_ammessi, public.chiavi, public.dispositivi, public.avvisi to service_role;
 
 -- Sostituisce gli avvisi futuri. Quelli già scaduti e non ancora partiti restano: li manda il controllo del minuto.
 create function public.sostituisci_avvisi(p_utente text, p_lista jsonb) returns integer
