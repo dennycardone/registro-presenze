@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#1D5C96">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Agenda">
-<link rel="manifest" href="manifest.webmanifest">
+<!-- shortcut: tre passi per cambiare l'icona già installata (Chrome rifiuta cambi oltre l'11%); finiti, togliere passi, icona.html e tornare al link fisso -->
+<script>{ let p=""; try{ p=localStorage.getItem("registroPresenze.icona")||""; }catch(e){} document.write('<link rel="manifest" href="manifest'+(/^[12]$/.test(p)?"-"+p:"")+'.webmanifest">'); }</script>
 <script src="firebase-config.js"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">

@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Icona di Agenda</title>
+<style>body{margin:0;padding:24px 18px;font:16px/1.4 system-ui,sans-serif;background:#F3F5F8;color:#14181F}h1{font-size:24px;margin:0 0 16px}
+button{display:flex;align-items:center;gap:16px;width:100%;margin-bottom:12px;padding:12px;border:2px solid transparent;border-radius:18px;background:#fff;color:inherit;font:600 18px system-ui;text-align:left}
+button[aria-pressed=true]{border-color:#6B4EE6}img{width:64px;height:64px;border-radius:50%}</style></head>
+<body><h1>Cambio icona</h1>
+<button data-p="1"><img src="icona-passo-1.png" alt="">Passo 1</button>
+<button data-p="2"><img src="icona-passo-2.png" alt="">Passo 2</button>
+<button data-p="3"><img src="icona-agenda.png" alt="">Passo 3</button>
+<script>
+const K="registroPresenze.icona";
+for(const b of document.querySelectorAll("button")){ b.setAttribute("aria-pressed", b.dataset.p===localStorage.getItem(K));
+  b.onclick=()=>{ localStorage.setItem(K,b.dataset.p); location.href="index.html"; }; }
+</script></body></html>
