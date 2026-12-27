@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1D5C96">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Presenze">
+<meta name="apple-mobile-web-app-title" content="Agenda">
 <link rel="manifest" href="manifest.webmanifest">
 <script src="firebase-config.js"></script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -14,7 +14,7 @@
 <style>body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
-<title>Registro Presenze Denny</title>
+<title>Agenda</title>
 <meta name="claude:search" content="Agenda personale con registro presenze di lavoro. Mostra la giornata di oggi, un calendario mensile con le viste Tutto, Lavoro e Personale, gli elenchi di cose da fare e scadenze e un report di ore, ferie e straordinari. Si aggiungono impegni, promemoria e scadenze con ripetizione. Aspetto chiaro, da app per telefono; simile a un calendario o a un planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
@@ -866,7 +866,7 @@ function emptyState(){
 document.addEventListener("change", async e=>{
   if(e.target.id==="emptyRestore" && e.target.files[0]){
     try{ const d=JSON.parse(await e.target.files[0].text()); if(!isBackup(d)) throw 0; await Store.replaceAll(d.dati||d); render(); }
-    catch(err){ $("#emptyMsg").textContent="Questo file non è un backup del Registro presenze."; }
+    catch(err){ $("#emptyMsg").textContent="Questo file non è un backup di Agenda."; }
   }
 });
 
@@ -1769,7 +1769,7 @@ async function saveFile(name, data, mime){
 }
 const stamp = ()=>todayStr().replaceAll("-","");
 async function exportJSON(){
-  const ok = await saveFile(`registro-presenze-backup-${stamp()}.json`, JSON.stringify(exportObj(),null,1), "application/json");
+  const ok = await saveFile(`agenda-backup-${stamp()}.json`, JSON.stringify(exportObj(),null,1), "application/json");
   if(ok){ S.meta.ultimaEsportazione=new Date().toISOString(); Store.touch(); toast("Backup esportato"); if(UI.tab==="impostazioni") renderSettings(); }
 }
 function setBackup(){
@@ -1788,7 +1788,7 @@ function setBackup(){
     if(d?.formato==="agenda"){ // file con sole voci dell'agenda: si aggiungono, quelle già presenti restano come sono
       const nuove=Object.entries(d.voci||{}).filter(([id,v])=>voceValida(v) && !S.agenda[id]); nuove.forEach(([id,v])=>salvaVoce(id,v));
       $("#bConfirm").innerHTML=`<p class="notice" style="margin:12px 0 0">${nuove.length?`Aggiunte ${nuove.length} voci all'agenda.`:"Queste voci sono già nell'agenda."}</p>`; return; }
-    if(!isBackup(d)){ $("#bConfirm").innerHTML=`<p class="notice bad" style="margin:12px 0 0">Questo file non è un backup del Registro presenze.</p>`; return; }
+    if(!isBackup(d)){ $("#bConfirm").innerHTML=`<p class="notice bad" style="margin:12px 0 0">Questo file non è un backup di Agenda.</p>`; return; }
     const x=d.dati||d; const nG=Object.values(x.anni).reduce((s,a)=>s+Object.keys(a.giorni||{}).length,0);
     confirmBox("#bConfirm", `Il ripristino sostituirà i dati attualmente presenti. Vuoi continuare?<br><span class="small">Il file contiene ${Object.keys(x.anni).length} anni e ${nG} giornate${x.esportatoIl?`, esportato il ${fmtDate(x.esportatoIl.slice(0,10))}`:""}. Prima del ripristino salvo in automatico una copia dei dati attuali.${x.agenda?"":" Non contiene l'agenda: quella che hai resta."}</span>`,
       "Ripristina", async ()=>{ await Store.saveAutoBackup(); await Store.replaceAll(x); toast("Backup ripristinato"); render(); }); };

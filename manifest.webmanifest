@@ -1,7 +1,7 @@
 {
   "id": "/registro-presenze/",
-  "name": "Registro Presenze",
-  "short_name": "Presenze",
+  "name": "Agenda",
+  "short_name": "Agenda",
   "start_url": "/registro-presenze/index.html",
   "scope": "/registro-presenze/",
   "display": "standalone",
@@ -11,6 +11,6 @@
   "icons": [
     { "src": "/registro-presenze/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/registro-presenze/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/registro-presenze/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/registro-presenze/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

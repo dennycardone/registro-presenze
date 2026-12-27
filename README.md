@@ -1,4 +1,4 @@
-# Registro Presenze — Denny
+# Agenda
 
 Agenda personale con il registro presenze dentro: **Oggi**, **Calendario**, **+**, **Elenchi**, **Report** e, dall'ingranaggio, **Impostazioni**.
 Lo storico del lavoro parte dal **25/09/2025** ed è stato importato dal calendario Google personale il 30/09/2026.
