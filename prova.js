@@ -1,0 +1,134 @@
+// Prove automatiche con dati finti e un finto Google condiviso tra più dispositivi. Uso: node prova.js
+const {chromium}=require('playwright'), fs=require('fs'), assert=require('assert');
+const FB=`window.firebase={apps:[],initializeApp(){this.apps.push(1)}};
+const snap=r=>({exists:!!r,metadata:{},data:()=>({dati:r})}), c={collection:()=>c,doc:()=>c,onSnapshot(f){window.arriva=async()=>f(snap(await rget()));return()=>{}},
+  async runTransaction(f){let w;const r=await f({get:async()=>snap(await rget()),set:(_,d)=>{w=d.dati}});if(w)await rset(w);return r}};
+firebase.firestore=Object.assign(()=>c,{FieldValue:{serverTimestamp:()=>0}});
+firebase.auth=Object.assign(()=>({getRedirectResult:async()=>{},onAuthStateChanged:f=>setTimeout(()=>f({uid:'u',email:'prova',getIdToken:async()=>'gettone'}),50)}),{GoogleAuthProvider:function(){}});`;
+const cod=(id,o)=>({id,nome:id,categoria:'Presenza',colore:'#2563A8',lavorativo:true,attivo:true,...o});
+const reg=(t,giorni={},extra={},agenda)=>{ const anni={'2026':{giorni:{}}}; for(const [d,r] of Object.entries(giorni)) (anni[d.slice(0,4)] ||= {giorni:{}}).giorni[d]=r;
+  return {config:{dataInizio:'2025-09-25',codici:[cod('lavoro'),cod('scambi'),cod('congedo',{lavorativo:false,scalaCongedo:true}),cod('malattia',{lavorativo:false}),cod('riposo',{lavorativo:false}),cod('festivita',{lavorativo:false})],
+    parametri:{'2026':{congedoSpettante:20,permessiMensiliOre:4}},migrazioni:['41bis-ordine-in-lavoro','permessi-mensili-4h'],...extra},anni,...(agenda&&{agenda}),meta:{ultimaModifica:t}}; };
+const g=(t,o)=>({codice:'lavoro',modificatoIl:t,...o});
+const voce=(t,o)=>({tipo:'impegno',titolo:'x',modificatoIl:t,...o});
+let remoto=null; const nelCloud=d=>remoto.anni[d.slice(0,4)]?.giorni[d];
+(async()=>{
+  const b=await chromium.launch();
+  const passa=async(p,n=8)=>{ for(let i=0;i<n;i++){ await p.clock.runFor(500); await p.waitForTimeout(40); } };
+  const apri=async(dati,ora,rete=true,avvio)=>{
+    const p=await (await b.newContext({viewport:{width:360,height:700},isMobile:true,hasTouch:true,timezoneId:'Europe/Rome'})).newPage(); p.rete=rete; p.on('pageerror',e=>{ console.error('ERRORE PAGINA',e.message); process.exitCode=1; });
+    await p.exposeFunction('rget',()=>remoto); await p.exposeFunction('rset',d=>{ remoto=d; });
+    await p.route('**/*',r=>{ const u=new URL(r.request().url());
+      if(u.host.includes('gstatic')&&p.rete) return r.fulfill({contentType:'text/javascript',body:u.pathname.includes('app-compat')?FB:''});
+      const f=__dirname+(u.pathname==='/'?'/index.html':u.pathname); return u.host==='app'&&fs.existsSync(f)?r.fulfill({path:f}):u.host.endsWith('supabase.co')&&p.servizio?p.servizio(r):r.abort(); });
+    await p.clock.install({time:new Date(ora)});
+    await p.addInitScript(l=>{ if(location.host==='app'&&l&&!localStorage.getItem('registroPresenze.v1')) localStorage.setItem('registroPresenze.v1',l); },dati&&JSON.stringify(dati));
+    if(avvio) await p.addInitScript(avvio);
+    await p.goto('http://app/'); await passa(p); return p; };
+  const prova=async(nome,f)=>{ remoto=null; try{ await f(); console.log('ok  ',nome); }catch(e){ console.log('NO  ',nome,'\n    ',e.message.split('\n').slice(0,6).join('\n     ')); process.exitCode=1; } for(const c of b.contexts()) await c.close(); };
+  const D1='2026-12-01T10:00:00Z', D2='2026-12-20T10:00:00Z', D3='2026-12-20T10:05:00Z';
+
+  await prova('capodanno: un PC vecchio non cancella i dati nuovi',async()=>{
+    remoto=reg('2026-12-31T18:00:00Z',{'2026-12-30':g('2026-12-30T18:00:00Z')}); remoto.anni['2027']={giorni:{}}; remoto.config.parametri['2027']={congedoSpettante:20};
+    const p=await apri(reg(D1),'2027-01-02T09:00:00');
+    assert(nelCloud('2026-12-30')); assert.equal(remoto.config.parametri['2027'].congedoSpettante,20); assert(await p.evaluate(()=>!!dayRec('2026-12-30'))); });
+  await prova('due dispositivi si uniscono, vince la giornata più recente',async()=>{
+    remoto=reg(D2,{'2026-12-18':g(D2),'2026-12-17':g(D3,{note:'nuova'})}); const p=await apri(reg(D3,{'2026-12-19':g(D3),'2026-12-17':g(D2,{note:'vecchia'})}),'2026-12-22T09:00:00');
+    assert(nelCloud('2026-12-18')&&nelCloud('2026-12-19')); assert.equal(nelCloud('2026-12-17').note,'nuova');
+    remoto.anni['2026'].giorni['2026-12-16']=g('2026-12-22T08:30:00Z'); await p.evaluate(()=>arriva()); assert(await p.evaluate(()=>!!dayRec('2026-12-16'))); });
+  await prova('una giornata svuotata non ricompare',async()=>{
+    const v=reg(D2,{'2026-12-18':g(D2)}); remoto=reg(D2,{'2026-12-18':g(D2)});
+    const p=await apri(v,'2026-12-22T09:00:00'); await p.evaluate(()=>openDay('2026-12-18')); await p.click('#shClear'); await passa(p); assert(!nelCloud('2026-12-18'));
+    await apri(v,'2026-12-22T10:00:00'); assert(!nelCloud('2026-12-18')); });
+  await prova('il ripristino vince, ma le modifiche successive restano',async()=>{
+    const cur=reg(D2,{'2026-12-10':g(D2)}); remoto=reg(D2,{'2026-12-10':g(D2)}); const p=await apri(cur,'2026-12-22T09:00:00');
+    await p.evaluate(d=>Store.replaceAll(d),reg(D1,{'2026-12-01':g(D1)})); await passa(p); assert(!nelCloud('2026-12-10')&&nelCloud('2026-12-01'));
+    cur.anni['2026'].giorni['2026-12-22']=g('2026-12-22T09:30:00Z'); await apri(cur,'2026-12-22T10:00:00'); assert(!nelCloud('2026-12-10')&&nelCloud('2026-12-22')); });
+  await prova('un vecchio backup su un dispositivo vuoto non sovrascrive i dati online',async()=>{
+    remoto=reg(D2,{'2026-12-18':g(D2)}); const p=await apri(null,'2026-12-22T09:00:00',false); await p.evaluate(d=>Store.replaceAll(d),reg(D1,{'2026-12-01':g(D1)}));
+    p.rete=true; await p.evaluate(()=>dispatchEvent(new Event('online'))); await passa(p); assert(nelCloud('2026-12-18')&&nelCloud('2026-12-01')); });
+  await prova('partenza senza rete: al ritorno si ricollega',async()=>{
+    remoto=reg(D1); const p=await apri(reg(D1),'2026-12-22T09:00:00',false); await p.evaluate(()=>{ S.anni['2026'].giorni['2026-12-21']={codice:'lavoro',modificatoIl:new Date().toISOString()}; Store.touch('anno:2026'); }); await passa(p);
+    p.rete=true; await p.evaluate(()=>dispatchEvent(new Event('online'))); await passa(p); assert(nelCloud('2026-12-21')); });
+  await prova('unione: stesso risultato da entrambi i lati',async()=>{
+    const p=await apri(reg(D1),'2026-12-22T09:00:00'); const ko=await p.evaluate(()=>{ let n=0; const T=['',1,2,3,4].map(x=>x&&'2026-12-0'+x), R=a=>a[Math.random()*a.length|0], m=()=>{ const x=clone(S);
+        x.anni['2026'].giorni={}; for(const d of ['2026-12-01','2026-12-02','2026-12-03']) if(Math.random()<.7) x.anni['2026'].giorni[d]={modificatoIl:R(T),note:R(['a','b'])};
+        x.agenda={}; for(const k of ['a1','a2','a3']) if(Math.random()<.7) x.agenda[k]={modificatoIl:R(T),titolo:R(['a','b'])};
+        x.meta.cancellati=Math.random()<.4?{'2026-12-02':R(T.slice(1)),a2:R(T.slice(1))}:{}; if(Math.random()<.4) x.meta.ripristinatoIl=R(T); x.meta.configIl=R(T); x.config.dataInizio=R(['2025-09-25','2025-09-26']); return x; };
+      for(let i=0;i<3000;i++){ const a=m(),b=m(),u=unisci(a,b); if(canon(u)!==canon(unisci(b,a))||canon(unisci(u,b))!==canon(u)) n++; } return n; }); assert.equal(ko,0); });
+  const rot={rotazionePom:{rif:'2027-01-04',ciclo:3,dal:'2026-12-19'}};
+  await prova('cambiare la rotazione non cambia i mesi passati',async()=>{
+    const p=await apri(reg(D1,Object.fromEntries(['04','05','07','08','12'].map(x=>['2027-01-'+x,g(D1)])),rot),'2027-02-02T09:00:00'); const n=()=>p.evaluate(()=>stats('2027-01-01','2027-01-31').turniPomLav);
+    assert.equal(await n(),4); await p.evaluate(()=>{ UI.setSec='generali'; setTab('impostazioni'); }); await p.fill('#rRif','2027-01-11'); await p.click('#rOn'); assert.equal(await n(),4); await p.click('#rOff'); assert.equal(await n(),4); });
+  await prova('giorno passato: si salva quello che mostra la casella Pomeriggio',async()=>{
+    const p=await apri(reg(D1,{'2027-01-02':g(D1)},rot),'2027-01-07T09:00:00'); const casella=()=>p.isChecked('#fTurno'), apriG=d=>p.evaluate(d=>openDay(d),d), salva=async()=>{ await p.click('#shSave'); await p.waitForTimeout(80); };
+    await apriG('2027-01-05'); await p.click('#chips [data-c=lavoro]'); assert(await casella()); await salva(); assert(await p.evaluate(()=>isPom('2027-01-05')));
+    await apriG('2027-01-04'); await p.click('#chips [data-c=lavoro]'); await p.click('#fTurno'); await salva(); assert(!await p.evaluate(()=>isPom('2027-01-04')));
+    await apriG('2027-01-05'); await p.click('#chips [data-c=lavoro]'); await p.click('#chips [data-c=malattia]'); assert(!await casella()); await salva(); assert(!await p.evaluate(()=>isPom('2027-01-05'))); });
+  await prova('il tasto indietro chiude solo la giornata',async()=>{
+    const p=await apri(reg(D1),'2026-12-22T09:00:00'); await p.evaluate(()=>openDay('2026-12-21')); await p.evaluate(()=>history.back()); await p.waitForTimeout(100);
+    assert.equal(await p.evaluate(()=>$('#modal').innerHTML+location.host),'app');
+    const n=await p.evaluate(()=>history.length); await p.evaluate(()=>openDay('2026-12-21')); await p.click('#shX'); await p.waitForTimeout(100); assert.equal(await p.evaluate(()=>history.state),null); });
+  await prova('agenda: ripetizioni, più giorni, volte saltate',async()=>{
+    const p=await apri(reg(D1),'2026-12-22T09:00:00'); const v=(o,da,a)=>p.evaluate(([o,da,a])=>[...volte(o,da,a)].join(' '),[o,da,a]);
+    assert.equal(await v({data:'2027-01-31',ripeti:'1m'},'2027-01-01','2027-04-30'),'2027-01-31 2027-02-28 2027-03-31 2027-04-30');
+    assert.equal(await v({data:'2024-02-29',ripeti:'1a'},'2027-01-01','2028-12-31'),'2027-02-28 2028-02-29');
+    assert.equal(await v({data:'2020-01-06',ripeti:'2s',salta:['2027-01-25']},'2027-01-01','2027-02-10'),'2027-01-11 2027-02-08');
+    assert.equal(await v({data:'2026-12-30',ripeti:'1g',fino:'2027-01-02'},'2026-01-01','2027-12-31'),'2026-12-30 2026-12-31 2027-01-01 2027-01-02');
+    assert.equal(await v({data:'2027-01-05'},'2027-01-06','2027-12-31'),''); assert.equal(await v({ripeti:'1g'},'2027-01-06','2027-12-31'),'');
+    // stesso risultato partendo da lontano o da vicino
+    assert.equal(await p.evaluate(()=>{ let n=0; for(const ripeti of Object.keys(RIPETI)) for(let i=0;i<60;i++){ const o={data:addDays('2020-01-01',i*13),ripeti}, da=addDays('2026-01-01',i*7), a=addDays(da,500);
+      if([...volte(o,da,a)].join()!==[...volte(o,o.data,a)].filter(d=>d>=da).join()) n++; } return n; }),0);
+    assert.deepEqual(await p.evaluate(()=>{ S.agenda={g:{tipo:'impegno',titolo:'gita',data:'2026-12-30',al:'2027-01-02',ripeti:'1s'}}; return Object.entries(agendaTra('2027-01-01','2027-01-07')).map(([d,l])=>d.slice(8)+l[0].dal.slice(8)); }),['0130','0230','0606','0706']); });
+  await prova('agenda: in sospeso, spunta e ripensamento',async()=>{
+    const p=await apri(reg(D1,{},{},{r:voce(D1,{tipo:'fare',data:'2026-12-01',ripeti:'1s'}),s:voce(D1,{tipo:'scadenza',data:'2027-01-05',ripeti:'1m'}),l:voce(D1,{tipo:'fare'})}),'2026-12-23T09:00:00');
+    const st=()=>p.evaluate(()=>['r','s','l'].map(k=>inSospeso(S.agenda[k]))), segna=(k,d)=>p.evaluate(([k,d])=>segna(k,d),[k,d]);
+    assert.deepEqual(await st(),['2026-12-22','2027-01-05','']);
+    await segna('r','2026-12-22'); await segna('s','2027-01-05'); await segna('l',''); assert.deepEqual(await st(),['2026-12-29','2027-02-05',null]);
+    await segna('r','2026-12-22'); await segna('s','2027-01-05'); await segna('l',''); assert.deepEqual(await st(),['2026-12-22','2027-01-05','']); });
+  await prova('agenda: si aggiunge, si modifica una volta sola, si elimina',async()=>{
+    remoto=reg(D1); const p=await apri(reg(D1),'2027-01-11T09:00:00'), voci=()=>p.evaluate(()=>Object.values(S.agenda).map(({modificatoIl,...v})=>v)), giorni=(da,a)=>p.evaluate(([da,a])=>Object.entries(agendaTra(da,a)).flatMap(([d,l])=>l.map(x=>d.slice(5)+' '+x.v.titolo)).sort(),[da,a]);
+    await p.click('[data-tab=elenchi]'); await p.click('#piu'); await p.click('#vSave'); assert(await p.isVisible('#vTit'),'senza titolo non si salva'); await p.fill('#vTit','Pane'); await p.click('#vSave'); await passa(p,2);
+    assert.deepEqual(await voci(),[{tipo:'fare',titolo:'Pane'}]); await p.click('.arow .ck'); assert(await p.isVisible('.fatto .ck[aria-checked=true]'));
+    await p.click('[data-tab=calendario]'); await p.click('[data-day="2027-01-14"]'); await p.click('#piu'); await p.fill('#vTit','Palestra'); await p.fill('[data-k=ora]','18:00'); await p.fill('[data-k=fine]','19:30'); await p.selectOption('[data-k=ripeti]','1s'); await p.click('#vSave'); await passa(p,2);
+    assert.deepEqual((await voci())[1],{tipo:'impegno',titolo:'Palestra',data:'2027-01-14',avvisi:[60],ora:'18:00',fine:'19:30',ripeti:'1s'});
+    const apriV=async d=>{ if(await p.evaluate(()=>UI.sel)!==d) await p.click(`[data-day="${d}"]`); await p.click('#dpanel [data-voce]'); };
+    await apriV('2027-01-21'); await p.fill('[data-k=data]','2027-01-22'); await p.click('#vSave'); await p.click('[data-q=solo]'); await passa(p,2);
+    assert.deepEqual(await giorni('2027-01-12','2027-02-05'),['01-14 Palestra','01-22 Palestra','01-28 Palestra','02-04 Palestra']);
+    await apriV('2027-01-28'); await p.fill('#vTit','Piscina'); await p.click('#vSave'); await p.click('[data-q=poi]'); await passa(p,2);
+    assert.deepEqual(await giorni('2027-01-12','2027-02-12'),['01-14 Palestra','01-22 Palestra','01-28 Piscina','02-04 Piscina','02-11 Piscina']);
+    await p.evaluate(()=>{ UI.month=2; renderCal(); }); await apriV('2027-02-04'); await p.fill('[data-k=data]','2027-02-05'); await p.click('#vSave'); await p.click('[data-q=tutti]'); await passa(p,2);
+    assert.deepEqual(await giorni('2027-01-23','2027-02-12'),['01-29 Piscina','02-05 Piscina','02-12 Piscina']);
+    await apriV('2027-02-05'); await p.click('#vDel'); await p.click('[data-q=solo]'); await passa(p,2); await apriV('2027-02-19'); await p.click('#vDel'); await p.click('[data-q=poi]'); await passa(p,8);
+    assert.deepEqual(await giorni('2027-01-23','2027-12-31'),['01-29 Piscina','02-12 Piscina']); assert.equal(Object.keys(remoto.agenda).length,4); });
+  await prova('agenda: due dispositivi si uniscono, le voci eliminate non tornano',async()=>{
+    remoto=reg(D2,{},{},{a:voce(D2),b:voce(D2)}); const vecchio=reg(D2,{},{},{b:voce(D2),c:voce(D2)}), p=await apri(vecchio,'2026-12-22T09:00:00'); assert.deepEqual(Object.keys(remoto.agenda).sort(),['a','b','c']);
+    await p.evaluate(()=>eliminaVoce('b')); await passa(p); assert.deepEqual(Object.keys(remoto.agenda).sort(),['a','c']); await apri(vecchio,'2026-12-22T10:00:00'); assert.deepEqual(Object.keys(remoto.agenda).sort(),['a','c']);
+    delete remoto.agenda; await p.evaluate(()=>arriva()); await passa(p); assert.deepEqual(Object.keys(remoto.agenda).sort(),['a','c'],'una versione vecchia dell\'app non la cancella'); });
+  await prova('un backup senza agenda la lascia; il file di voci si aggiunge una volta sola',async()=>{
+    const p=await apri(reg(D1,{},{},{a:voce(D1)}),'2026-12-22T09:00:00'); await p.evaluate(d=>Store.replaceAll(d),reg(D1)); assert.deepEqual(await p.evaluate(()=>Object.keys(S.agenda)),['a']);
+    await p.evaluate(()=>{ UI.setSec='backup'; setTab('impostazioni'); }); const file={name:'x.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({formato:'agenda',voci:{z:{tipo:'impegno',titolo:'y',data:'2027-01-01'},ko:{tipo:'boh',titolo:'y'}}}))};
+    for(const t of ['Aggiunte 1','già nell']){ await p.setInputFiles('#bImp',file); await p.waitForFunction(t=>$('#bConfirm').textContent.includes(t),t); } assert.deepEqual(await p.evaluate(()=>Object.keys(S.agenda).sort()),['a','z']);
+    await p.evaluate(()=>Store.replaceAll({config:S.config,anni:{},agenda:{},meta:{}})); assert.deepEqual(await p.evaluate(()=>S.agenda),{}); });
+  await prova('avvisi: ore e testi giusti, anche al cambio dell\'ora',async()=>{
+    const p=await apri(reg(D1,{},{},{a:voce(D1,{titolo:'Dentista',data:'2027-03-28',ora:'10:30',avvisi:[60,1440]}),b:voce(D1,{tipo:'scadenza',titolo:'Bollo',data:'2027-01-02',avvisi:[0,4320,10080]}),
+      c:voce(D1,{tipo:'fare',titolo:'Fatto',data:'2026-12-30',fatto:'2026-12-30',avvisi:[0]}),d:voce(D1,{titolo:'Compleanno',data:'2020-12-23',ripeti:'1a',avvisi:[0]})}),'2026-12-28T12:00:00');
+    assert.deepEqual(await p.evaluate(()=>Avvisi.elenco().map(x=>[x.quando,x.titolo,x.corpo].join('|'))),['2026-12-30T08:00:00.000Z|Bollo|Scade tra 3 giorni','2027-01-02T08:00:00.000Z|Bollo|Scade oggi','2027-03-27T09:30:00.000Z|Dentista|Domani alle 10:30','2027-03-28T07:30:00.000Z|Dentista|Oggi alle 10:30','2027-12-23T08:00:00.000Z|Compleanno|Oggi']); });
+  const FINTO=()=>{ window.iscritto=null; const sub={endpoint:'https://push/1',keys:{},unsubscribe:async()=>{ iscritto=null; }};
+    Object.defineProperty(navigator,'serviceWorker',{value:{register:async()=>{},ready:Promise.resolve({pushManager:{getSubscription:async()=>iscritto,subscribe:async o=>{ window.opzioni=o; return iscritto=sub; }}})}});
+    window.PushManager=function(){}; window.Notification={permission:'default',requestPermission:async()=>window.permesso||'granted'}; };
+  await prova('avvisi: si attivano con un tocco, si aggiornano da soli, si spengono',async()=>{
+    remoto=reg(D1); const p=await apri(reg(D1),'2026-12-22T09:00:00',true,FINTO), viste=[]; let stato=200;
+    p.servizio=async r=>{ const q=r.request(); if(q.method()==='POST') viste.push({chi:q.headers().authorization,...q.postDataJSON()}); await r.fulfill({status:stato,json:{chiave:'BK'},headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}}); };
+    await p.evaluate(()=>{ permesso='denied'; }); await p.click('#avOn'); await passa(p,2); assert.equal(viste.length,0); assert(!await p.evaluate(()=>S.config.avvisi));
+    await p.evaluate(()=>{ permesso='granted'; }); await p.click('#avOn'); await passa(p,6); assert.deepEqual(await p.evaluate(()=>opzioni),{userVisibleOnly:true,applicationServerKey:'BK'});
+    assert.equal(viste.length,1); assert.equal(viste[0].chi,'Bearer gettone'); assert.equal(viste[0].dispositivo.endpoint,'https://push/1'); assert.deepEqual(viste[0].avvisi.map(a=>a.titolo),['Avviso di prova']); assert(!await p.isVisible('#avOn')); assert((await p.textContent('.avbar')).includes('avviso di prova')); assert.equal(remoto.config.avvisi,true);
+    await p.evaluate(()=>salvaVoce('n',{tipo:'impegno',titolo:'Cena',luogo:'segreto',nota:'segreta',data:'2026-12-24',ora:'20:00',avvisi:[60]})); await passa(p); assert.deepEqual(viste.at(-1).avvisi.map(a=>a.titolo),['Avviso di prova','Cena']); assert(!JSON.stringify(viste).includes('segret'),'luogo e nota non escono');
+    const n=viste.length; await p.evaluate(()=>Cloud.push()); await passa(p); assert.equal(viste.length,n,'elenco uguale: non si rimanda');
+    await p.clock.runFor(15e4); assert(await p.evaluate(()=>(render(),!$('.avbar'))),'finita la prova, la riga sparisce'); stato=403; await p.evaluate(()=>eliminaVoce('n')); await passa(p); assert((await p.textContent('.avbar')).includes('altro account')); stato=200; await p.evaluate(()=>Cloud.push()); await passa(p,2); assert(!await p.isVisible('.avbar'));
+    await p.evaluate(()=>setTab('impostazioni')); await p.click('#avOff'); await passa(p); assert.deepEqual([viste.at(-1).togli,viste.at(-1).avvisi],['https://push/1',[]]); assert.equal(await p.evaluate(()=>iscritto),null); await p.evaluate(()=>setTab('oggi')); assert(!await p.isVisible('.avbar'),'spenti apposta: niente richiesta'); });
+  await prova('il mese sta tutto nello schermo in ogni vista',async()=>{
+    const p=await apri(reg(D1,Object.fromEntries([3,4,5,6,7,8,10].map(d=>['2027-05-'+String(d).padStart(2,'0'),g(D1,{dettaglio:'st8 motore'})])),{},Object.fromEntries([1,2,3,4].map(i=>['v'+i,voce(D1,{titolo:'Riunione condominio',data:'2027-05-01',ripeti:i+(i<3?'s':'g')})]))),'2027-05-12T09:00:00');
+    await p.click('[data-tab=calendario]'); for(const v of ['tutto','lavoro','personale']){ await p.click(`[data-vista=${v}]`); assert.deepEqual(await p.evaluate(()=>[Math.max(0,document.documentElement.scrollHeight-innerHeight),[...document.querySelectorAll('.day')].filter(d=>d.scrollHeight>d.clientHeight+1).length]),[0,0],v); } });
+  await b.close();
+})();

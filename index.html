@@ -1,0 +1,2062 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1D5C96">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Presenze">
+<link rel="manifest" href="manifest.webmanifest">
+<script src="firebase-config.js"></script>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>body{margin:0}:root{padding-top:env(safe-area-inset-top,0px)}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Registro Presenze Denny</title>
+<meta name="claude:search" content="Agenda personale con registro presenze di lavoro. Mostra la giornata di oggi, un calendario mensile con le viste Tutto, Lavoro e Personale, gli elenchi di cose da fare e scadenze e un report di ore, ferie e straordinari. Si aggiungono impegni, promemoria e scadenze con ripetizione. Aspetto chiaro, da app per telefono; simile a un calendario o a un planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: officina ferroviaria — griglia mensile come un foglio turni, barra di navigazione fissa a tre voci */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --surface-2:#F6F8FA; --ink:#14181F; --ink-2:#4A5361; --muted:#7A838F;
+  --line:#E3E7EC; --accent:#2563A8; --accent-ink:#FFFFFF; --accent-soft:#DCE8F4;
+  --good:#23794A; --warn:#A2640F; --bad:#B8362B; --today:#E0A526;
+  --f-display:"Space Grotesk","Inter",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:10px; --nav-h:62px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E141A; --surface:#161F28; --surface-2:#1B2631; --ink:#E5EBF1; --ink-2:#AEBAC6; --muted:#7D8997;
+  --line:#2A3643; --accent:#78AEE0; --accent-ink:#0E141A; --accent-soft:#1D3247;
+  --good:#5CC48A; --warn:#E3A54A; --bad:#EE7B70; --today:#F0BE4E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E141A; --surface:#161F28; --surface-2:#1B2631; --ink:#E5EBF1; --ink-2:#AEBAC6; --muted:#7D8997;
+  --line:#2A3643; --accent:#78AEE0; --accent-ink:#0E141A; --accent-soft:#1D3247;
+  --good:#5CC48A; --warn:#E3A54A; --bad:#EE7B70; --today:#F0BE4E; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--ink)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
+button,.chip,.day,nav.tabs,.setnav{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;letter-spacing:.01em;margin:0;text-wrap:balance}
+.wrap{max-width:1100px;margin:0 auto;padding-inline:16px;padding-block:14px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom,0px))}
+/* header */
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;padding-block:4px 12px}
+.sync{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:4px 10px}
+.sync>i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.sync.ok>i{background:var(--good)} .sync.pending>i{background:var(--warn)} .sync.err>i{background:var(--bad)}
+/* nav */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs button{flex:1;max-width:240px;height:var(--nav-h);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12.5px;color:var(--muted);font-weight:500}
+nav.tabs button b{display:block;line-height:0;font-weight:400}
+nav.tabs button[aria-current="page"]{color:var(--accent);font-weight:600}
+nav.tabs button{position:relative}
+nav.tabs button.needbk b::after{content:"";position:absolute;width:9px;height:9px;border-radius:50%;background:var(--bad);margin-left:-4px;margin-top:-2px;border:2px solid var(--surface)}
+@media (min-width:900px){html:not(.phone) nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);bottom:auto;border-top:0;border-bottom:1px solid var(--line);justify-content:flex-start;gap:4px;padding:0 max(16px,calc((100vw - 1100px)/2 + 16px))}
+html:not(.phone) nav.tabs button{flex:0 0 auto;flex-direction:row;height:48px;gap:8px;font-size:14.5px;padding:0 14px;border-bottom:2px solid transparent}
+html:not(.phone) nav.tabs button b svg{width:18px;height:18px}
+html:not(.phone) nav.tabs button[aria-current="page"]{border-bottom-color:var(--accent)}
+html:not(.phone) .wrap{padding-block:18px 40px}}
+/* generic */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 12px;font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--ink-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,var(--line))}
+.btn.danger.solid{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:5px 9px;font-size:13px}
+select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
+textarea{width:100%;resize:vertical;min-height:64px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--ink-2);font-weight:500}
+.lbl{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)} .small{font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:2px 9px;font-size:12.5px;font-weight:500;background:color-mix(in srgb,var(--c,var(--muted)) 16%,var(--surface));color:var(--ink);border:1px solid color-mix(in srgb,var(--c,var(--muted)) 38%,transparent)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted));flex:none}
+.ok{color:var(--good)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+.notice{border-radius:8px;padding:10px 12px;font-size:13.5px;background:var(--accent-soft);color:var(--ink)}
+.notice.warn{background:color-mix(in srgb,var(--warn) 14%,var(--surface))}
+.notice.bad{background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:middle}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td.n,th.n{text-align:right}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.stack{display:flex;flex-direction:column;gap:14px}
+/* calendar */
+.calcard{padding:12px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:center;font-weight:700;padding:2px 0}
+.wd.sun{color:var(--bad)}
+.day{position:relative;min-height:84px;border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:5px;text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0;overflow:hidden}
+.day.coded{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 13%,var(--surface)) 0 55%,color-mix(in srgb,var(--c2,var(--c)) 13%,var(--surface)) 55% 100%);border-color:color-mix(in srgb,var(--c) 35%,var(--line))}
+.day.auto{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 9%,var(--surface)) 0 6px,var(--surface) 6px 12px)}
+.day.out{opacity:.35;cursor:default;background:transparent;border-style:dashed}
+.day.pad{visibility:hidden}
+.day.dim{opacity:.28}
+.day .num{font-family:var(--f-display);font-size:19px;font-weight:600;line-height:1}
+.day.sun .num{color:var(--bad)}
+.day.today{box-shadow:inset 0 0 0 2px var(--today)}
+.day .code{font-family:var(--f-display);font-stretch:condensed;font-size:14px;font-weight:600;line-height:1.05;hyphens:auto;-webkit-hyphens:auto}
+.day .det{font-size:11px;line-height:1.15;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+@media (max-width:560px){
+  .calcard{margin-inline:-14px;border-radius:0;border-left:0;border-right:0;padding:10px 2px}
+  .grid{gap:2px}
+  .day{min-height:78px;padding:3px 2px;border-radius:6px}
+  .day .num{font-size:15px}
+  .day .code{font-size:11px;letter-spacing:-.1px;line-height:1.05}
+  .day .det{font-size:8.5px;line-height:1.1;letter-spacing:-.1px}
+  .card{padding:12px}
+}
+.hpicks{display:flex;align-items:baseline;justify-content:center;gap:10px;flex-wrap:wrap}
+.hpick{position:relative;display:inline-flex;align-items:center;cursor:pointer;border-radius:8px;padding:0 4px}
+.hpick:hover,.hpick:focus-within{background:var(--surface-2)}
+.hpick select{appearance:none;-webkit-appearance:none;border:0;background:transparent;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;padding:0 22px 0 0;cursor:pointer;min-width:0}
+.hpick select:focus{outline:none}.hpick select{field-sizing:content}
+.hpick span{position:absolute;right:4px;font-size:.6em;color:var(--muted);pointer-events:none}
+.hpick.yr{color:var(--muted);font-weight:500;font-size:.8em}
+.hpick option{font-family:var(--f-body);font-size:16px;text-transform:none;letter-spacing:0;color:var(--ink);background:var(--surface)}
+body.calmode .wrap{padding-top:8px;padding-bottom:calc(var(--nav-h) + 4px + env(safe-area-inset-bottom,0px))}
+@media (min-width:900px){html:not(.phone) body.calmode .wrap{padding-bottom:12px}}
+body.calmode .calcard{padding-bottom:6px;margin-bottom:0;margin-top:0}
+body.calmode .wd{height:20px;line-height:16px;padding:2px 0}
+.grid.compact .day .det{display:none}
+.grid.compact .day .num{font-size:14px}
+.grid.compact .day{padding-top:2px;padding-bottom:2px}
+/* pagina giornata */
+.dpage{position:fixed;left:0;top:0;width:100%;height:var(--appvh,100vh);background:var(--bg);z-index:40;display:flex;flex-direction:column}
+.dtop{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;border-bottom:1px solid var(--line);background:var(--surface)}
+.dtop h3{flex:1;font-size:17px;text-transform:capitalize;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dback{background:none;border:0;font-size:30px;line-height:1;padding:0 10px 4px;color:var(--ink);cursor:pointer}
+.dclear{font-size:13px;padding:6px 10px;color:var(--bad,#c0392b)}
+.dbody{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;max-width:560px;width:100%;margin:0 auto}
+.dbody .chips{gap:5px}.dbody .chip{padding:5px 9px;font-size:13px}
+.dbody input[type=text]{width:100%;padding:8px 10px;height:38px}
+.trs{display:flex;flex-direction:column;gap:6px}
+.detrow{display:flex;gap:8px;align-items:center}.detrow input[type=text]{flex:1}
+.pomsw{flex:none;font-size:13px;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:0 10px;height:38px}
+.tr{display:grid;grid-template-columns:52px 52px minmax(0,1fr) minmax(0,1fr);gap:4px 6px;align-items:center}
+.tr input{padding:6px 4px;font-size:15px;min-width:0;width:100%;height:36px;text-align:center}
+.tr input[type=time]{padding:6px 6px;text-align:left}
+.trl{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;line-height:1.2;margin-top:2px}.trl i{font-style:normal;font-weight:400;font-size:12px;color:var(--muted)}
+.tr.th{margin-bottom:-4px}.tr.th span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;text-align:center}
+.dbar{display:flex;gap:8px;justify-content:flex-end;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.dbar .btn{flex:1;max-width:200px}
+/* sheet */
+.scrim{position:fixed;left:0;top:0;width:100%;height:var(--appvh,100vh);background:rgb(10 16 22 / .45);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:560px;max-height:calc(var(--appvh,100vh) * .92);overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;border:1px solid var(--line)}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:14px}}
+.sheet h3{font-size:24px;text-transform:capitalize;min-width:0}
+.sheet>.row:first-child{flex-wrap:nowrap}
+@media (max-width:560px){.sheet h3{font-size:20px}}
+html.phone .sheet h3{font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 11px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed="true"]{background:color-mix(in srgb,var(--c,var(--ink)) 20%,var(--surface));border-color:var(--c,var(--ink));font-weight:600}
+.switch{display:flex;align-items:center;gap:10px;font-weight:500;font-size:14px}
+.switch input{width:18px;height:18px;accent-color:var(--accent)}
+/* report */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:700px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+.tile b{display:block;font-family:var(--f-display);font-size:34px;font-weight:600;line-height:1.05}
+.tile span{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.tile small{display:block;font-size:12.5px;color:var(--ink-2);margin-top:2px}
+.rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+.rgrid>*,.tiles>*{min-width:0}
+.hbar{grid-template-columns:minmax(70px,150px) minmax(0,1fr) auto}
+.card h2{font-size:18px;margin-bottom:10px;letter-spacing:-.01em;font-weight:700}
+.semlist{display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.sem{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface-2)}
+.sem .kv{margin-top:6px;font-size:13.5px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px}
+.kv dt{color:var(--ink-2)} .kv dd{margin:0;font-weight:600;text-align:right}
+.chart{width:100%;height:auto;display:block}
+.chart text{fill:var(--muted);font-size:11px;font-family:var(--f-body)}
+.chart .v{fill:var(--ink);font-weight:600}
+.chart rect.b{fill:var(--accent)}
+.chart rect.b:hover{fill:color-mix(in srgb,var(--accent) 70%,var(--ink))}
+.chart line{stroke:var(--line)}
+.hbar{display:grid;grid-template-columns:minmax(90px,150px) 1fr auto;gap:6px 10px;align-items:center;font-size:13.5px}
+.hbar .track{height:12px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.hbar .fill{height:100%;background:var(--c,var(--accent));border-radius:0 3px 3px 0}
+#tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12.5px;padding:5px 8px;border-radius:6px;white-space:nowrap}
+/* settings */
+.set{display:grid;grid-template-columns:220px minmax(0,1fr);gap:16px;align-items:start}
+.setnav{display:flex;flex-direction:column;gap:2px;position:sticky;top:64px}
+.setnav button{border:0;background:none;text-align:left;padding:9px 12px;border-radius:8px;font-size:14.5px;color:var(--ink-2)}
+.setnav button[aria-current="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px var(--line)}
+@media (max-width:820px){
+  .set{grid-template-columns:1fr}
+  .setnav{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px}
+  .setnav button{flex:none;border:1px solid var(--line);background:var(--surface)}
+  .setnav button[aria-current="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+}
+.codes td input[type=text]{width:100%;min-width:120px}
+.codes th,.codes td{padding:6px 5px}
+.codes input[type=color]{width:34px;height:30px;border:1px solid var(--line);border-radius:6px;padding:1px;background:var(--surface)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.empty{padding:30px 16px;text-align:center;color:var(--ink-2)}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:.6}}}
+/* agenda */
+.impegno{--c:#6B4EE6}.fare{--c:var(--ink)}.scadenza{--c:#B93A0B}
+nav.tabs button.piu{flex:none;width:50px;height:50px;margin:6px;border-radius:17px;background:var(--ink);color:var(--bg)}
+html:not(.phone) nav.tabs button.piu{border-bottom:0}
+@media (min-width:900px){html:not(.phone) nav.tabs button.piu{width:38px;height:36px;padding:0;justify-content:center;border-radius:11px}}
+.ag{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.testa{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 6px 0}
+.testa h1{flex:1;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.testa small{display:block;font:400 13.5px var(--f-body);letter-spacing:0;color:var(--muted)}
+.gear{position:relative;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;flex:none}
+body.needbk .gear::after{content:"";position:absolute;right:9px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--surface)}
+.olav{border:0;border-radius:18px;background:var(--ink);color:var(--bg);padding:13px 16px;display:flex;flex-direction:column;gap:9px;text-align:left;width:100%}
+.olav>span{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;min-width:0}
+.olav .t{font:700 20px var(--f-display)}.olav i{font:700 12.5px var(--f-body);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 11px}
+.olav .d{opacity:.85;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.olav .g{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}.olav .g .av{width:20px;height:20px;font-size:10px;margin-left:-9px}.olav .av:not(.foto){background:var(--bg);color:var(--ink)}
+.sez{display:flex;justify-content:space-between;align-items:baseline;padding:2px 6px 0;margin-bottom:-6px;font-size:14px;font-weight:700}
+.sez span,.sez a{font-size:12.5px;font-weight:400;color:var(--muted)}
+.ag .card.alist{border-radius:16px;padding:2px 14px}
+.arow{display:flex;align-items:center;gap:12px;min-height:44px}
+.alist.righe2 .arow{min-height:56px}.alist.righe2 .arow+.arow{border-top:1px solid var(--line)}
+.at{flex:1;min-width:0;min-height:44px;border:0;background:none;padding:0;text-align:left;line-height:1.3}
+.at b,.at small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at b{font-size:14.5px;font-weight:600}.at small{font-size:12.5px;color:var(--muted)}
+.fatto .at b{text-decoration:line-through;color:var(--muted);font-weight:500}.passato{opacity:.5}
+.aq{flex:none;font-size:12.5px;color:var(--muted)}.aq.pre{font-weight:700;color:color-mix(in srgb,#B93A0B 82%,var(--ink))}
+.ao{flex:none;width:50px;text-align:right;white-space:nowrap;font-size:12px;line-height:1.3;color:var(--muted)}.ao b{display:block;font-size:14px;color:var(--ink)}
+.ap{flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+.agg{flex:none;width:36px;text-align:center;font-size:12px;line-height:1.2;color:var(--muted)}.agg b{display:block;font:700 19px/1.05 var(--f-display);color:var(--ink)}
+.ck{flex:none;width:44px;height:44px;margin:0 -10px 0 -11px;border:0;background:none;display:grid;place-items:center;padding:0}
+.ck svg{width:22px;height:22px;border-radius:7px;border:2px solid color-mix(in srgb,var(--muted) 70%,var(--surface));stroke:transparent;padding:2px}
+.ck[aria-checked="true"] svg{background:var(--good);border-color:var(--good);stroke:#fff}
+.ascad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ag .ascad .card{border-radius:16px;padding:9px 12px 3px}.ascad .sopra{display:flex;justify-content:space-between;align-items:baseline;font:600 13px var(--f-display)}.ascad .sopra b{font-size:20px;font-weight:700}
+.ascad .sotto{display:flex;align-items:center;gap:6px}
+.vuoto{margin:0;padding:12px 0;text-align:center;font-size:13.5px;color:var(--muted)}
+.ag .card.avbar{display:flex;align-items:center;gap:10px;border-radius:16px;min-height:52px;padding:7px 8px 7px 14px;font-size:14px;font-weight:600;line-height:1.3}.avbar svg{flex:none}.avbar .btn{margin-left:auto}
+/* viste del calendario */
+.seg{display:flex;background:color-mix(in srgb,var(--ink) 7%,var(--bg));border-radius:12px;padding:2px;margin-bottom:6px}
+.seg button{flex:1;height:32px;border:0;border-radius:9px;background:none;font-size:13px;font-weight:600;color:var(--ink-2)}
+.seg button[aria-pressed="true"]{background:light-dark(var(--surface),var(--line));color:var(--ink);box-shadow:0 1px 2px rgb(10 16 22 / .12)}
+.eti{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;flex:none;margin:1px -2px 0;padding:0 2px;border-radius:4px;background:var(--c);color:#fff;font-size:9.2px;font-weight:600;line-height:1.3;letter-spacing:-.2px}
+.eti.fare{color:var(--bg)}.eti.fatto{opacity:.45;text-decoration:line-through}
+.day.due .eti{-webkit-line-clamp:2}body .calA .day.una :is(.eti,.det){-webkit-line-clamp:1}.eti.altre{background:none;color:var(--ink-2);text-align:right}
+.dpanel.agv{height:100px;padding:8px 12px;gap:4px;cursor:auto}
+.dpr{display:flex;flex-wrap:wrap;gap:4px 6px;overflow:auto;align-content:flex-start;margin:0 -4px}
+.dpr .voce{display:flex;align-items:center;max-width:100%;min-height:26px;background:color-mix(in srgb,var(--c) 9%,var(--surface));border-radius:8px}
+.dpr button{border:0;background:none;padding:3px 8px;font-size:13px;color:var(--ink-2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dpr button b{font-weight:600;color:color-mix(in srgb,var(--c) 78%,var(--ink))}
+.dpr .ck{width:30px;height:26px;margin:0 -8px 0 0;padding:0}.dpr .ck svg{width:17px;height:17px;border-radius:5px}
+.dpr .fatto button:last-child{text-decoration:line-through;opacity:.6}
+button.dpe{border:0;background:none;padding:4px 0 4px 16px;margin:-4px 0}
+/* pagina della voce */
+.vtipi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.vtipi button{height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:14px;font-weight:600}
+.vtipi button[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}.vtipi .fare[aria-pressed="true"]{color:var(--bg)}
+.dbody input.vtit{flex:none;height:52px;border-radius:16px;padding:0 14px;font:600 20px var(--f-display)}
+.vrighe{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 14px}
+.vriga{position:relative;display:flex;align-items:center;gap:12px;min-height:44px;font-size:14.5px;color:var(--ink-2)}
+.vriga+.vriga{border-top:1px solid var(--line)}.vriga svg{flex:none;color:var(--muted)}
+.vriga b{margin-left:auto;font-weight:600;color:var(--ink)}.vriga b.no{color:var(--accent)}
+.vriga b.fine{position:relative;z-index:1;margin-left:-7px;padding:11px 0}
+.vriga select,.vriga input:not([type=text]){position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.vriga input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;cursor:pointer}
+.vriga:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}.vriga :focus-visible{outline:0}
+.dbody .vriga input[type=text]{flex:1;min-width:0;width:auto;height:42px;border:0;background:none;padding:0;text-align:right;font-weight:600;color:var(--ink)}
+.vriga input::placeholder{color:var(--accent);opacity:1}
+.vavv{display:flex;flex-direction:column;gap:8px}.vavv>span{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:700;padding:2px 4px 0}.vavv i{font:400 12.5px var(--f-body);color:var(--muted)}
+.dbody .vavv .chip{height:36px;padding:0 13px;font-weight:600}.vavv .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.vbar{flex-wrap:wrap;padding-inline:max(12px,calc((100vw - 536px)/2))}.vbar p{flex:1 0 100%;margin:0;font-size:13.5px;font-weight:600}
+.dbar.vbar .btn{height:46px;max-width:none;justify-content:center;border-radius:14px;font-weight:600;padding:0 6px}.dbar.vbar .btn.primary{flex:2;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+/* PHONE-START */
+html.phone .calcard{margin-inline:-14px;border-radius:0;border-left:0;border-right:0;padding:10px 2px}
+html.phone .grid{gap:2px}
+html.phone .day{min-height:78px;padding:3px 2px;border-radius:6px}
+html.phone .day .num{font-size:15px}
+html.phone .day .code{font-size:11px;letter-spacing:-.1px;line-height:1.05}
+html.phone .day .det{font-size:8.5px;line-height:1.1;letter-spacing:-.1px}
+html.phone .card{padding:12px}
+html.phone .sheet h3{font-size:20px}
+html.phone .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.phone .rgrid{grid-template-columns:minmax(0,1fr)}
+html.phone .set{grid-template-columns:1fr}
+html.phone .setnav{flex-direction:row;overflow-x:auto;position:static;padding-bottom:4px}
+html.phone .setnav button{flex:none;border:1px solid var(--line);background:var(--surface)}
+html.phone .setnav button[aria-current="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+/* PHONE-END */
+/* calendario A */
+body .calA{background:transparent;border:0;padding:2px 0 0;margin:0 -6px;border-radius:0}
+body .calA .chead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 4px 6px}
+body .calA .hpicks{justify-content:flex-start;gap:4px;font-size:27px;font-weight:700;letter-spacing:-.02em;flex-wrap:nowrap;min-width:0}
+body .calA .hpick.yr{font-size:1em;font-weight:500;color:var(--muted)}
+body .calA .hpick{padding:0 2px}body .calA .hpick.yr span{display:none}body .calA .hpick.yr select{padding-right:0}body .calA .hpick select{padding-right:16px}body .calA .hpick span{right:0;font-size:.45em}
+@media (max-width:400px){body .calA .hpicks{font-size:24px}}html.phone body .calA .hpicks{font-size:24px}
+.cnav{display:flex;gap:6px;flex:none}
+.cbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink);padding:0}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.kpis>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 8px;min-width:0}
+.kpis b{display:block;font-family:var(--f-display);font-size:17px;font-weight:700;line-height:1.2}
+.kpis span{display:block;font-size:10px;line-height:1.2;color:var(--ink-2);min-height:2.4em;overflow-wrap:break-word;hyphens:none}
+html:not(.phone) .kpis span{font-size:12px;min-height:0}
+body .calA .grid{gap:4px}
+body .calA .wd{font-size:11px;letter-spacing:0;font-weight:600}
+body .calA .day{border:1.5px solid transparent;border-radius:10px;background:var(--surface);padding:4px 4px 5px;gap:0;min-height:0;box-shadow:none}
+body .calA .day.coded{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 15%,var(--surface)) 0 55%,color-mix(in srgb,var(--c2,var(--c)) 15%,var(--surface)) 55% 100%);border-color:transparent}
+body .calA .day.auto{background:color-mix(in srgb,var(--c) 8%,var(--surface))}
+body .calA .day.today{border-color:var(--ink)}
+body .calA .day.sel{background:var(--surface);border-color:var(--c)}
+body .calA .day.out{opacity:.35;background:transparent;border:1px dashed var(--line)}
+body .calA .day .dtp{display:flex;justify-content:space-between;align-items:center;gap:2px}
+body .calA .day .num{font-family:var(--f-display);font-size:14px;font-weight:700;line-height:1.1}
+.dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:flex-end}.dots i{width:5px;height:5px;border-radius:50%;background:var(--dc)}
+body .calA .day .codes{margin-top:auto;display:flex;flex-direction:column;min-width:0}
+body .calA .day .code{font-family:var(--f-body);font-size:10px;font-weight:600;line-height:1.15;letter-spacing:-.1px;hyphens:none;-webkit-hyphens:none;color:color-mix(in srgb,var(--cc,var(--c)) 78%,var(--ink))}
+body .calA .day .det{font-size:9.5px;line-height:1.15;color:var(--ink-2);-webkit-line-clamp:1}
+body .calA .grid.compact .day .det{display:-webkit-box}
+body .calA .day .det{-webkit-line-clamp:2;font-weight:500;color:var(--ink-2);word-break:break-word}
+.dguida{display:flex;margin-left:auto;flex:none}
+body .calA .day.pom{box-shadow:inset 0 3px 0 var(--ink)}
+body .calA .day.pom .num{background:var(--ink);color:var(--bg);border-radius:5px;padding:1px 2px;margin-left:-2px;letter-spacing:-.3px}.av.mini{width:15px;height:15px;font-size:9px;margin:0;box-shadow:0 0 0 1.5px var(--surface)}
+.dpanel{margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;height:92px;display:flex;flex-direction:column;gap:6px;overflow:hidden;cursor:pointer}
+.dph{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dph b{font-size:14.5px;text-transform:capitalize}
+.dpe{color:var(--accent);font-weight:600;font-size:13px}
+.dpc{display:flex;gap:5px;overflow:hidden}
+.dpc span{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--c,var(--muted)) 15%,var(--surface));color:color-mix(in srgb,var(--c,var(--muted)) 75%,var(--ink));white-space:nowrap}
+.dpc span.pm{background:var(--ink);color:var(--bg)}
+.dpi{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpi b{color:var(--ink);font-weight:600}
+@media (min-width:900px){html:not(.phone) body .calA{margin:0}html:not(.phone) .calA .day .code{font-size:12.5px}html:not(.phone) .calA .day .det{font-size:11.5px}html:not(.phone) .calA .day .num{font-size:16px}html:not(.phone) .calA .day .eti{font-size:11px;line-height:1.35}}
+/* turno macchine */
+.av{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:var(--ink);color:var(--bg);font-size:11px;font-weight:700;font-style:normal;margin-left:-5px}
+.av.foto{background:transparent}
+.av.lg{width:52px;height:52px;font-size:20px;margin:0}
+.chip.fixed{cursor:default}
+.prow{display:flex;align-items:center;gap:10px}
+.avpick{cursor:pointer;position:relative;flex:none}
+.prow{position:relative}.nof{position:absolute;left:-6px;top:-6px;width:24px;height:24px;border-radius:50%;border:2px solid var(--surface);background:var(--ink);color:var(--bg);font-size:15px;line-height:18px;padding:0;z-index:1}
+.car .chip{font-size:12.5px;padding:4px 9px}
+.avpick::after{content:"+";position:absolute;right:-2px;bottom:-2px;width:20px;height:20px;border-radius:50%;background:var(--accent);color:#fff;font-size:15px;line-height:19px;text-align:center;border:2px solid var(--surface)}
+.cgm span{display:inline-flex;align-items:center;gap:6px}
+.cgm .av{margin-left:-4px}
+.car{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
+.carh{display:flex;justify-content:space-between;align-items:center}
+#carTurn{display:inline-flex;align-items:center;gap:6px;font-size:13px}#carTurn .av{margin:0;width:22px;height:22px}
+.pgrid{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:6px}
+.pcol{display:flex;flex-direction:column;gap:5px;min-width:0}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:5px;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:13px;padding:0}
+.gbtn b{font-weight:700}
+.gbtn[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.ptile{display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 4px;border-radius:12px;border:1.5px dashed var(--line);background:transparent;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
+.ptile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptile .av{width:38px;height:38px;font-size:16px;margin:0;filter:grayscale(1);opacity:.45}
+.ptile.on,.ptile[aria-pressed="true"]{border-style:solid;border-color:var(--ink);background:var(--surface);color:var(--ink)}
+.ptile.on .av,.ptile[aria-pressed="true"] .av{filter:none;opacity:1}
+.ptile.on{cursor:default}
+.cargroups{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.cgrp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
+.cgh{display:flex;justify-content:space-between;gap:8px}
+.cgm{display:flex;gap:6px;flex-wrap:wrap}
+.cgm span{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--line)}
+.cgm span.next{border-color:var(--ink);font-weight:600}
+</style>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="oggi"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></b>Oggi</button>
+  <button data-tab="calendario"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></b>Calendario</button>
+  <button class="piu" id="piu" aria-label="Aggiungi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button data-tab="elenchi"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></b>Elenchi</button>
+  <button data-tab="report"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></b>Report</button>
+</nav>
+<div class="wrap">
+  <main id="view"><div class="empty">Caricamento del registro…</div></main>
+</div>
+<div id="tip" hidden></div>
+<div id="modal"></div>
+
+<script>
+"use strict";
+/* Riconosce il telefono anche se il browser mostra la pagina come sito desktop */
+(function(){
+  const sw=Math.min(screen.width,screen.height), coarse=matchMedia("(pointer:coarse)").matches;
+  if(coarse && sw<600){
+    document.documentElement.classList.add("phone");
+    const fit=()=>{ const z=innerWidth/screen.width, on=z>1.15; document.documentElement.style.zoom = on ? z.toFixed(3) : ""; document.documentElement.style.setProperty("--appvh", (on ? innerHeight/z : innerHeight)+"px"); };
+    fit(); addEventListener("resize",fit); addEventListener("orientationchange",()=>setTimeout(fit,300));
+  }
+})();
+if(!document.documentElement.classList.contains("phone")){ const setVh=()=>document.documentElement.style.setProperty("--appvh", innerHeight+"px"); setVh(); addEventListener("resize",setVh); }
+/* ============================ utilità ============================ */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MESI = ["Gennaio","Febbraio","Marzo","Aprile","Maggio","Giugno","Luglio","Agosto","Settembre","Ottobre","Novembre","Dicembre"];
+const MESI3 = MESI.map(m => m.slice(0,3));
+const GIORNI = ["Domenica","Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato"];
+const WD1 = ["D","L","M","M","G","V","S"];
+const pad = n => String(n).padStart(2,"0");
+const ymd = (y,m,d) => `${y}-${pad(m)}-${pad(d)}`;
+const parts = ds => ds.split("-").map(Number);
+const dow = ds => { const [y,m,d] = parts(ds); return new Date(Date.UTC(y,m-1,d)).getUTCDay(); };
+const dim = (y,m) => new Date(Date.UTC(y,m,0)).getUTCDate();
+const addDays = (ds,n) => { const [y,m,d] = parts(ds); const t = new Date(Date.UTC(y,m-1,d+n)); return ymd(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()); };
+const todayStr = () => { const t = new Date(); return ymd(t.getFullYear(), t.getMonth()+1, t.getDate()); };
+const fmtHM = min => { min = Math.round(min||0); const s = min<0?"-":""; min=Math.abs(min); return `${s}${Math.floor(min/60)}:${pad(min%60)}`; };
+const fmtOre = min => { min = Math.round(min||0); const h=Math.floor(min/60), m=min%60; return h&&m?`${h} h ${m} min`:h?`${h} h`:`${m} min`; };
+function fmtDate(ds, long){
+  if(!ds) return "";
+  const [y,m,d] = parts(ds);
+  if(long) return `${GIORNI[dow(ds)]} ${d} ${MESI[m-1].toLowerCase()} ${y}`;
+  return S?.config?.preferenze?.formatoData === "aaaa-mm-gg" ? ds : `${pad(d)}/${pad(m)}/${y}`;
+}
+function easter(y){ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1; return ymd(y,mo,da); }
+const clone = o => JSON.parse(JSON.stringify(o));
+const slug = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"") || "codice";
+const MEZZI_RE = /\b(sbt\d+|sb\d+|st\d+)\b/gi;
+const estraiMezzi = t => [...new Set((String(t||"").match(MEZZI_RE)||[]).map(x=>x.toUpperCase()))];
+
+/* ============================ stato ============================ */
+let S = null;            // {config, anni:{[y]:{giorni}}, agenda, meta}
+let UI = { tab:"oggi", vista:"tutto", year:null, month:null, setSec:"avvisi",
+           rep:{tipo:"mese", anno:null, mese:null, da:"", a:""} };
+
+/* ============================ archiviazione ============================ */
+const LS_KEY = "registroPresenze.v1", LS_BAK = "registroPresenze.backupAuto";
+const Store = {
+  mode:"local", db:null, downloads:null, status:"ok", err:"", dirty:new Set(), timer:null, chain:Promise.resolve(), unsubs:[],
+  async init(){
+    if(window.claude && typeof window.claude.use === "function"){
+      try{ this.db = await Promise.race([window.claude.use("db"), new Promise(r=>setTimeout(()=>r(null),10000))]); }catch(e){ this.db=null; }
+      window.claude.use("downloads").then(d=>{ this.downloads=d; }).catch(()=>{});
+    }
+    if(this.db){ this.mode="cloud"; return this.loadCloud(); }
+    this.mode="local"; return this.loadLocal();
+  },
+  async loadLocal(){
+    let data=null;
+    try{ const raw = localStorage.getItem(LS_KEY); if(raw) data = JSON.parse(raw); }catch(e){}
+    S = data ? normalize(data) : null; return !!S;
+  },
+  writeLocal(){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); this.setStatus("ok"); }
+    catch(e){ this.setStatus("err","Il browser non permette di salvare: esporta un backup."); }
+  },
+  async loadCloud(){
+    const [cfg, anni, ag] = await Promise.all([this.db.doc("registro/config").get(), this.db.collection("anni").get(), this.db.doc("registro/agenda").get()]);
+    if(!cfg.exists) { S=null; return false; }
+    const d = cfg.data();
+    const data = { config: clone(d.config), meta: clone(d.meta||{}), anni:{}, agenda: ag.exists ? clone(ag.data().voci) : {} };
+    anni.docs.forEach(doc => { data.anni[doc.id] = { giorni: clone(doc.data().giorni||{}) }; });
+    S = normalize(data);
+    this.subscribe();
+    return true;
+  },
+  subscribe(){
+    if(this.unsubs.length) return;
+    this.unsubs.push(this.db.doc("registro/config").onSnapshot(s=>{
+      if(!s.exists || s.metadata.hasPendingWrites || this.dirty.has("config")) return;
+      const d=s.data(); if(JSON.stringify(d.config)===JSON.stringify(S.config)) return;
+      S.config = normalize({config:clone(d.config),anni:S.anni}).config; S.meta = clone(d.meta||S.meta); render();
+    }, e=>this.setStatus("err","Sincronizzazione interrotta: ricarica la pagina.")));
+    this.unsubs.push(this.db.collection("anni").onSnapshot(q=>{
+      if(q.metadata.hasPendingWrites) return;
+      let changed=false;
+      q.docs.forEach(doc=>{ if(this.dirty.has("anno:"+doc.id)) return;
+        const g = doc.data().giorni||{};
+        if(!S.anni[doc.id] || JSON.stringify(S.anni[doc.id].giorni)!==JSON.stringify(g)){ S.anni[doc.id]={giorni:clone(g)}; changed=true; } });
+      if(changed) render();
+    }, e=>this.setStatus("err","Sincronizzazione interrotta: ricarica la pagina.")));
+    this.unsubs.push(this.db.doc("registro/agenda").onSnapshot(s=>{
+      if(!s.exists || s.metadata.hasPendingWrites || this.dirty.has("agenda")) return;
+      const voci=s.data().voci; if(canon(voci)===canon(S.agenda)) return;
+      S.agenda = clone(voci); render();
+    }, e=>this.setStatus("err","Sincronizzazione interrotta: ricarica la pagina.")));
+  },
+  touch(key){ // key: "config" | "agenda" | "anno:2026"; senza key salva solo i dati di servizio
+    S.meta.ultimaModifica = new Date().toISOString();
+    if(key==="config") S.meta.configIl = S.meta.ultimaModifica;
+    if(key) this.dirty.add(key);
+    this.dirty.add("config");
+    this.setStatus("pending");
+    clearTimeout(this.timer); this.timer = setTimeout(()=>this.flush(), 500);
+  },
+  flush(){
+    if(this.mode==="local"){ this.dirty.clear(); this.writeLocal(); Cloud.schedulePush(); return Promise.resolve(); }
+    const keys=[...this.dirty]; this.dirty.clear();
+    this.chain = this.chain.then(async ()=>{
+      try{
+        for(const k of keys){
+          if(k==="config") await this.db.doc("registro/config").set({config:S.config, meta:S.meta});
+          else if(k==="agenda") await this.db.doc("registro/agenda").set({voci:S.agenda});
+          else { const y=k.slice(5); await this.db.doc("anni/"+y).set({giorni:(S.anni[y]||{giorni:{}}).giorni}); }
+        }
+        if(!this.dirty.size) this.setStatus("ok");
+      }catch(e){
+        keys.forEach(k=>this.dirty.add(k));
+        this.setStatus("err", e && e.code==="quota_exceeded" ? "Spazio del database esaurito: esporta un backup." : e && e.code==="invalid_argument" ? "Non hai i permessi per modificare questo registro." : "Salvataggio non riuscito: riprovo tra poco.");
+        clearTimeout(this.timer); this.timer=setTimeout(()=>this.flush(), 6000);
+      }
+    });
+    return this.chain;
+  },
+  async replaceAll(data){ // usato da ripristino, reset e prima configurazione
+    // con un registro già aperto il ripristino vince sugli altri dispositivi; su un dispositivo vuoto si unisce ai dati online
+    const vince = !!S, ora = new Date().toISOString();
+    S = normalize({agenda:S?.agenda, ...data}); _ledCache=_usage=null;  // un backup senza agenda lascia quella che c'è
+    if(vince) S.meta.ultimaModifica = S.meta.configIl = S.meta.ripristinatoIl = ora;
+    if(this.mode==="local"){ this.writeLocal(); Cloud.schedulePush(true); return; }
+    this.setStatus("pending");
+    await this.chain;
+    const old = await this.db.collection("anni").get();
+    for(const d of old.docs) if(!S.anni[d.id]) await this.db.doc("anni/"+d.id).delete();
+    await this.db.doc("registro/config").set({config:S.config, meta:S.meta});
+    await this.db.doc("registro/agenda").set({voci:S.agenda});
+    for(const y of Object.keys(S.anni)) await this.db.doc("anni/"+y).set({giorni:S.anni[y].giorni});
+    this.subscribe();
+    this.setStatus("ok");
+  },
+  async saveAutoBackup(){
+    const snap = { salvatoIl:new Date().toISOString(), dati:exportObj() };
+    if(this.mode==="cloud"){ try{ await this.db.doc("backup/automatico").set(snap); return true; }catch(e){ return false; } }
+    try{ localStorage.setItem(LS_BAK, JSON.stringify(snap)); return true; }catch(e){ return false; }
+  },
+  async readAutoBackup(){
+    if(this.mode==="cloud"){ try{ const s=await this.db.doc("backup/automatico").get(); return s.exists? s.data():null; }catch(e){ return null; } }
+    try{ const r=localStorage.getItem(LS_BAK); return r?JSON.parse(r):null; }catch(e){ return null; }
+  },
+  setStatus(st,msg=""){ this.status=st; this.err=msg; if(st==="err" && msg) toast(msg); }
+};
+let _migrato = false;
+function normalize(d){
+  const c = d.config || {};
+  c.dataInizio ||= "2025-09-25";
+  c.codici ||= []; c.parametri ||= {}; c.congedoAvvio ||= {};
+  c.festivita ||= ["01-01","01-06","04-25","05-01","06-02","08-15","11-01","12-08","12-25","12-26"];
+  if(c.pasquetta===undefined) c.pasquetta=true;
+  if(c.domenicaRiposo===undefined) c.domenicaRiposo=true;
+  c.preferenze = Object.assign({tema:"auto",primoGiorno:1,formatoData:"gg/mm/aaaa"}, c.preferenze||{});
+  c.anniArchiviati ||= [];
+  c.macchina ||= {}; c.macchina.colleghi ||= []; c.macchina.io ||= {nome:"Denny"};
+  { // un collega con il nome del titolare diventa il titolare stesso
+    const me=(c.macchina.io.nome||"").trim().toLowerCase(), dup=c.macchina.colleghi.filter(x=>(x.nome||"").trim().toLowerCase()===me);
+    if(dup.length){ const ids=dup.map(x=>x.id);
+      if(!c.macchina.io.foto){ const f=dup.find(x=>x.foto); if(f) c.macchina.io.foto=f.foto; }
+      c.macchina.colleghi=c.macchina.colleghi.filter(x=>!ids.includes(x.id));
+      for(const y of Object.keys(d.anni||{})) for(const r of Object.values(d.anni[y].giorni||{})) if(r.macchina){
+        r.macchina.con=(r.macchina.con||[]).filter(id=>!ids.includes(id)); if(ids.includes(r.macchina.guida)) r.macchina.guida="io";
+        if(!r.macchina.con.length) delete r.macchina; }
+      _migrato=true; } }
+  const anni = d.anni || {};
+  for(const y of Object.keys(anni)) anni[y].giorni ||= {};
+  c.migrazioni ||= [];
+  if(!c.migrazioni.includes("41bis-ordine-in-lavoro")){
+    // 30/09/2026: «41 bis» e «Ordine cattedrale» diventano attività del codice Lavoro
+    const map = {"41bis":"41 bis", "ordine_cattedrale":"ordine cattedrale"};
+    for(const y of Object.keys(anni)) for(const r of Object.values(anni[y].giorni)){
+      if(map[r.codice]){ if(!r.dettaglio) r.dettaglio = map[r.codice]; r.codice = "lavoro"; }
+    }
+    c.codici = c.codici.filter(x=>!map[x.id]);
+    c.migrazioni.push("41bis-ordine-in-lavoro");
+    _migrato = true;
+  }
+  if(!c.migrazioni.includes("permessi-mensili-4h")){
+    // 01/10/2026: i permessi sono 4 h al mese, non cumulabili
+    for(const p of Object.values(c.parametri)){ p.permessiMensiliOre = 4; delete p.permessiOre; }
+    c.migrazioni.push("permessi-mensili-4h");
+    _migrato = true;
+  }
+  for(const y of Object.keys(c.parametri)) if(!anni[y]) anni[y]={giorni:{}};
+  const meta = Object.assign({ultimaModifica:null, ultimaEsportazione:null}, d.meta||{});
+  meta.configIl ??= meta.ultimaModifica; meta.cancellati ||= {};
+  return { config:c, anni, agenda:d.agenda||{}, meta };
+}
+/** Testo uguale per dati uguali: Firestore non conserva l'ordine delle chiavi. */
+const canon = x => JSON.stringify(x, (k,v)=> v && typeof v==="object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)) : v);
+/** Unisce due copie del registro giorno per giorno e voce per voce: vince la versione più recente, a parità sceglie sempre la stessa.
+ *  Dopo un ripristino, dell'altra copia valgono solo le modifiche fatte più tardi. */
+function unisci(a,b){
+  const rip=x=>x.meta.ripristinatoIl||"", t=r=>r?.modificatoIl||"", max=(x,y)=>(x||"")>(y||"")?x:y;
+  const [base,altra] = rip(b)>rip(a) ? [b,a] : [a,b], dopo = rip(a)===rip(b) ? "" : rip(base);
+  const out=clone(base), canc=out.meta.cancellati;
+  out.meta={...clone(altra.meta), ...out.meta};
+  const prendi=(dest,voci)=>{ for(const [k,r] of Object.entries(voci)){
+    if(dopo && t(r)<=dopo) continue;
+    const o=dest[k]; if(!o || t(r)>t(o) || (t(r)===t(o) && canon(r)>canon(o))) dest[k]=clone(r); } };
+  for(const y of Object.keys(altra.anni)){
+    const g=out.anni[y]?.giorni||{}; prendi(g,altra.anni[y].giorni);
+    if(!dopo || Object.keys(g).length) out.anni[y] ||= {giorni:g};
+  }
+  prendi(out.agenda,altra.agenda);
+  for(const [k,q] of Object.entries(altra.meta.cancellati)) if(q>dopo && q>(canc[k]||"")) canc[k]=q;
+  for(const [k,q] of Object.entries(canc)){ const g=out.agenda[k] ? out.agenda : out.anni[k.slice(0,4)]?.giorni; if(g?.[k] && q>t(g[k])) delete g[k]; }
+  const ca=altra.meta.configIl||"", cb=base.meta.configIl||"";
+  if(ca>cb || (ca===cb && !dopo && canon(altra.config)>canon(base.config))){ out.config=clone(altra.config); out.meta.configIl=altra.meta.configIl; }
+  out.meta.ultimaModifica=max(a.meta.ultimaModifica,b.meta.ultimaModifica)||null;
+  out.meta.ultimaEsportazione=max(a.meta.ultimaEsportazione,b.meta.ultimaEsportazione)||null;
+  return out;
+}
+function svuotaGiorno(ds){ delete S.anni[ds.slice(0,4)]?.giorni[ds]; (S.meta.cancellati ||= {})[ds]=new Date().toISOString(); }
+
+/* ============================ logica del registro ============================ */
+const codeById = id => S.config.codici.find(c=>c.id===id);
+const dayRec = ds => (S.anni[ds.slice(0,4)]?.giorni||{})[ds];
+function isFestivo(ds){
+  const md = ds.slice(5);
+  if(S.config.festivita.includes(md)) return true;
+  if(S.config.pasquetta && ds === addDays(easter(+ds.slice(0,4)),1)) return true;
+  return false;
+}
+/** Tutti i codici registrati in una giornata (il primo è il principale). */
+const codesOf = r => r ? [r.codice, ...(r.codiciExtra||[])].filter(Boolean) : [];
+/** Turno pomeridiano a rotazione: una settimana di pomeriggio ogni R.ciclo settimane, a partire dalla data R.dal. */
+const lunedi = ds => addDays(ds, -((dow(ds)+6)%7));
+function turnoAuto(ds, rec=dayRec(ds)){
+  const R=S.config.rotazionePom; if(!R?.dal || !R.rif || ds<R.dal || dow(ds)===0 || isFestivo(ds)) return false;
+  const ec=effCode(ds,rec);
+  if(ec){ if(ec.auto || !codesOf(rec).some(id=>codeById(id)?.lavorativo)) return false; }
+  else if(ds<todayStr()) return false;  // giorni passati senza registrazione: niente turno inventato
+  const w=Math.round((Date.parse(lunedi(ds))-Date.parse(lunedi(R.rif)))/(7*864e5));
+  return ((w % R.ciclo) + R.ciclo) % R.ciclo === 0;
+}
+/** Il valore scritto nella giornata vince ("pomeriggio" o "mattina"); altrimenti decide la rotazione. */
+function isPom(ds, rec){ rec ||= dayRec(ds)||{}; return rec.turno ? rec.turno!=="mattina" : turnoAuto(ds,rec); }
+/** Prima di cambiare la rotazione scrive i pomeriggi già passati, così lo storico non cambia. */
+function fissaPomeriggi(){
+  const ora=new Date().toISOString();
+  for(const y of Object.keys(S.anni)) for(const [ds,r] of Object.entries(S.anni[y].giorni))
+    if(ds<todayStr() && !r.turno && turnoAuto(ds,r)){ r.turno="pomeriggio"; r.modificatoIl=ora; Store.touch("anno:"+y); }
+}
+/** Codice effettivo: quello inserito; altrimenti festività/domenica automatiche. */
+function effCode(ds, r=dayRec(ds)){
+  if(r && r.codice) return { id:r.codice, auto:false };
+  if(ds < S.config.dataInizio) return null;
+  if(isFestivo(ds) && codeById("festivita")) return { id:"festivita", auto:true };
+  if(S.config.domenicaRiposo && dow(ds)===0 && codeById("riposo")) return { id:"riposo", auto:true };
+  return null;
+}
+function yearsList(includeArchived){
+  const ys = new Set(Object.keys(S.anni));
+  ys.add(S.config.dataInizio.slice(0,4));
+  return [...ys].map(Number).sort((a,b)=>a-b).filter(y=> includeArchived || !S.config.anniArchiviati.includes(y));
+}
+function* dates(from, to){ for(let d=from; d<=to; d=addDays(d,1)) yield d; }
+
+/** Libro del congedo: saldi per anno di maturazione, consumati dal più vecchio (come il registro modello). */
+function congedoLedger(){
+  const cfg=S.config, start=cfg.dataInizio, sy=+start.slice(0,4);
+  const b={}; for(const [y,v] of Object.entries(cfg.congedoAvvio)) b[y]=(+v||0);
+  const s0 = +(cfg.parametri[sy]?.congedoSpettante||0); if(s0) b[sy]=(b[sy]||0)+s0;
+  const points=[{date:start, b:clone(b), kind:"avvio"}];
+  const ys = yearsList(true); const maxY = Math.max(sy, ...ys);
+  const scala = new Set(cfg.codici.filter(c=>c.scalaCongedo).map(c=>c.id));
+  const yearStart={}; yearStart[sy]=clone(b);
+  for(let y=sy; y<=maxY; y++){
+    if(y>sy){ const a=+(cfg.parametri[y]?.congedoSpettante||0); if(a) b[y]=(b[y]||0)+a; yearStart[y]=clone(b); points.push({date:ymd(y,1,1), b:clone(b), kind:"accredito"}); }
+    const g = S.anni[y]?.giorni || {};
+    for(const ds of Object.keys(g).sort()){
+      if(ds<start || !scala.has(g[ds].codice)) continue;
+      const ks=Object.keys(b).sort(); let done=false;
+      const scelto=g[ds].congedoAnno; if(scelto){ b[scelto]=(b[scelto]||0)-1; done=true; }
+      if(!done) for(const k of ks) if(b[k]>0){ b[k]--; done=true; break; }
+      if(!done){ const k=String(y); b[k]=(b[k]||0)-1; }
+      points.push({date:ds, b:clone(b), kind:"uso"});
+    }
+  }
+  return { points, yearStart,
+    at(ds){ let r=null; for(const p of points){ if(p.date<=ds) r=p; else break; } return r?r.b:{}; },
+    beforeDay(ds){ let r=null; for(const p of points){ if(p.date<ds || (p.date===ds && p.kind!=="uso")) r=p; else break; } return r?r.b:{}; },
+    afterDay(ds){ const p=points.filter(p=>p.date===ds&&p.kind==="uso"); return p.length?p[p.length-1].b:null; } };
+}
+/** Permessi: ore mensili (4 h salvo diversa impostazione), non cumulabili: il 1° del mese ripartono da capo. */
+const permOreMese = y => +(S.config.parametri[y]?.permessiMensiliOre ?? 4);
+function permessiMese(y,m){
+  const da=ymd(y,m,1), a=ymd(y,m,dim(y,m));
+  if(a < S.config.dataInizio) return {spettanti:0, usati:0, residui:0, persi:0};
+  const spettanti = permOreMese(y)*60;
+  let usati=0; for(const ds of dates(da,a)){ const r=dayRec(ds); if(r?.permessoMin) usati+=r.permessoMin; }
+  const residui = spettanti-usati, chiuso = a < todayStr();
+  return {spettanti, usati, residui, persi: chiuso ? Math.max(0,residui) : 0};
+}
+function permessiPeriodo(da,a){
+  const r={spettanti:0, usati:0, persi:0, mesi:0};
+  let [y,m]=parts(da); const [y2,m2]=parts(a);
+  const oggi=todayStr();
+  while(y<y2 || (y===y2 && m<=m2)){ if(ymd(y,m,1)>oggi) break; const p=permessiMese(y,m); if(p.spettanti){ r.spettanti+=p.spettanti; r.usati+=p.usati; r.persi+=p.persi; r.mesi++; } m++; if(m>12){m=1;y++;} }
+  return r;
+}
+/** Straordinario: si accumula per semestre (gen–giu, lug–dic) e si azzera il 1° gennaio e il 1° luglio.
+ *  La flessibilità si usa come un permesso ma scala dal saldo straordinario del semestre. */
+const semKey = ds => ds.slice(0,4)+(+ds.slice(5,7)<=6?"-1":"-2");
+const semRange = k => { const y=+k.slice(0,4), h=+k.slice(5); return h===1?[ymd(y,1,1),ymd(y,6,30)]:[ymd(y,7,1),ymd(y,12,31)]; };
+const semNome = k => (k.endsWith("-1")?"Gennaio–giugno ":"Luglio–dicembre ")+k.slice(0,4);
+function semestre(k){
+  let [da,a]=semRange(k); if(da<S.config.dataInizio) da=S.config.dataInizio;
+  let maturato=0, flex=0;
+  if(a>=da) for(const ds of dates(da,a)){ const r=dayRec(ds); if(!r) continue; maturato+=r.straordinarioMin||0; flex+=r.flessibilitaMin||0; }
+  const saldo=maturato-flex, chiuso=semRange(k)[1]<todayStr();
+  return {k, nome:semNome(k), maturato, flex, saldo, chiuso, azzerato: chiuso?Math.max(0,saldo):0};
+}
+function semestriTra(da,a){ const out=[]; let k=semKey(da<S.config.dataInizio?S.config.dataInizio:da); const end=semKey(a); while(k<=end){ out.push(k); const y=+k.slice(0,4); k = k.endsWith("-1") ? y+"-2" : (y+1)+"-1"; } return out; }
+let _ledCache=null, _ledAt=null;
+function congYearOf(ds){
+  if(_ledAt!==S.meta.ultimaModifica || !_ledCache){ _ledCache=congedoLedger(); _ledAt=S.meta.ultimaModifica; }
+  const before=_ledCache.beforeDay(ds), after=_ledCache.afterDay(ds); if(!after) return "";
+  return Object.keys(after).find(k=>(after[k]||0)<(before[k]||0)) || "";
+}
+const tot = b => Object.values(b||{}).reduce((a,v)=>a+v,0);
+const bucketsTxt = b => { const e=Object.entries(b||{}).filter(([k,v])=>v!==0).sort(); return e.length? e.map(([k,v])=>`${k}: ${v}`).join(" · ") : "nessun residuo"; };
+
+/** Verifica i residui annotati nel calendario contro il calcolo dell'app. */
+function verificaCongedo(L){
+  const out=[];
+  for(const y of Object.keys(S.anni)) for(const [ds,r] of Object.entries(S.anni[y].giorni)){
+    if(!r.residuoCalendario) continue;
+    const calc = L.afterDay(ds) || {};
+    const exp = r.residuoCalendario;
+    let ok = tot(calc)===exp.totale;
+    for(const [k,v] of Object.entries(exp.perAnno||{})) if((calc[k]||0)!==v) ok=false;
+    out.push({ds, ok, calc, exp});
+  }
+  return out.sort((a,b)=>a.ds<b.ds?-1:1);
+}
+
+/** Statistiche su un intervallo [da, a] (incluso). */
+function stats(da, a){
+  const oggi = todayStr(), start=S.config.dataInizio;
+  if(da<start) da=start;
+  const r = { da, a, perCodice:{}, lavorate:0, trasferte:0, congedo:0, malattia:0, riposi:0, festivi:0, turniPom:0, turniPomLav:0,
+              straordMin:0, straordGiorni:[], flexMin:0, flexGiorni:[], permessoMin:0, permessoGiorni:[], vuoti:[], mesi:{}, mezzi:{}, registrate:0 };
+  if(a<da) return r;
+  for(const ds of dates(da,a)){
+    const rec = dayRec(ds) || {};
+    const ec = effCode(ds);
+    const mk = ds.slice(0,7);
+    const M = r.mesi[mk] ||= {lavorate:0,trasferte:0,congedo:0,malattia:0,straordMin:0,flexMin:0,turniPom:0,permessoMin:0};
+    if(ec && ec.auto && ds>oggi) { continue; }
+    if(rec.codice) r.registrate++;
+    if(ec){
+      const ids = ec.auto ? [ec.id] : codesOf(rec), cs = ids.map(codeById).filter(Boolean);
+      ids.forEach(id=>{ r.perCodice[id]=(r.perCodice[id]||0)+1; });
+      const any = f => cs.some(f);
+      if(any(c=>c.lavorativo)){ r.lavorate++; M.lavorate++; }
+      if(any(c=>c.categoria==="Trasferta")){ r.trasferte++; M.trasferte++; }
+      if(any(c=>c.scalaCongedo)){ r.congedo++; M.congedo++; }
+      if(any(c=>c.categoria==="Malattia")){ r.malattia++; M.malattia++; }
+      if(any(c=>c.categoria==="Riposo")) r.riposi++;
+      if(any(c=>c.categoria==="Festività")) r.festivi++;
+      if(isPom(ds,rec) && any(c=>c.lavorativo)) r.turniPomLav++;
+    } else if(ds<oggi && !rec.codice){ r.vuoti.push(ds); }
+    if(isPom(ds,rec) && (ds<=oggi || rec.codice)){ r.turniPom++; M.turniPom++; }
+    if(rec.straordinarioMin){ r.straordMin+=rec.straordinarioMin; M.straordMin+=rec.straordinarioMin; r.straordGiorni.push(ds); }
+    if(rec.flessibilitaMin){ r.flexMin+=rec.flessibilitaMin; M.flexMin+=rec.flessibilitaMin; r.flexGiorni.push(ds); }
+    if(rec.permessoMin){ r.permessoMin+=rec.permessoMin; M.permessoMin+=rec.permessoMin; r.permessoGiorni.push(ds); }
+    for(const m of rec.mezzi||[]) r.mezzi[m]=(r.mezzi[m]||0)+1;
+  }
+  return r;
+}
+
+/* ============================ logica dell'agenda ============================ */
+/* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza), titolo, data (una cosa da fare può non averla), al, ora, fine,
+   ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota,
+   avvisi (minuti prima), fatto (ultima volta spuntata), fattoIl (giorno della spunta), modificatoIl. */
+const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza"};
+const RIPETI = {"":"Mai","1g":"Ogni giorno","1s":"Ogni settimana","2s":"Ogni 2 settimane","1m":"Ogni mese","2m":"Ogni 2 mesi","3m":"Ogni 3 mesi","6m":"Ogni 6 mesi","1a":"Ogni anno"};
+const SEMPRE = "9999-12-31";
+const giorniTra = (a,b) => Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const addMesi = (ds,n) => { const [y,m,d]=parts(ds), t=y*12+m-1+n, Y=Math.floor(t/12), M=t%12+1; return ymd(Y,M,Math.min(d,dim(Y,M))); };
+/** Le volte di una voce (il loro primo giorno) comprese tra da e a. */
+function* volte(v, da, a){
+  if(!v.data) return;
+  const [,n,u] = /^([1-9]\d*)([gsma])$/.exec(v.ripeti||"") || [];
+  if(!u){ if(v.data>=da && v.data<=a) yield v.data; return; }
+  if(v.fino && v.fino<a) a=v.fino;
+  const passo = i => u==="g" ? addDays(v.data,i*n) : u==="s" ? addDays(v.data,i*n*7) : addMesi(v.data,i*n*(u==="a"?12:1));
+  // parte da una volta di sicuro non successiva a «da», senza ripercorrere tutte le passate
+  for(let i=Math.max(0,Math.floor(giorniTra(v.data,da)/(n*{g:1,s:7,m:31,a:366}[u]))), d; (d=passo(i))<=a; i++)
+    if(d>=da && !v.salta?.includes(d)) yield d;
+}
+/** L'agenda tra da e a: {data: [{id, v, dal}]}, prima chi dura tutto il giorno e poi per ora. */
+function agendaTra(da, a){
+  const out={}, ordine=x=>(x.v.ora||" ")+x.v.titolo;
+  for(const [id,v] of Object.entries(S.agenda)){
+    const durata = v.al ? giorniTra(v.data,v.al) : 0;
+    for(const dal of volte(v, addDays(da,-durata), a)){ const al=addDays(dal,durata);
+      for(const ds of dates(dal<da?da:dal, al>a?a:al)) (out[ds] ||= []).push({id,v,dal}); }
+  }
+  for(const l of Object.values(out)) l.sort((x,y)=>ordine(x)<ordine(y)?-1:1);
+  return out;
+}
+const fatta = (v,dal) => !!v.fatto && (!v.ripeti || dal<=v.fatto);
+/** La volta ancora da spuntare: l'ultima passata, altrimenti la prossima. "" = senza data, null = niente in sospeso. */
+function inSospeso(v){
+  if(!v.ripeti || !v.data) return v.fatto ? null : v.data||"";
+  const oggi=todayStr(), dopo=v.fatto ? addDays(v.fatto,1) : v.data;
+  return [...volte(v,dopo,oggi)].pop() ?? volte(v,dopo>oggi?dopo:oggi,SEMPRE).next().value ?? null;
+}
+/** Cose da fare o scadenze aperte, dalla più vicina; in fondo quelle spuntate oggi. */
+function aperte(tipo){
+  const out=[];
+  for(const [id,v] of Object.entries(S.agenda)) if(v.tipo===tipo){
+    const dal=inSospeso(v); if(dal!==null) out.push({id,v,dal});
+    if(v.fattoIl===todayStr()) out.push({id,v,dal:v.data?v.fatto:"",f:true});
+  }
+  return out.sort((a,b)=> !!a.f-!!b.f || ((a.dal||SEMPRE)<(b.dal||SEMPRE)?-1:1));
+}
+const voceValida = v => TIPI[v?.tipo] && v.titolo && (v.data ? /^\d{4}-\d\d-\d\d$/.test(v.data) : v.tipo==="fare") && [v.ora,v.fine].every(x=>!x||/^\d\d:\d\d$/.test(x));
+const nuovoId = () => "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+function salvaVoce(id, v){ S.agenda[id]={...v, modificatoIl:new Date().toISOString()}; Store.touch("agenda"); }
+function eliminaVoce(id){ delete S.agenda[id]; S.meta.cancellati[id]=new Date().toISOString(); Store.touch("agenda"); }
+/** Toglie da una serie solo una volta, da una volta in poi, oppure tutta la voce. */
+function togliVolte(id, dal, quali){
+  const v=clone(S.agenda[id]||{});  // può essere già sparita da un altro dispositivo
+  if(quali==="solo") v.salta=[...(v.salta||[]),dal]; else if(quali==="poi") v.fino=addDays(dal,-1);
+  if(quali==="tutti" || volte(v,v.data,SEMPRE).next().done) eliminaVoce(id); else salvaVoce(id,v);
+}
+/** Spunta o toglie la spunta. In una serie togliere la spunta riporta alla volta prima. */
+function segna(id, dal){
+  const v=clone(S.agenda[id]);
+  if(fatta(v,dal)){ v.fatto = v.ripeti && [...volte(v,v.data,addDays(dal,-1))].pop(); if(!v.fatto) delete v.fatto; delete v.fattoIl; }
+  else { v.fatto=dal||todayStr(); v.fattoIl=todayStr(); }
+  salvaVoce(id,v); render();
+}
+
+/* ============================ rendering generale ============================ */
+const SCHEDE = ["oggi","calendario","elenchi","report","impostazioni"];
+const schedaUrl = () => { const h=location.hash.slice(1); return SCHEDE.includes(h) ? h : "oggi"; };
+let _vistoIl = "";       // giorno dell'ultimo disegno: se cambia mentre l'app è aperta si ridisegna
+function setTab(t){ UI.tab=t; if(location.hash!=="#"+t) history.replaceState(null,"","#"+t); render(); window.scrollTo(0,0); }
+$("#tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return; if(b.id!=="piu") return setTab(b.dataset.tab);
+  if(S) openVoce(null, UI.tab==="calendario" ? UI.sel||ymd(UI.year,UI.month,1) : "", UI.tab==="elenchi" ? "fare" : "impegno"); });
+function applyTheme(){
+  const t = S?.config?.preferenze?.tema;
+  if(t==="light"||t==="dark") document.documentElement.setAttribute("data-theme", t);
+  else if(document.documentElement.dataset.userTheme==="1") document.documentElement.removeAttribute("data-theme");
+  if(t==="light"||t==="dark") document.documentElement.dataset.userTheme="1";
+}
+function render(){
+  document.body.classList.toggle("calmode", UI.tab==="calendario");
+  document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===UI.tab?"page":"false"));
+  document.body.classList.toggle("needbk", !!S && Store.mode==="local" && !Cloud.user && Date.now()-(Date.parse(S.meta.ultimaEsportazione)||0)>14*864e5);
+  _vistoIl=todayStr();
+  if(!S){ $("#view").innerHTML = emptyState(); return; }
+  applyTheme();
+  ({oggi:renderOggi, calendario:renderCal, elenchi:renderElenchi, report:renderReport, impostazioni:renderSettings})[UI.tab]();
+}
+function emptyState(){
+  return `<div class="card empty stack" style="align-items:center">
+    <h2 style="font-size:24px">Il registro è vuoto</h2>
+    <p class="muted" style="max-width:46ch;margin:0">${Cloud.available()?"Accedi con Google per scaricare i tuoi dati, oppure ripristina un backup.":"Ripristina un backup salvato in precedenza (Impostazioni → Backup e dati → Esporta backup)."}</p>
+    <div class="row" style="justify-content:center">
+      ${Cloud.available()?`<button class="btn primary" id="gLogin">Accedi con Google</button>`:""}
+      <label class="btn">Ripristina backup<input type="file" accept=".json,application/json" id="emptyRestore" hidden></label>
+    </div><p class="small bad" id="emptyMsg"></p></div>`;
+}
+document.addEventListener("change", async e=>{
+  if(e.target.id==="emptyRestore" && e.target.files[0]){
+    try{ const d=JSON.parse(await e.target.files[0].text()); if(!isBackup(d)) throw 0; await Store.replaceAll(d.dati||d); render(); }
+    catch(err){ $("#emptyMsg").textContent="Questo file non è un backup del Registro presenze."; }
+  }
+});
+
+/* ============================ SALVATAGGIO SU GOOGLE ============================ */
+/* Accesso con Google (Firebase Auth) e copia dei dati in Firestore, nel documento utenti/<uid>/registro/dati.
+   La copia sul dispositivo resta: si lavora anche offline e al ritorno online le due copie si uniscono giorno per giorno (vedi unisci).
+   shortcut: tutto in un documento, che Firestore limita a 1 MB (anni di uso); se ci si avvicina, dividere gli anni in documenti separati. */
+const Cloud = {
+  user:null, db:null, ref:null, unsub:null, status:"off", err:"", timer:null, _p:null, lastSync:null,
+  available(){ return Store.mode==="local" && !!window.FIREBASE_CONFIG; },
+  load(){
+    if(this._p) return this._p;
+    const base="https://www.gstatic.com/firebasejs/10.12.2/";
+    const add=src=>new Promise((res,rej)=>{ const sc=document.createElement("script"); sc.src=src; sc.onload=res; sc.onerror=()=>rej(new Error("load")); document.head.appendChild(sc); });
+    this._p=(async()=>{ await add(base+"firebase-app-compat.js"); await add(base+"firebase-auth-compat.js"); await add(base+"firebase-firestore-compat.js");
+      if(!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG); this.db=firebase.firestore(); })();
+    this._p.catch(()=>{ this._p=null; });
+    return this._p;
+  },
+  async init(){
+    if(!this.available()) return;
+    try{ await this.load(); }catch(e){ this.set("err","Servizio Google non raggiungibile: i dati restano su questo dispositivo."); return; }
+    this.start();
+  },
+  start(){
+    if(this.started) return; this.started=true;
+    firebase.auth().getRedirectResult().catch(e=>this.set("err",this.msg(e)));
+    firebase.auth().onAuthStateChanged(u=>this.onUser(u));
+  },
+  riprova(){ if(this.user) this.schedulePush(true); else if(!this.started) this.init(); },
+  msg(e){ const c=e&&e.code||""; return c==="auth/unauthorized-domain"?"Questo indirizzo non è autorizzato nel progetto Firebase.":c==="auth/network-request-failed"||c==="unavailable"?"Nessuna connessione: riprova quando sei online.":c==="permission-denied"?"Accesso ai dati negato: controlla le regole di Firestore.":"Accesso con Google non riuscito ("+(c||e.message||"errore")+")."; },
+  async signIn(){
+    try{ await this.load(); this.start(); }catch(e){ toast("Servizio Google non raggiungibile: controlla la connessione."); return; }
+    const pr=new firebase.auth.GoogleAuthProvider(); pr.setCustomParameters({prompt:"select_account"});
+    try{ await firebase.auth().signInWithPopup(pr); }
+    catch(e){
+      if(["auth/popup-blocked","auth/operation-not-supported-in-this-environment","auth/cancelled-popup-request"].includes(e.code)) return firebase.auth().signInWithRedirect(pr);
+      if(e.code!=="auth/popup-closed-by-user") { this.set("err",this.msg(e)); toast(this.msg(e)); }
+    }
+  },
+  async signOut(){ if(this.unsub) this.unsub(); this.unsub=null; try{ await firebase.auth().signOut(); }catch(e){} },
+  async onUser(u){
+    this.user=u;
+    if(!u){ if(this.unsub) this.unsub(); this.unsub=null; this.ref=null; this.set("off"); render(); return; }
+    this.ref=this.db.collection("utenti").doc(u.uid).collection("registro").doc("dati");
+    this.set("pending");
+    try{
+      await this.push(); this.listen(); render();
+    }catch(e){ this.set("err",this.msg(e)); render(); }
+  },
+  listen(){
+    if(this.unsub) this.unsub();
+    this.unsub=this.ref.onSnapshot(snap=>{
+      if(!snap.exists || snap.metadata.hasPendingWrites) return;
+      const r=snap.data().dati; if(!r) return;
+      const rem=normalize(clone(r)); this.applica(rem);
+      if(canon(S)!==canon(rem)) this.schedulePush();
+    }, e=>this.set("err",this.msg(e)));
+  },
+  schedulePush(now){
+    if(!this.user || !this.ref) return;
+    this.set("pending");
+    clearTimeout(this.timer);
+    this.timer=setTimeout(()=>{ this.timer=null; this.push().catch(e=>this.set("err",this.msg(e))); }, now?0:1200);
+  },
+  /** Unisce i dati ricevuti a quelli del dispositivo (che possono essere cambiati nel frattempo). */
+  applica(rem){
+    const m = S ? unisci(S,rem) : rem;
+    if(S && canon(m)===canon(S)) return;
+    if(S && (rem.meta.ripristinatoIl||"")>(S.meta.ripristinatoIl||"")) Store.saveAutoBackup();
+    S=m; _ledCache=_usage=null; Store.writeLocal(); render();
+  },
+  async push(){
+    if(!this.ref) return;
+    const ref=this.ref;
+    const rem = await this.db.runTransaction(async tx=>{
+      const snap=await tx.get(ref), d=snap.exists?snap.data().dati:null, r=d?normalize(clone(d)):null;
+      const m = r ? (S ? unisci(S,r) : r) : S;
+      if(m && (!r || canon(m)!==canon(r))) tx.set(ref, { dati: clone(m), aggiornatoIl: firebase.firestore.FieldValue.serverTimestamp() });
+      return m && clone(m);
+    });
+    if(rem) this.applica(rem);
+    this.lastSync=new Date(); this.set("ok"); Avvisi.invia();
+  },
+  set(st,msg=""){ this.status=st; this.err=msg; const el=$("#cloudState"); if(el) el.innerHTML=this.stateHtml(); },
+  stateHtml(){
+    if(!this.user) return this.err?`<span class="bad">${esc(this.err)}</span>`:`Non collegato: i dati sono solo su questo dispositivo.`;
+    const who=esc(this.user.email||this.user.displayName||"account Google");
+    return this.status==="ok"?`🟢 Collegato come <b>${who}</b> · dati salvati su Google${this.lastSync?` alle ${this.lastSync.toLocaleTimeString("it-IT",{hour:"2-digit",minute:"2-digit"})}`:""}`
+      : this.status==="pending"?`🟠 Collegato come <b>${who}</b> · salvataggio in corso…`
+      : `🔴 Collegato come <b>${who}</b> · ${esc(this.err||"salvataggio non riuscito")}`;
+  }
+};
+function cloudCard(){
+  if(!Cloud.available()) return "";
+  return `<div class="card"><h2>Salvataggio su Google</h2>
+    <p class="small muted" style="margin:0 0 10px">Accedi con il tuo account Google: i dati vengono salvati online in automatico e, accedendo da un altro telefono o dal PC, li ritrovi tutti.</p>
+    <p id="cloudState" style="margin:0 0 10px">${Cloud.stateHtml()}</p>
+    ${Cloud.user?`<button class="btn" id="gLogout">Esci dall'account</button>`:`<button class="btn primary" id="gLogin">Accedi con Google</button>`}</div>`;
+}
+document.addEventListener("click", e=>{
+  if(e.target.closest("#gLogin")) Cloud.signIn();
+  if(e.target.closest("#gLogout")) Cloud.signOut();
+});
+
+/* ============================ AVVISI ============================ */
+/* Notifiche anche ad app chiusa. L'app manda al servizio «avvisi» (cartella supabase) solo testo e ora dei prossimi avvisi;
+   il servizio li spedisce al momento giusto e sw.js li mostra. S.config.avvisi: true accesi, false spenti, assente mai scelti. */
+const Avvisi = {
+  URL:"https://ymjebffwkvnnzfqmyumm.supabase.co/functions/v1/avvisi",
+  qui:null, err:"", mandato:"", prova:0,   // qui: questo dispositivo riceve le notifiche
+  possibili(){ return Cloud.available() && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; },
+  async iscrizione(crea){
+    const pm=(await navigator.serviceWorker.ready).pushManager;
+    let sub=await pm.getSubscription();
+    if(!sub && crea) sub=await pm.subscribe({userVisibleOnly:true, applicationServerKey:(await (await fetch(this.URL)).json()).chiave});
+    this.qui=!!sub; return sub;
+  },
+  /** Prossimi avvisi, in ordine: quelli senza orario partono alle 9:00. */
+  elenco(){
+    const ora=Date.now()-12e4, oggi=todayStr(), out=[];  // due minuti di margine: decide l'orologio del servizio se un avviso è già passato
+    for(const v of Object.values(S.agenda)) if(v.avvisi) for(const dal of volte(v,oggi,addDays(oggi,400))){
+      if(fatta(v,dal)) continue;
+      const [y,m,d]=parts(dal), [hh,mm]=(v.ora||"09:00").split(":").map(Number);
+      for(const min of v.avvisi){ const t=new Date(y,m-1,d,hh,mm-min); if(t<=ora) continue;
+        const n=giorniTra(ymd(t.getFullYear(),t.getMonth()+1,t.getDate()),dal), g=n===0?"oggi":n===1?"domani":`tra ${n} giorni`, testo=(v.tipo==="scadenza"?"scade ":"")+g+(v.ora?` alle ${v.ora}`:"");
+        out.push({quando:t.toISOString(), titolo:v.titolo, corpo:testo[0].toUpperCase()+testo.slice(1)}); }
+    }
+    if(this.prova>ora) out.push({quando:new Date(this.prova).toISOString(), titolo:"Avviso di prova", corpo:"Gli avvisi arrivano anche ad app chiusa"});
+    return out.sort((a,b)=>a.quando<b.quando?-1:1).slice(0,1000);
+  },
+  async chiama(dati){
+    const r=await fetch(this.URL,{method:"POST", headers:{authorization:"Bearer "+await Cloud.user.getIdToken(),"content-type":"application/json"}, body:JSON.stringify(dati)});
+    if(!r.ok) throw new Error("avvisi",{cause:r.status});
+  },
+  motivo(e){ console.error(e); return e.cause===403 ? "Avvisi legati a un altro account Google" : "Avvisi non aggiornati: servizio non raggiungibile"; },
+  /** Manda l'elenco aggiornato, dopo ogni salvataggio su Google e solo se è cambiato qualcosa. */
+  async invia(){
+    if(!S?.config.avvisi || !Cloud.user) return;
+    const avvisi=this.elenco(), testo=JSON.stringify(avvisi); if(testo===this.mandato) return;
+    const prima=this.err+this.qui; this.err="";
+    try{ await this.chiama({dispositivo:this.possibili() ? await this.iscrizione() : null, avvisi}); this.mandato=testo; }
+    catch(e){ this.err=this.motivo(e); }
+    if(prima!==this.err+this.qui && ["oggi","impostazioni"].includes(UI.tab)) render();
+  },
+  async attiva(){
+    const p=await Notification.requestPermission();
+    if(p!=="granted") return toast(p==="denied" ? "Notifiche bloccate: riattivale nelle impostazioni del telefono, alla voce di questa app" : "Per avere gli avvisi consenti le notifiche");
+    try{ await this.iscrizione(true); S.config.avvisi=true; Store.touch("config"); await this.manda(); }
+    catch(e){ toast(this.motivo(e)); }
+  },
+  /** Avviso di prova tra mezzo minuto: il tempo di chiudere l'app. */
+  async manda(){ this.prova=Date.now()+3e4; await this.invia(); if(this.err) this.prova=0; render(); },
+  inProva(){ return Date.now()<this.prova+9e4 ? "Ora chiudi l'app: entro due minuti arriva un avviso di prova" : ""; },
+  async spegni(){
+    const sub=await this.iscrizione();
+    try{ await this.chiama({togli:sub?.endpoint, avvisi:[]}); }catch(e){ return toast(this.motivo(e)); }
+    await sub?.unsubscribe(); this.qui=false; this.mandato=""; S.config.avvisi=false; Store.touch("config"); render();
+  },
+  /** Riga in «Oggi»: compare solo se qui gli avvisi non arrivano, o se il servizio non risponde. */
+  striscia(){
+    if(!this.possibili() || !Cloud.user) return "";
+    if(this.inProva()) return `<div class="card avbar">${ic("avviso")}${this.inProva()}</div>`;
+    if(S.config.avvisi && this.err) return `<div class="card avbar bad">${ic("avviso")}${esc(this.err)}</div>`;
+    const spento = this.qui===false && S.config.avvisi!==false && (!S.config.avvisi || document.documentElement.classList.contains("phone"));
+    return spento ? `<div class="card avbar">${ic("avviso")}Avvisi spenti<button class="btn primary" id="avOn">Attiva</button></div>` : "";
+  }
+};
+document.addEventListener("click", e=>{
+  if(e.target.closest("#avOn")) Avvisi.attiva();
+  if(e.target.closest("#avProva")) Avvisi.manda();
+  if(e.target.closest("#avOff")) Avvisi.spegni();
+});
+
+/* ============================ CALENDARIO ============================ */
+/** Anni del calendario: fino all'anno prossimo, o più in là se c'è qualcosa in agenda. */
+function anniCal(){
+  const ys=yearsList(false), fine=Math.max(+todayStr().slice(0,4)+1, ...Object.values(S.agenda).map(v=>+(v.data||"").slice(0,4)));
+  for(let y=ys[ys.length-1]+1; y<=fine; y++) ys.push(y);
+  return ys;
+}
+const VISTE = {tutto:"Tutto", lavoro:"Lavoro", personale:"Personale"};
+try{ const v=localStorage.getItem("registroPresenze.vista"); if(VISTE[v]) UI.vista=v; }catch(e){}
+function renderCal(){
+  const ys = anniCal(), oggi=todayStr(), lavoro=UI.vista!=="personale";
+  if(UI.year==null || !ys.includes(UI.year)) UI.year = ys.includes(+oggi.slice(0,4)) ? +oggi.slice(0,4) : ys[ys.length-1];
+  const y = UI.year, start=S.config.dataInizio;
+  const firstM = (y===+start.slice(0,4)) ? +start.slice(5,7) : 1;
+  if(UI.month==null || UI.month<firstM) UI.month = (y===+oggi.slice(0,4)) ? +oggi.slice(5,7) : firstM;
+  const m = UI.month;
+  let h = ``;
+
+  const ms = stats(ymd(y,m,1), ymd(y,m,dim(y,m)));
+  const AG = UI.vista==="lavoro" ? {} : agendaTra(ymd(y,m,1), ymd(y,m,dim(y,m)));
+  const pm = permessiMese(y,m);
+  const passato = ymd(y,m,dim(y,m)) < oggi;
+  h += `<div class="card calcard calA">
+    <div class="chead"><h2 class="hpicks">
+      <label class="hpick" title="Mese"><select id="monSel" aria-label="Mese">${MESI.map((n,i)=>`<option value="${i+1}" ${i+1===m?"selected":""} ${i+1<firstM?"disabled":""}>${n}</option>`).join("")}</select><span aria-hidden="true">▾</span></label>
+      <label class="hpick yr" title="Anno"><select id="yearSel" aria-label="Anno">${ys.map(v=>`<option value="${v}" ${v===y?"selected":""}>${v}</option>`).join("")}</select><span aria-hidden="true">▾</span></label></h2>
+      <div class="cnav"><button class="cbtn" id="mPrev" aria-label="Mese precedente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="cbtn" id="mNext" aria-label="Mese successivo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+    <div class="seg" role="group" aria-label="Cosa mostrare">${Object.entries(VISTE).map(([k,n])=>`<button data-vista="${k}" aria-pressed="${UI.vista===k}">${n}</button>`).join("")}</div>
+    ${UI.vista!=="lavoro"?"":`<div class="kpis">
+      <div><b>${ms.lavorate}</b><span>giornate lavorate${ms.congedo?` · ${ms.congedo} congedo`:""}</span></div>
+      <div><b>${fmtHM(ms.straordMin||0)}</b><span>straordinario del mese</span></div>
+      <div><b>${fmtHM(passato?pm.usati:pm.residui)}</b><span>${passato?"permessi usati":"permessi disponibili"}</span></div>
+      <div><b>${fmtHM(semestre(semKey(ymd(y,m,1))).saldo)}</b><span>saldo del semestre</span></div></div>`}`;
+  const fd = S.config.preferenze.primoGiorno===0 ? 0 : 1;
+  const order = fd===1 ? [1,2,3,4,5,6,0] : [0,1,2,3,4,5,6];
+  h += `<div class="grid">${order.map(i=>`<div class="wd${i===0?" sun":""}">${WD1[i]}</div>`).join("")}`;
+  const lead = (dow(ymd(y,m,1)) - fd + 7) % 7;
+  for(let i=0;i<lead;i++) h += `<div class="day pad" aria-hidden="true"></div>`;
+  if(!UI.sel || UI.sel.slice(0,7)!==ymd(y,m,1).slice(0,7)) UI.sel = (oggi.slice(0,7)===ymd(y,m,1).slice(0,7)) ? oggi : null;
+  for(let d=1; d<=dim(y,m); d++){
+    const ds = ymd(y,m,d), rec = dayRec(ds)||{}, ec = effCode(ds), c = ec && codeById(ec.id);
+    const out = ds < start;
+    const cls = ["day"]; if(dow(ds)===0||isFestivo(ds)) cls.push("sun"); if(ds===oggi) cls.push("today"); if(ds===UI.sel) cls.push("sel"); const pom=lavoro&&isPom(ds,rec); if(pom) cls.push("pom");
+    if(out) cls.push("out"); else if(lavoro&&c) cls.push(ec.auto?"auto":"coded");
+    const dots = lavoro&&rec.macchina?.guida ? [avatar(rec.macchina.guida,"mini")] : [];
+    const extra = (!ec?.auto && (rec.codiciExtra||[]).length) ? (rec.codiciExtra||[]).map(id=>codeById(id)).filter(Boolean) : [];
+    const voci = AG[ds]||[];
+    const label = [fmtDate(ds,true), lavoro&&c?[c,...extra].map(x=>x.nome).join(" e "):"", pom?"turno pomeridiano":"", ...voci.map(x=>x.v.titolo)].filter(Boolean).join(", ");
+    const list = lavoro&&c ? (ec.auto?[c]:codesOf(rec).map(codeById).filter(Boolean)) : [];
+    const det = !lavoro ? "" : c && c.scalaCongedo && !ec.auto ? (rec.congedoAnno || congYearOf(ds) || "") : (rec.dettaglio && c && !codesOf(rec).some(id=>codeById(id)?.nome.toLowerCase()===rec.dettaglio.trim().toLowerCase()) ? rec.dettaglio : "");
+    h += `<button class="${cls.join(" ")}" ${out?"disabled":""} data-day="${ds}" style="--c:${c?esc(c.colore):"var(--muted)"}${extra.length?`;--c2:${esc(extra[0].colore)}`:""}" aria-label="${esc(label)}">
+      <span class="dtp"><span class="num">${d}</span><span class="dguida">${dots.join("")}</span></span>
+      <span class="codes">${list.map(x=>`<span class="code" style="--cc:${esc(x.colore)}">${esc(x.nome)}</span>`).join("")}${det?`<span class="det">${esc(det)}</span>`:""}${voci.map(x=>`<span class="eti ${x.v.tipo}${fatta(x.v,x.dal)?" fatto":""}">${esc(x.v.titolo)}</span>`).join("")}</span>
+    </button>`;
+  }
+  h += `</div><div class="dpanel${UI.vista==="lavoro"?"":" agv"}" id="dpanel" ${UI.vista==="lavoro"?`role="button" tabindex="0" aria-label="Apri la giornata"`:""}></div>`;
+  h += `</div>`;
+  $("#view").innerHTML = h;
+
+  $("#yearSel").onchange = e=>{ UI.year=+e.target.value; const fm=(UI.year===+S.config.dataInizio.slice(0,4))?+S.config.dataInizio.slice(5,7):1; if(UI.month<fm) UI.month=fm; renderCal(); };
+  $("#monSel").onchange = e=>{ if(!e.target.value) return; UI.month=+e.target.value; renderCal(); };
+
+  { const g=$(".grid"); let x0=null,y0=null;
+    g.addEventListener("touchstart",e=>{ x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
+    g.addEventListener("touchend",e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null; if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) stepMonth(dx<0?1:-1); },{passive:true}); }
+
+  $("#mPrev").onclick=()=>stepMonth(-1); $("#mNext").onclick=()=>stepMonth(1);
+  document.querySelectorAll("[data-vista]").forEach(b=>b.onclick=()=>{ UI.vista=b.dataset.vista; try{ localStorage.setItem("registroPresenze.vista",UI.vista); }catch(e){} renderCal(); });
+  document.querySelectorAll(".day[data-day]").forEach(b=>b.onclick=()=>{ const ds=b.dataset.day;
+    if(UI.sel===ds){ lavoro ? openDay(ds) : openVoce(null,ds,"impegno"); return; }
+    UI.sel=ds; document.querySelectorAll(".day.sel").forEach(x=>x.classList.remove("sel")); b.classList.add("sel"); drawPanel(); });
+  const pan=$("#dpanel"); if(UI.vista==="lavoro") pan.onclick=e=>{ if(UI.sel) openDay(UI.sel); }; if(UI.vista==="lavoro") pan.onkeydown=e=>{ if((e.key==="Enter"||e.key===" ")&&UI.sel){ e.preventDefault(); openDay(UI.sel); } };
+  drawPanel();
+  sizeGrid();
+  fitCodes();
+}
+/** Riquadro sotto il calendario con il riepilogo della giornata selezionata. */
+function drawPanel(){
+  const p=$("#dpanel"); if(!p) return; const ds=UI.sel;
+  if(!ds){ p.innerHTML=`<div class="dph"><b class="muted" style="text-transform:none">Tocca un giorno</b></div>`; return; }
+  const rec=dayRec(ds)||{}, ec=effCode(ds);
+  const ids = ec ? (ec.auto?[ec.id]:codesOf(rec)) : [];
+  if(UI.vista!=="lavoro"){
+    const voci=(agendaTra(ds,ds)[ds]||[]).map(({id,v,dal})=>`<span class="voce ${v.tipo}${fatta(v,dal)?" fatto":""}">${v.tipo==="impegno"?"":spunta({id,v,dal})}<button data-voce="${esc(id)}" data-dal="${dal}">${v.ora&&dal===ds?`<b>${v.ora}</b> `:""}${esc(v.titolo)}</button></span>`);
+    if(UI.vista==="tutto"){ const c=codeById(ids[0]);
+      voci.unshift(`<span class="voce" style="--c:${esc(c?.colore||"var(--muted)")}"><button data-lavoro="${ds}"><b>${ids.map(codeById).filter(Boolean).map(x=>esc(x.nome)).join(" + ")||"Segna la giornata"}</b>${isPom(ds,rec)?" pomeriggio":""}${rec.dettaglio?" "+esc(rec.dettaglio):""}</button></span>`); }
+    p.innerHTML=`<div class="dph"><b>${esc(fmtDate(ds,true))}</b>${UI.vista==="tutto"?`<button class="dpe" data-lavoro="${ds}">Apri</button>`:""}</div><div class="dpr">${voci.join("")||`<span class="small muted" style="padding:3px 4px">Niente in agenda</span>`}</div>`;
+    return;
+  }
+  const chips = ids.map(codeById).filter(Boolean).map(c=>`<span style="--c:${esc(c.colore)}">${esc(c.nome)}</span>`);
+  if(isPom(ds,rec)) chips.push(`<span class="pm">Turno pomeridiano</span>`);
+  const info=[];
+  if(rec.dettaglio) info.push(`<b>${esc(rec.dettaglio)}</b>`);
+  if(rec.straordinarioMin) info.push(`straord. <b>+${fmtHM(rec.straordinarioMin)}</b>`);
+  if(rec.permessoMin) info.push(`permesso <b>${fmtHM(rec.permessoMin)}</b>`);
+  if(rec.flessibilitaMin) info.push(`flessibilità <b>${fmtHM(rec.flessibilitaMin)}</b>`);
+  if(ec && codeById(ec.id)?.scalaCongedo && !ec.auto) info.push(`congedo <b>${esc(rec.congedoAnno||congYearOf(ds)||"")}</b>`);
+  if(rec.macchina?.guida) info.push(`guida <b>${esc(nomeP(rec.macchina.guida))}</b>`);
+  if(rec.note) info.push(esc(rec.note));
+  p.innerHTML = `<div class="dph"><b>${esc(fmtDate(ds,true))}</b><span class="dpe">${dayRec(ds)?"Modifica":"Aggiungi"}</span></div>
+    <div class="dpc">${chips.join("")||`<span class="muted" style="background:none;padding:3px 0">Nessuna registrazione</span>`}</div>
+    <div class="dpi">${info.join(" · ")||"&nbsp;"}</div>`;
+}
+/** Dimensiona le righe del calendario perché tutto il mese stia nello schermo, senza scorrere. */
+function sizeGrid(){
+  const g=$(".grid"); if(!g) return;
+  const top = el=>{ let t=0; while(el){ t+=el.offsetTop; el=el.offsetParent; } return t; };
+  const cs = el=>getComputedStyle(el);
+  const vh = parseFloat(cs(document.documentElement).getPropertyValue("--appvh")) || innerHeight;
+  const wrap=$(".wrap"), card=g.closest(".calcard");
+  const below = parseFloat(cs(wrap).paddingBottom) + (card?parseFloat(cs(card).paddingBottom)+1:0) + 2;
+  const weeks = Math.ceil(g.querySelectorAll(".day").length/7);
+  const pan=$("#dpanel"), panH = pan ? pan.offsetHeight + parseFloat(cs(pan).marginTop) : 0;
+  const wdH = 20, gap = parseFloat(cs(g).rowGap)||2;
+  const avail = vh - top(g) - below - wdH - gap*weeks - panH;
+  const rowH = Math.max(44, Math.floor(avail/weeks));
+  g.style.gridTemplateRows = `${wdH}px repeat(${weeks}, ${rowH}px)`;
+  g.classList.toggle("compact", rowH<74);
+  g.querySelectorAll(".day").forEach(d=>{ d.style.minHeight="0"; d.style.height=rowH+"px"; });
+}
+/** Adatta il nome del codice alla cella: rimpicciolisce il testo finché ogni parola sta nella casella. */
+function fitCodes(){
+  document.querySelectorAll(".day .code,.day .eti").forEach(el=>{
+    el.style.fontSize=""; el.style.overflowWrap="";
+    let fs=parseFloat(getComputedStyle(el).fontSize);
+    while(el.scrollWidth>el.clientWidth+0.5 && fs>7.5){ fs-=0.5; el.style.fontSize=fs+"px"; }
+    if(el.scrollWidth>el.clientWidth+0.5 && el.matches(".code")) el.style.overflowWrap="anywhere";
+  });
+  // Se in una casella non ci sta tutto: due righe a testa, poi una, poi via l'attività, poi «+N»
+  document.querySelectorAll(".day:has(.eti,.det)").forEach(d=>{
+    const troppo=()=>d.scrollHeight>d.clientHeight+1, det=d.querySelector(".det"), eti=[...d.querySelectorAll(".eti:not(.altre)")];
+    d.classList.remove("due","una"); d.querySelector(".altre")?.remove(); [det,...eti].forEach(x=>{ if(x) x.hidden=false; });
+    for(const c of ["due","una"]) if(troppo()) d.classList.add(c);
+    if(det && troppo()) det.hidden=true;
+    for(let n=1; n<=eti.length && troppo(); n++){ eti[eti.length-n].hidden=true; d.querySelector(".altre")?.remove(); d.querySelector(".codes").insertAdjacentHTML("beforeend",`<span class="eti altre">+${n}</span>`); }
+  });
+}
+addEventListener("resize",()=>{ if(UI.tab==="calendario" && S){ sizeGrid(); fitCodes(); } });
+function stepMonth(n){
+  let y=UI.year, m=UI.month+n; if(m<1){y--;m=12;} if(m>12){y++;m=1;}
+  if(!anniCal().includes(y)) return;
+  const s=S.config.dataInizio; if(ymd(y,m,dim(y,m))<s) return;
+  UI.year=y; UI.month=m; renderCal();
+}
+let _usage=null, _usageAt=null;
+function usage(){ if(_usageAt===S.meta.ultimaModifica && _usage) return _usage; const u={}; for(const y of Object.keys(S.anni)) for(const r of Object.values(S.anni[y].giorni)) codesOf(r).forEach(id=>{ u[id]=(u[id]||0)+1; }); _usage=u; _usageAt=S.meta.ultimaModifica; return u; }
+
+/** Pagina a tutto schermo: il tasto indietro del telefono chiude solo lei. */
+function apriPagina(html){ $("#modal").innerHTML=html; history.pushState({pagina:1},""); }
+function chiudiPagina(){ $("#modal").innerHTML=""; if(history.state?.pagina) history.back(); }
+
+/* ---------- editor giornata ---------- */
+function openDay(ds){
+  const rec = clone(dayRec(ds)||{}), ec = effCode(ds);
+  const L = congedoLedger();
+  const active = S.config.codici.filter(c=>c.attivo || codesOf(rec).includes(c.id));
+  const groups = {}; active.forEach(c=>(groups[c.categoria] ||= []).push(c));
+  let selArr = codesOf(rec), sel = selArr[0] || "";
+  const oH=Math.floor((rec.straordinarioMin||0)/60), oM=(rec.straordinarioMin||0)%60;
+  const pH=Math.floor((rec.permessoMin||0)/60), pM=(rec.permessoMin||0)%60;
+  const f1=(rec.straordinarioFasce||[])[0]||{}, pf=(rec.permessoFascia)||{}, ff=(rec.flessibilitaFascia)||{};
+  const xH=Math.floor((rec.flessibilitaMin||0)/60), xM=(rec.flessibilitaMin||0)%60;
+  const tr=(id,lab,H,M,f,info)=>`<div class="tr"><span class="trl">${lab}${info?` <i id="${info}"></i>`:""}</span>
+      <input type="number" id="${id}H" min="0" max="24" value="${H||""}" placeholder="h" aria-label="${lab} ore"><input type="number" id="${id}M" min="0" max="59" value="${M||""}" placeholder="m" aria-label="${lab} minuti">
+      <input type="time" id="${id}Da" value="${esc(f.dalle||"")}" aria-label="${lab} dalle"><input type="time" id="${id}A" value="${esc(f.alle||"")}" aria-label="${lab} alle"></div>`;
+  apriPagina(`<div class="dpage" id="scrim" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <div class="dtop"><button class="dback" id="shX" aria-label="Indietro">‹</button><h3 id="shT">${esc(fmtDate(ds,true).replace(/^(\S{3})\S*/,"$1"))}</h3><button class="btn ghost dclear" id="shClear" ${dayRec(ds)?"":"disabled"} aria-label="Svuota giornata">Svuota</button></div>
+    <div class="dbody">
+      <div class="chips" id="chips"><button class="chip" data-c="" aria-pressed="${!selArr.length}">Nessuno</button>
+      ${Object.entries(groups).map(([k,cs])=>cs.map(c=>`<button class="chip" data-c="${esc(c.id)}" style="--c:${esc(c.colore)}" aria-pressed="${selArr.includes(c.id)}"><span class="dot"></span>${esc(c.nome)}</button>`).join("")).join("")}</div>
+      <div id="congBox" class="stack" style="gap:6px" hidden><span class="lbl">Scala dal congedo</span><div class="chips" id="congYears"></div><div id="congInfo"></div></div>
+      <div id="altroBox" class="stack" style="gap:10px">
+        <div class="detrow"><input type="text" id="fDet" value="${esc(rec.dettaglio||"")}" placeholder="Attività (es. st4 c5)" aria-label="Attività svolta"><label class="switch pomsw"><input type="checkbox" id="fTurno" ${isPom(ds,rec)?"checked":""}> Pomeriggio</label></div>
+                <div class="trs">
+        ${tr("o","Straordinario",oH,oM,f1,"")}
+        ${tr("p","Permesso",pH,pM,pf,"permInfo")}
+        ${tr("x","Flessibilità",xH,xM,ff,"flexInfo")}</div>
+        ${colleghi().length?`<div class="car"><div class="carh"><span class="lbl">Macchina</span><span id="carTurn" class="small"></span></div>
+          <div class="pgrid" id="carCon" style="--n:${colleghi().length+1}">${["io",...colleghi().map(c=>c.id)].map(id=>`<div class="pcol">
+            ${id==="io"?`<div class="ptile on">${avatar("io")}<span>${esc(nomeP("io"))}</span></div>`:`<button class="ptile" data-p="${esc(id)}" aria-pressed="false">${avatar(id)}<span>${esc(nomeP(id))}</span></button>`}
+            <button class="gbtn" data-g="${esc(id)}" aria-pressed="false" aria-label="Ha guidato ${esc(nomeP(id))}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3.5 10h17M12 14v7"/></svg><b>0</b></button></div>`).join("")}</div></div>`
+        :`<button class="btn sm" id="carSetup" style="align-self:flex-start">Turno macchine: aggiungi i colleghi</button>`}
+        <input type="text" id="fNote" value="${esc(rec.note||"")}" placeholder="Nota" aria-label="Nota">
+      </div>
+    </div>
+    <div class="dbar"><button class="btn" id="shCancel">Annulla</button><button class="btn primary" id="shSave">Salva</button></div></div>`);
+  // anni selezionabili: quello della giornata e i 2 precedenti
+  const dy=+ds.slice(0,4), anniCong=[dy-2,dy-1,dy].map(String);
+  const prima = clone(L.beforeDay(ds));
+  const fifo = ()=>{ const k=Object.keys(prima).sort().find(k=>prima[k]>0); return k && anniCong.includes(k) ? k : (k||String(dy)); };
+  let congAnno = rec.congedoAnno || fifo();
+  const drawYears = ()=>{ $("#congYears").innerHTML = anniCong.map(k=>`<button class="chip" data-y="${k}" aria-pressed="${congAnno===k}">${k} <span class="muted">· ${prima[k]||0} ${(prima[k]||0)===1?"giorno":"giorni"}</span></button>`).join(""); };
+  const congMode = ()=>{ const isC = !!codeById(sel)?.scalaCongedo; $("#congBox").hidden=!isC; $("#altroBox").hidden=isC; if(isC) drawYears(); };
+  const congInfo = ()=>{
+    const c = codeById(sel); const box=$("#congInfo");
+    if(!c?.scalaCongedo){ box.innerHTML=""; return; }
+    const after = clone(prima); after[congAnno]=(after[congAnno]||0)-1;
+    let chk="";
+    const rc = rec.residuoCalendario;
+    if(rc){ let ok=tot(after)===rc.totale; for(const [k,v] of Object.entries(rc.perAnno||{})) if((after[k]||0)!==v) ok=false;
+      chk = ` · calendario ${rc.totale} <b class="${ok?"ok":"bad"}">${ok?"✓":"✗"}</b>`; }
+    box.innerHTML = `<p class="small muted" style="margin:0">Residuo dopo: <b>${tot(after)}</b> (${bucketsTxt(after)})${chk}</p>`;
+  };
+  { const [py,pmm]=parts(ds); const pp=permessiMese(py,pmm), mine=dayRec(ds)?.permessoMin||0;
+    $("#permInfo").textContent = `disp. ${fmtHM(pp.residui+mine)}`; }
+  { const sm=semestre(semKey(ds)), mine=dayRec(ds)?.flessibilitaMin||0;
+    $("#flexInfo").textContent = `saldo ${fmtHM(sm.saldo+mine)}`; }
+  let conArr=[...(rec.macchina?.con||[])].filter(id=>colleghi().some(c=>c.id===id)), guida=rec.macchina?.guida||"", guidaScelta=!!rec.macchina;
+  const CG=carGroups(ds);
+  const passato = ds < todayStr();
+  const drawCar=()=>{ if(!$("#carCon")) return;
+    $("#carCon").querySelectorAll("[data-p]").forEach(b=>b.setAttribute("aria-pressed", conArr.includes(b.dataset.p)));
+    const membri=["io",...conArr], g=CG[gruppoKey(conArr)];
+    const tocca = conArr.length ? turnoDi(g,membri,CG._tutti) : null;
+    if(tocca && (!guidaScelta || !membri.includes(guida))) guida=tocca;
+    if(!conArr.length) guida="";
+    $("#carTurn").innerHTML = (tocca && !passato) ? `<span class="muted">Tocca a</span> ${avatar(tocca)}<b>${esc(nomeP(tocca))}</b>` : "";
+    $("#carCon").querySelectorAll(".gbtn").forEach(b=>{ const p=b.dataset.g, on=membri.includes(p) && conArr.length>0;
+      b.style.visibility = on ? "visible" : "hidden";
+      b.setAttribute("aria-pressed", p===guida);
+      b.querySelector("b").textContent = (g?.guide[p]||0) + (p===guida?1:0); });
+  };
+  if($("#carCon")){
+    $("#carCon").onclick=e=>{ const gb=e.target.closest("[data-g]");
+      if(gb){ guida=gb.dataset.g; guidaScelta=true; drawCar(); return; }
+      const b=e.target.closest("[data-p]"); if(!b) return; const id=b.dataset.p; conArr=conArr.includes(id)?conArr.filter(x=>x!==id):[...conArr,id]; drawCar(); };
+    drawCar();
+  } else $("#carSetup").onclick=()=>{ $("#modal").innerHTML=""; UI.setSec="macchine"; setTab("impostazioni"); };
+  congMode(); congInfo();
+  $("#congYears").onclick = e=>{ const b=e.target.closest("[data-y]"); if(!b) return; congAnno=b.dataset.y; drawYears(); congInfo(); };
+  const close=chiudiPagina;
+  $("#shX").onclick=close; $("#shCancel").onclick=close;
+  let pomScelto=!!rec.turno; $("#fTurno").onchange=()=>{ pomScelto=true; };
+  $("#chips").onclick = e=>{ const b=e.target.closest(".chip"); if(!b) return; const id=b.dataset.c;
+    if(!id) selArr=[];
+    else if(selArr.includes(id)) selArr=selArr.filter(x=>x!==id);
+    else if(codeById(id)?.scalaCongedo) selArr=[id];
+    else { const NOLAV=["distolto","visita_medica","malattia","riposo"];
+      selArr=selArr.filter(x=>!codeById(x)?.scalaCongedo);
+      if(id==="lavoro") selArr=selArr.filter(x=>!NOLAV.includes(x));
+      if(NOLAV.includes(id)) selArr=selArr.filter(x=>x!=="lavoro");
+      selArr=[...selArr, id]; }
+    sel = selArr[0] || "";
+    $("#chips").querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed", x.dataset.c ? selArr.includes(x.dataset.c) : !selArr.length));
+    if(!pomScelto) $("#fTurno").checked = turnoAuto(ds, {codice:sel, codiciExtra:selArr.slice(1)});
+    congMode(); congInfo(); };
+  const span = (a,b)=>{ if(!a||!b) return null; const [h1,m1]=a.split(":").map(Number),[h2,m2]=b.split(":").map(Number); let d=(h2*60+m2)-(h1*60+m1); if(d<0) d+=1440; return d; };
+  const fill = (a,b,H,Mi)=>()=>{ const d=span($(a).value,$(b).value); if(d!=null){ $(H).value=Math.floor(d/60)||""; $(Mi).value=d%60||""; } };
+  ["#oDa","#oA"].forEach(s=>$(s).onchange=fill("#oDa","#oA","#oH","#oM"));
+  ["#pDa","#pA"].forEach(s=>$(s).onchange=fill("#pDa","#pA","#pH","#pM"));
+  ["#xDa","#xA"].forEach(s=>$(s).onchange=fill("#xDa","#xA","#xH","#xM"));
+  $("#shClear").onclick = ()=>{ svuotaGiorno(ds); Store.touch("anno:"+ds.slice(0,4)); close(); render(); toast("Giornata svuotata"); };
+  $("#shSave").onclick = ()=>{
+    const y=ds.slice(0,4); S.anni[y] ||= {giorni:{}};
+    const n = {};
+    if(sel) n.codice = sel;
+    if(selArr.length>1) n.codiciExtra = selArr.slice(1);
+    const isCong = !!codeById(sel)?.scalaCongedo;
+    if(isCong){
+      if(congAnno !== fifo() || rec.congedoAnno) n.congedoAnno = congAnno;
+      if((prima[congAnno]||0)<=0) toast(`Attenzione: congedo ${congAnno} esaurito, il residuo va sotto zero`);
+    } else {
+    { const on=$("#fTurno").checked; if(on!==turnoAuto(ds,n)) n.turno = on ? "pomeriggio" : "mattina"; }  // si salva solo se diverso dalla rotazione
+    const det = $("#fDet").value.trim(); if(det){ n.dettaglio=det; const mz=estraiMezzi(det); if(mz.length) n.mezzi=mz; }
+    const om=(+$("#oH").value||0)*60+(+$("#oM").value||0); if(om>0) n.straordinarioMin=om;
+    if($("#oDa").value && $("#oA").value) n.straordinarioFasce=[{dalle:$("#oDa").value, alle:$("#oA").value}];
+    const pm=(+$("#pH").value||0)*60+(+$("#pM").value||0); if(pm>0) n.permessoMin=pm;
+    if($("#pDa").value && $("#pA").value) n.permessoFascia={dalle:$("#pDa").value, alle:$("#pA").value};
+    const xm=(+$("#xH").value||0)*60+(+$("#xM").value||0); if(xm>0) n.flessibilitaMin=xm;
+    if($("#xDa").value && $("#xA").value) n.flessibilitaFascia={dalle:$("#xDa").value, alle:$("#xA").value};
+    if(pm>0){ const [py,pmm]=parts(ds); const pp=permessiMese(py,pmm); const disp=pp.residui+(dayRec(ds)?.permessoMin||0); if(pm>disp) toast(`Attenzione: permessi oltre le ${fmtHM(pp.spettanti)} del mese (disponibili ${fmtHM(disp)})`); }
+    if(xm>0){ const sm=semestre(semKey(ds)); const disp=sm.saldo+(dayRec(ds)?.flessibilitaMin||0); if(xm>disp) toast(`Attenzione: flessibilità oltre il saldo straordinario (${fmtHM(disp)})`); }
+    if(conArr.length && guida) n.macchina={con:[...conArr].sort(), guida};
+    const note=$("#fNote").value.trim(); if(note) n.note=note;
+    }
+    if(rec.residuoCalendario && sel===rec.codice) n.residuoCalendario=rec.residuoCalendario;
+    const old = dayRec(ds);
+    const strip = o=>{ const c=clone(o||{}); delete c.origine; delete c.modificatoIl; return JSON.stringify(c); };
+    if(strip(old)===strip(n)){ close(); return; }
+    if(!Object.keys(n).length)svuotaGiorno(ds);
+    else { n.origine = old?.origine ? (old.origine.startsWith("calendario")? old.origine+" · corretto a mano" : old.origine) : "inserito a mano"; n.modificatoIl=new Date().toISOString(); S.anni[y].giorni[ds]=n; }
+    Store.touch("anno:"+y); close(); render(); toast("Giornata salvata");
+  };
+}
+addEventListener("popstate",()=>{ $("#modal").innerHTML=""; });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("#shX")?.click(); });
+let toastT;
+function toast(msg){
+  let t=$("#toast"); if(!t){ t=document.createElement("div"); t.id="toast"; t.setAttribute("role","status");
+    t.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:9px 14px;border-radius:8px;font-size:14px;z-index:70;max-width:calc(100vw - 32px)"; document.body.appendChild(t); }
+  t.textContent=msg; t.hidden=false; clearTimeout(toastT); toastT=setTimeout(()=>t.hidden=true, 2600);
+}
+
+/* ============================ AGENDA ============================ */
+const IC = {cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', al:'<path d="M4 12h15M13 6l6 6-6 6"/>', ora:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  rip:'<path d="M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5"/>', luogo:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  euro:'<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9"/>', nota:'<path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"/>', avviso:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>', auto:'<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3z"/>',
+  ok:'<path d="M5 12l5 5 9-10"/>', ingr:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
+const ic = (k,s=20,w=2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
+const euro = n => n.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
+const dataBreve = ds => { const [y,m,d]=parts(ds); return `${d} ${MESI3[m-1].toLowerCase()}${y===+todayStr().slice(0,4)?"":" "+y}`; };
+/** «oggi», «domani», «mercoledì», «30 gen»; nel passato «ieri», «3 giorni fa». Con conta: «4 giorni». */
+function quando(ds, conta){
+  const n=giorniTra(todayStr(),ds);
+  return n<-1 ? `${-n} giorni fa` : n<2 ? ["ieri","oggi","domani"][n+1] : conta ? `${n} giorni` : n<7 ? GIORNI[dow(ds)].toLowerCase() : dataBreve(ds);
+}
+const sotto = ({v,dal}) => [v.importo&&euro(v.importo), v.al&&`fino al ${dataBreve(addDays(dal,giorniTra(v.data,v.al)))}`, v.luogo, v.ripeti&&RIPETI[v.ripeti]?.toLowerCase(), v.nota].filter(Boolean).map(esc).join(" · ");
+const spunta = ({id,v,dal}) => `<button class="ck" data-segna="${esc(id)}" data-dal="${dal}" role="checkbox" aria-checked="${fatta(v,dal)}" aria-label="Fatto: ${esc(v.titolo)}">${ic("ok",22,3)}</button>`;
+const titoloVoce = ({id,v,dal}, sub=sotto({v,dal})) => `<button class="at" data-voce="${esc(id)}" data-dal="${dal}"><b>${esc(v.titolo)}</b>${sub?`<small>${sub}</small>`:""}</button>`;
+const giornoMese = ds => { const [y,m,d]=parts(ds); return `<span class="agg"><b>${pad(d)}</b>${MESI3[m-1].toLowerCase()}</span>`; };
+const preme = x => !x.f && x.dal && x.dal<=addDays(todayStr(),30) ? " pre" : "";
+const rigaFare = x => `<div class="arow fare${x.f?" fatto":""}">${spunta(x)}${titoloVoce(x,"")}<span class="aq${!x.f&&x.dal&&x.dal<todayStr()?" pre":""}">${x.f?"fatto":[x.dal&&quando(x.dal),x.v.ora].filter(Boolean).join(" ")}</span></div>`;
+const rigaScadenza = x => `<div class="arow scadenza${x.f?" fatto":""}">${giornoMese(x.dal)}${titoloVoce(x)}<span class="aq${preme(x)}">${x.f?"fatto":quando(x.dal,true)}</span>${spunta(x)}</div>`;
+const vuoto = t => `<p class="vuoto">${t}</p>`, sez = (t,n="") => `<div class="sez">${t}${n&&`<span>${n}</span>`}</div>`;
+
+/** Riquadro del lavoro di oggi: stato, attività, turno e chi porta la macchina (l'ultimo gruppo con cui ha viaggiato). */
+function cartaLavoro(ds){
+  const rec=dayRec(ds)||{}, ec=effCode(ds), cs=(ec?(ec.auto?[ec.id]:codesOf(rec)):[]).map(codeById).filter(Boolean);
+  const guida=rec.macchina?.guida, g=!guida && (!cs.length || cs.some(c=>c.lavorativo)) && Object.values(carGroups(ds)).sort((a,b)=>a.ultimoViaggio<b.ultimoViaggio?1:-1)[0];
+  const auto = guida ? `${ic("auto",18)}Guida <b>${esc(nomeP(guida))}</b>` : g ? `${g.membri.map(p=>avatar(p)).join("")}Tocca a <b>${esc(nomeP(g.prossimo))}</b>` : "";
+  return `<button class="olav" data-lavoro="${ds}"><span><b class="t">${cs.map(c=>esc(c.nome)).join(" + ")||"Giornata da segnare"}</b>${isPom(ds,rec)?`<i>Pomeriggio</i>`:""}</span>
+    ${rec.dettaglio||auto?`<span><span class="d">${esc(rec.dettaglio||"")}</span><span class="g">${auto}</span></span>`:""}</button>`;
+}
+function renderOggi(){
+  const oggi=todayStr(), [y,m,d]=parts(oggi), adesso=new Date().toTimeString().slice(0,5);
+  const impegni=(da,a)=>Object.entries(agendaTra(da,a)).sort().flatMap(([ds,l])=>l.filter(x=>x.v.tipo==="impegno").map(x=>({...x,ds})));
+  const diOggi=impegni(oggi,oggi), prossimi=diOggi.length?[]:impegni(addDays(oggi,1),addDays(oggi,30)).filter(x=>x.dal===x.ds).slice(0,3);
+  const min=t=>+t.slice(0,2)*60+ +t.slice(3);
+  const riga=x=>{ const {v}=x, inizio=x.dal===x.ds&&v.ora||"", passato=x.ds===oggi && v.ora && !v.al && (v.fine>v.ora?min(v.fine):min(v.ora)+60)<min(adesso);
+    return `<div class="arow impegno${passato?" passato":""}"><span class="ao">${inizio?`<b>${inizio}</b>${v.fine||""}`:`<b>tutto</b>il giorno`}</span><span class="ap"></span>${titoloVoce(x)}</div>`; };
+  const rigaProssimo=x=>`<div class="arow impegno">${giornoMese(x.ds)}<span class="ap"></span>${titoloVoce(x,[x.v.ora,sotto(x)].filter(Boolean).join(" · "))}<span class="aq">${x.ds<addDays(oggi,7)?quando(x.ds):""}</span></div>`;
+  // una cosa che si ripete compare il suo giorno, le altre da una settimana prima
+  const fare=aperte("fare").filter(x=>x.f || x.dal<=oggi || (!x.v.ripeti && x.dal<=addDays(oggi,7))), fatte=fare.filter(x=>x.f).length;
+  const scad=aperte("scadenza").filter(x=>x.dal<=addDays(oggi,30)).slice(0,2);
+  $("#view").innerHTML=`<div class="ag">
+    <div class="testa"><h1>${GIORNI[dow(oggi)]} ${d}<small>${MESI[m-1]} ${y}</small></h1>${_installEvt?`<button class="btn primary" id="installBtn">Installa</button>`:""}<a class="gear" href="#impostazioni" aria-label="Impostazioni">${ic("ingr")}</a></div>
+    ${cartaLavoro(oggi)}${Avvisi.striscia()}
+    ${diOggi.length?sez("Impegni",diOggi.length)+`<div class="card alist">${diOggi.map(riga).join("")}</div>`:prossimi.length?sez("Prossimi impegni")+`<div class="card alist">${prossimi.map(rigaProssimo).join("")}</div>`:""}
+    ${fare.length?sez("Da fare",`${fatte} di ${fare.length}`)+`<div class="card alist">${fare.slice(0,6).map(rigaFare).join("")}${fare.length>6?`<a class="vuoto" style="display:block" href="#elenchi">Altre ${fare.length-6}</a>`:""}</div>`:""}
+    ${scad.length?sez("Prossime scadenze")+`<div class="ascad">${scad.map(x=>{ const [,mm,dd]=parts(x.dal); return `<div class="card scadenza${x.f?" fatto":""}"><div class="sopra"><span><b>${dd}</b> ${MESI3[mm-1].toLowerCase()}</span><span class="aq${preme(x)}">${x.f?"fatto":quando(x.dal,true)}</span></div><div class="sotto">${titoloVoce(x)}${spunta(x)}</div></div>`; }).join("")}</div>`:""}
+    ${diOggi.length||prossimi.length||fare.length||scad.length?"":vuoto("Niente in agenda")}</div>`;
+}
+function renderElenchi(){
+  const F=aperte("fare"), D=aperte("scadenza"), n=F.filter(x=>!x.f).length;
+  $("#view").innerHTML=`<div class="ag"><div class="testa"><h1>Elenchi</h1></div>
+    ${sez("Da fare",n?`${n} ${n===1?"aperta":"aperte"}`:"")}<div class="card alist">${F.map(rigaFare).join("")||vuoto("Niente da fare")}</div>
+    ${sez("Scadenze")}<div class="card alist righe2">${D.map(rigaScadenza).join("")||vuoto("Nessuna scadenza")}</div></div>`;
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest("[data-segna],[data-voce],[data-lavoro]"); if(!b) return;
+  if(b.dataset.segna) segna(b.dataset.segna, b.dataset.dal);
+  else if(b.dataset.voce) openVoce(b.dataset.voce, b.dataset.dal);
+  else openDay(b.dataset.lavoro);
+});
+
+/* ---------- pagina di un impegno, di una cosa da fare o di una scadenza ---------- */
+const primaDi = (m,ora) => m===0 ? (ora?"All'ora esatta":"Lo stesso giorno") : m===1440 ? "Il giorno prima" : m===10080 ? "1 settimana prima" : m%1440===0 ? `${m/1440} giorni prima` : m===60 ? "1 ora prima" : m%60===0 ? `${m/60} ore prima` : `${m} minuti prima`;
+const avvisiPronti = v => !v.data ? [] : v.tipo==="scadenza" ? [0,4320] : v.tipo==="fare" ? [0] : v.ora ? [60] : [];
+const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl"], scadenza:["importo","fatto","fattoIl"]};
+/** Apre la voce id nella volta che comincia il giorno dal; senza id ne prepara una nuova. */
+function openVoce(id, dal, tipo){
+  const orig=S.agenda[id], oggi=todayStr(), serie=!!orig?.ripeti;
+  const v = orig ? clone(orig) : {tipo, titolo:"", data:dal||(tipo==="fare"?"":oggi)};
+  if(serie){ if(v.al) v.al=addDays(v.al,giorniTra(v.data,dal)); v.data=dal; }
+  v.avvisi = orig ? v.avvisi||[] : avvisiPronti(v);
+  let dataScelta=!!(orig||dal), avvisiScelti=!!orig, altro=false;
+  const prima=JSON.stringify(v);
+  apriPagina(`<div class="dpage" role="dialog" aria-modal="true" aria-labelledby="shT">
+    <div class="dtop"><button class="dback" id="shX" aria-label="Indietro">‹</button><h3 id="shT">${orig?"Modifica":"Nuovo"}</h3>${orig?`<button class="btn ghost dclear" id="vDel">Elimina</button>`:""}</div>
+    <div class="dbody"><div class="vtipi" id="vTipi">${Object.entries(TIPI).map(([k,n])=>`<button class="${k}" data-t="${k}">${n}</button>`).join("")}</div>
+      <input type="text" class="vtit" id="vTit" value="${esc(v.titolo)}" placeholder="Titolo" aria-label="Titolo" autocomplete="off" enterkeyhint="done">
+      <div class="vrighe" id="vRighe"></div><div class="vavv" id="vAvv"></div></div>
+    <div class="dbar vbar" id="vBar"></div></div>`);
+  const barra=()=>{ $("#vBar").innerHTML=`<button class="btn" id="shCancel">Annulla</button><button class="btn primary" id="vSave">Salva</button>`; };
+  const chiedi=(domanda,bottoni,fai)=>{ $("#vBar").innerHTML=`<p>${domanda}</p>`+bottoni.map(([k,n,c=""])=>`<button class="btn ${c}" data-q="${k}">${n}</button>`).join("");
+    $("#vBar").querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>b.dataset.q?fai(b.dataset.q):barra()); };
+  const VOLTE=[["solo","Solo questa"],["poi","Da qui in poi"],["tutti","Tutte"]];
+  const fine=msg=>{ chiudiPagina(); render(); toast(msg); };
+  const disegna=()=>{
+    const attivo=document.activeElement?.dataset?.k, T=v.tipo, giorno=ds=>{ const [y,m,d]=parts(ds); return `${GIORNI[dow(ds)].slice(0,3)} ${d} ${MESI[m-1].toLowerCase()}${y===+oggi.slice(0,4)?"":" "+y}`; };
+    const input=(k,tipo,nome)=>`<input type="${tipo}" data-k="${k}" value="${esc(v[k]||"")}" aria-label="${nome}" ${tipo==="date"?`min="2000-01-01" max="2100-12-31"`:""}>`;
+    const riga=(icona,nome,resto)=>`<label class="vriga">${ic(icona)}<span>${nome}</span>${resto}</label>`;
+    const data=(k,icona,nome,senza)=>riga(icona,nome,`<b class="${v[k]?"":"no"}">${v[k]?giorno(v[k]):senza}</b>${input(k,"date",nome)}`);
+    const testo=(k,icona,nome,altro="")=>riga(icona,nome,`<input type="text" data-k="${k}" value="${esc(k==="importo"&&v[k]?v[k].toLocaleString("it-IT",{minimumFractionDigits:2}):v[k]||"")}" placeholder="Aggiungi" aria-label="${nome}" autocomplete="off" ${altro}>`);
+    $("#vTipi").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.t===T));
+    $("#vRighe").innerHTML = data("data","cal",{impegno:"Giorno",fare:"Entro il",scadenza:"Scade il"}[T],"Aggiungi")
+      + (T==="impegno" ? data("al","al","Fino al","Aggiungi") : "")
+      + (T==="scadenza"||!v.data ? "" : riga("ora","Orario",`<b class="${v.ora||T==="impegno"?"":"no"}">${v.ora||(T==="impegno"?"Tutto il giorno":"Aggiungi")}</b>${input("ora","time","Dalle")}${T==="impegno"&&v.ora?`<b class="fine ${v.fine?"":"no"}">– ${v.fine||"fine"}${input("fine","time","Alle")}</b>`:""}`))
+      + (T==="scadenza" ? testo("importo","euro","Importo",`inputmode="decimal"`) : "")
+      + (v.data ? riga("rip","Ripeti",`<b>${RIPETI[v.ripeti||""]||"Mai"}</b><select data-k="ripeti" aria-label="Ripeti">${Object.entries(RIPETI).map(([k,n])=>`<option value="${k}" ${k===(v.ripeti||"")?"selected":""}>${n}</option>`).join("")}</select>`) : "")
+      + (T==="impegno" ? testo("luogo","luogo","Luogo") : "") + testo("nota","nota","Nota");
+    const [base,extra] = v.ora ? [[0,60,1440],[10,30,120,10080]] : [[0,1440,4320,10080],[2880,20160,43200]];
+    const scelte=[...new Set([...base,...v.avvisi,...(altro?extra:[])])].sort((a,b)=>a-b);
+    $("#vAvv").innerHTML = !v.data ? "" : `<span>${ic("avviso",18)}Avvisami${v.ora?"":` <i>alle 9:00</i>`}</span><div class="chips">${scelte.map(m=>`<button class="chip" data-m="${m}" aria-pressed="${v.avvisi.includes(m)}">${primaDi(m,v.ora)}</button>`).join("")}${altro?"":`<button class="chip" data-m="altro">Altro</button>`}</div>`;
+    if(attivo) $(`#vRighe [data-k="${attivo}"]`)?.focus();
+  };
+  const cambia=()=>{ if(!avvisiScelti) v.avvisi=avvisiPronti(v); else if(!v.ora) v.avvisi=v.avvisi.filter(m=>m%1440===0); disegna(); };
+  $("#vTipi").onclick=e=>{ const b=e.target.closest("[data-t]"); if(!b) return; v.tipo=b.dataset.t; if(v.tipo==="scadenza") delete v.ora; if(!dataScelta || (!v.data && v.tipo!=="fare")) v.data = v.tipo==="fare" ? "" : v.data||oggi; cambia(); };
+  $("#vRighe").oninput=e=>{ if(e.target.type==="text") v[e.target.dataset.k]=e.target.value; };
+  $("#vRighe").onchange=e=>{ const k=e.target.dataset.k; if(e.target.type==="text") return;
+    if(k==="data"){ dataScelta=true; if(v.al) v.al = v.data&&e.target.value ? addDays(v.al,giorniTra(v.data,e.target.value)) : ""; }
+    v[k]=e.target.value; cambia(); };
+  $("#vAvv").onclick=e=>{ const b=e.target.closest("[data-m]"); if(!b) return; if(b.dataset.m==="altro") altro=true;
+    else { const m=+b.dataset.m; avvisiScelti=true; v.avvisi=v.avvisi.includes(m)?v.avvisi.filter(x=>x!==m):[...v.avvisi,m]; } disegna(); };
+  $("#vTit").onkeydown=e=>{ if(e.key==="Enter") e.target.blur(); };
+  /** La voce da salvare: solo i campi che servono al suo tipo, senza quelli vuoti. */
+  const pulita=()=>{ const n={...v, titolo:$("#vTit").value.trim()};
+    if(typeof n.importo==="string"){ const [,i,c]=n.importo.replace(/[^\d.,]/g,"").match(/^(.*?)(?:[.,](\d{1,2}))?$/); n.importo=+`${i.replace(/[.,]/g,"")||0}.${c||0}`; }
+    for(const k of ["al","ora","fine","luogo","importo","fatto","fattoIl"]) if(!CAMPI[n.tipo].includes(k)) delete n[k];
+    if(!n.data) for(const k of ["ora","ripeti","avvisi"]) delete n[k];
+    if(n.al<=n.data) delete n.al; if(!n.ora) delete n.fine; if(!n.ripeti) for(const k of ["fino","salta"]) delete n[k];
+    for(const k of Object.keys(n)) if(!n[k] || n[k].length===0) delete n[k];
+    return n; };
+  const salva=quali=>{ const n=pulita();
+    if(quali==="tutti"){ const g=giorniTra(dal,n.data), sposta=ds=>addDays(ds,g);  // si sposta tutta la serie degli stessi giorni
+      n.data=sposta(orig.data); if(n.al) n.al=addDays(n.al,giorniTra(dal,orig.data)); if(n.fino) n.fino=sposta(n.fino); if(n.fatto) n.fatto=sposta(n.fatto); if(n.salta) n.salta=n.salta.map(sposta); }
+    else if(quali){ togliVolte(id,dal,quali); id=null;
+      if(quali==="solo") for(const k of ["ripeti","fino","salta"]) delete n[k];
+      if(!n.ripeti && n.fatto){ if(fatta(orig,dal)) n.fatto=n.data||oggi; else { delete n.fatto; delete n.fattoIl; } } }
+    salvaVoce(id||nuovoId(),n);
+    if(UI.tab==="calendario" && n.data){ const ds=quali==="tutti"?addDays(n.data,giorniTra(orig.data,dal)):n.data; [UI.year,UI.month]=parts(ds); UI.sel=ds; }
+    fine("Salvato"); };
+  $("#modal .dpage").onclick=e=>{ const q=e.target.closest("#shX,#shCancel,#vSave,#vDel")?.id; if(!q) return;
+    if(q==="vDel") return chiedi(serie?"Quali elimino?":"Lo elimino?", serie?VOLTE:[["","No"],["tutti","Elimina","danger solid"]], k=>{ togliVolte(id,dal,k); fine("Eliminato"); });
+    if(q!=="vSave") return chiudiPagina();
+    if(!$("#vTit").value.trim()){ toast("Scrivi un titolo"); $("#vTit").focus(); return; }
+    if(!v.data && v.tipo!=="fare"){ toast("Scegli il giorno"); return; }
+    if(orig && JSON.stringify({...v,titolo:$("#vTit").value.trim()})===prima) return chiudiPagina();
+    if(serie && v.ripeti && v.data) chiedi("Quali modifico?",VOLTE,salva); else salva(serie?"poi":""); };  // tolta la ripetizione: le volte passate restano
+  barra(); disegna(); if(!orig) $("#vTit").focus();
+}
+
+/* ============================ TURNO MACCHINE ============================ */
+function colleghi(){ return (S.config.macchina?.colleghi||[]).filter(c=>c.nome); }
+function persona(id){ return id==="io" ? (S.config.macchina?.io||{nome:"Denny"}) : ((S.config.macchina?.colleghi||[]).find(c=>c.id===id) || {nome:"?"}); }
+function nomeP(id){ return persona(id).nome || "?"; }
+/** Foto tonda della persona, o l'iniziale se non c'è la foto. */
+function avatar(id, cls=""){ const p=persona(id); return p.foto ? `<img class="av foto ${cls}" src="${esc(p.foto)}" alt="">` : `<span class="av ${cls}" aria-hidden="true">${esc((p.nome||"?").trim().charAt(0).toUpperCase())}</span>`; }
+/** Ritaglia l'immagine al centro, la riduce a 160×160 e la restituisce come WebP, mantenendo la trasparenza. */
+function fotoTonda(file){ return new Promise((ok,ko)=>{ const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{ const n=160, cv=document.createElement("canvas"); cv.width=cv.height=n; const k=Math.min(img.width,img.height);
+    cv.getContext("2d").drawImage(img,(img.width-k)/2,(img.height-k)/2,k,k,0,0,n,n); URL.revokeObjectURL(url);
+    let u=cv.toDataURL("image/webp",0.85); if(!u.startsWith("data:image/webp")) u=cv.toDataURL("image/png"); ok(u); };
+  img.onerror=()=>{ URL.revokeObjectURL(url); ko(new Error("immagine non leggibile")); }; img.src=url; }); }
+function gruppoKey(con){ return ["io",...[...con].sort()].join(","); }
+/** Ogni combinazione di persone ha il suo conto, indipendente dalle altre.
+ *  In _tutti ci sono le guide di ognuno su tutti i gruppi, usate solo per decidere a parità. */
+function carGroups(primaDi){
+  const G={}, days=[], T={guide:{}, ultima:{}};
+  for(const y of Object.keys(S.anni)) for(const [ds,r] of Object.entries(S.anni[y].giorni))
+    if(r.macchina?.con?.length && r.macchina.guida && (!primaDi || ds<primaDi)) days.push([ds,r.macchina]);
+  days.sort((a,b)=>a[0]<b[0]?-1:1);
+  for(const [ds,m] of days){
+    const k=gruppoKey(m.con), g=G[k] ||= {key:k, membri:k.split(","), guide:{}, ultima:{}, viaggi:0, ultimoViaggio:null};
+    g.membri.forEach(p=>g.guide[p] ||= 0);
+    if(g.membri.includes(m.guida)){ g.guide[m.guida]++; g.ultima[m.guida]=ds; }
+    T.guide[m.guida]=(T.guide[m.guida]||0)+1; T.ultima[m.guida]=ds;
+    g.viaggi++; g.ultimoViaggio=ds;
+  }
+  for(const g of Object.values(G)) g.prossimo=turnoDi(g, g.membri, T);
+  Object.defineProperty(G,"_tutti",{value:T,enumerable:false});
+  return G;
+}
+/** Tocca a chi ha guidato meno in quel gruppo. A parità: chi non guida in quel gruppo da più tempo,
+ *  poi chi non guida da più tempo in assoluto, poi chi ha guidato meno in totale. */
+function turnoDi(g, membri, T){
+  const n=p=>g?.guide[p]||0, u=p=>g?.ultima[p]||"", ut=p=>T?.ultima[p]||"", nt=p=>T?.guide[p]||0;
+  const cmp=(x,y)=>x<y?-1:x>y?1:0;
+  return [...membri].sort((a,b)=>(n(a)-n(b)) || cmp(u(a),u(b)) || cmp(ut(a),ut(b)) || (nt(a)-nt(b)))[0];
+}
+
+/* ============================ REPORT ============================ */
+function reportRange(){
+  const R=UI.rep, ys=yearsList(true), oggi=todayStr();
+  if(R.anno==null || !ys.includes(R.anno)) R.anno = ys.includes(+oggi.slice(0,4)) ? +oggi.slice(0,4) : ys[ys.length-1];
+  if(R.mese==null) R.mese = +oggi.slice(5,7);
+  if(R.tipo==="anno") return [ymd(R.anno,1,1), ymd(R.anno,12,31)];
+  if(R.tipo==="mese") return [ymd(R.anno,R.mese,1), ymd(R.anno,R.mese,dim(R.anno,R.mese))];
+  const da = R.da || S.config.dataInizio, a = R.a || oggi;
+  return da<=a ? [da,a] : [a,da];
+}
+function renderReport(){
+  const R=UI.rep, [da0,a]=reportRange(), ys=yearsList(true), oggi=todayStr();
+  const st = stats(da0,a), da=st.da;
+  const L = congedoLedger();
+  const fine = a<oggi ? a : oggi;
+  const resFine = L.at(fine), resIni = L.at(addDays(da,-1) < S.config.dataInizio ? S.config.dataInizio : addDays(da,-1));
+  const accrIn = Object.entries(S.config.parametri).filter(([y,p])=>+y>+S.config.dataInizio.slice(0,4) && ymd(+y,1,1)>=da && ymd(+y,1,1)<=a).reduce((s,[y,p])=>s+(+p.congedoSpettante||0),0);
+  // permessi: disponibilità degli anni coinvolti
+  const PP = permessiPeriodo(da,a);
+  const curY=+oggi.slice(0,4), curM=+oggi.slice(5,7);
+  const pCur = (ymd(curY,curM,1)<=a && oggi>=da) ? permessiMese(curY,curM) : null;
+  const periodo = R.tipo==="anno" ? `Anno ${R.anno}` : R.tipo==="mese" ? `${MESI[R.mese-1]} ${R.anno}` : `Dal ${fmtDate(da)} al ${fmtDate(a)}`;
+
+  let h = `<div class="card" style="margin-bottom:14px;padding:12px"><div class="row">
+    <div class="row" role="group" aria-label="Periodo">${["mese","anno","intervallo"].map(t=>`<button class="btn sm ${R.tipo===t?"primary":""}" data-rt="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div>
+    ${R.tipo==="mese"?`<select id="rMese" aria-label="Mese">${MESI.map((n,i)=>`<option value="${i+1}" ${i+1===R.mese?"selected":""}>${n}</option>`).join("")}</select>`:""}
+    ${R.tipo!=="intervallo"?`<select id="rAnno" aria-label="Anno">${ys.map(y=>`<option ${y===R.anno?"selected":""}>${y}</option>`).join("")}</select>`:""}
+    ${R.tipo==="intervallo"?`<label class="small">dal <input type="date" id="rDa" value="${esc(R.da||S.config.dataInizio)}" min="${S.config.dataInizio}"></label><label class="small">al <input type="date" id="rA" value="${esc(R.a||oggi)}"></label>`:""}
+  </div><p class="small muted" style="margin:8px 0 0">${esc(periodo)} · dati dal ${fmtDate(da)} al ${fmtDate(a)}${a>oggi?" (giorni futuri esclusi dai conteggi automatici)":""}</p></div>`;
+
+  h += `<div class="tiles" style="margin-bottom:14px">
+    <div class="tile"><span>Giornate lavorate</span><b>${st.lavorate}</b><small>di cui ${st.trasferte} in trasferta</small></div>
+    <div class="tile"><span>Straordinari</span><b>${fmtHM(st.straordMin)}</b><small>saldo semestre in corso ${fmtHM(semestre(semKey(oggi)).saldo)}</small></div>
+    <div class="tile"><span>Congedo usato</span><b>${st.congedo}</b><small>residuo ${tot(resFine)} giorni</small></div>
+    <div class="tile"><span>Turni pomeridiani</span><b>${st.turniPomLav}</b><small>lavorati su ${st.turniPom} in calendario</small></div>
+  </div>`;
+
+  const mk = Object.keys(st.mesi).sort();
+  h += `<div class="rgrid">`;
+  // Presenze
+  const lav = S.config.codici.filter(c=>c.lavorativo && st.perCodice[c.id]).sort((x,y)=>st.perCodice[y.id]-st.perCodice[x.id]);
+  const maxC = Math.max(1,...lav.map(c=>st.perCodice[c.id]));
+  h += `<section class="card"><h2>Presenze</h2>
+    ${mk.length>1?barChart(mk.map(k=>({l:MESI3[+k.slice(5)-1]+(mk.length>12?" "+k.slice(2,4):""), v:st.mesi[k].lavorate, t:`${MESI[+k.slice(5)-1]} ${k.slice(0,4)}: ${st.mesi[k].lavorate} giornate lavorate`})),"giornate"):""}
+    <div class="hbar" style="margin-top:12px">${lav.map(c=>`<span>${esc(c.nome)}</span><div class="track"><div class="fill" style="--c:${esc(c.colore)};width:${st.perCodice[c.id]/maxC*100}%"></div></div><b>${st.perCodice[c.id]}</b>`).join("") || `<span class="muted">Nessuna presenza nel periodo</span>`}</div>
+  </section>`;
+  // Straordinari
+  h += `<section class="card"><h2>Straordinari</h2>
+    <dl class="kv"><dt>Maturato nel periodo</dt><dd>${fmtHM(st.straordMin)}</dd><dt>Giornate con straordinario</dt><dd>${st.straordGiorni.length}</dd>
+      <dt>Flessibilità usata</dt><dd>${fmtHM(st.flexMin)}</dd><dt>Giornate di flessibilità</dt><dd>${st.flexGiorni.length}</dd></dl>
+    <p class="small muted" style="margin:10px 0 6px">Saldo per semestre = straordinario maturato meno flessibilità usata. Il 1° gennaio e il 1° luglio il conteggio riparte da zero; lo storico dei semestri chiusi resta qui.</p>
+    <div class="semlist">${semestriTra(da,a).map(k=>{const x=semestre(k);return `<div class="sem"><div class="row" style="justify-content:space-between"><b>${x.nome}</b><span class="pill" style="--c:${x.chiuso?"var(--muted)":"var(--good)"}">${x.chiuso?"chiuso":"in corso"}</span></div>
+      <dl class="kv"><dt>Maturato</dt><dd>${fmtHM(x.maturato)}</dd><dt>Flessibilità usata</dt><dd>${fmtHM(x.flex)}</dd><dt>${x.chiuso?"Saldo a fine semestre":"Saldo disponibile"}</dt><dd class="${x.saldo<0?"bad":""}">${fmtHM(x.saldo)}</dd></dl></div>`}).join("")}</div>
+    ${mk.length>1&&st.straordMin?barChart(mk.map(k=>({l:MESI3[+k.slice(5)-1]+(mk.length>12?" "+k.slice(2,4):""), v:st.mesi[k].straordMin/60, lab:st.mesi[k].straordMin?fmtHM(st.mesi[k].straordMin):"", t:`${MESI[+k.slice(5)-1]} ${k.slice(0,4)}: ${fmtOre(st.mesi[k].straordMin)}`})),"ore"):""}
+    ${st.straordGiorni.length?`<details style="margin-top:10px"><summary class="small" style="cursor:pointer">Giornate che hanno generato straordinario</summary><div class="tscroll"><table><tr><th>Data</th><th>Attività</th><th class="n">Ore</th></tr>
+      ${st.straordGiorni.map(ds=>{const r=dayRec(ds);return `<tr><td>${fmtDate(ds)}</td><td>${esc(r.dettaglio||"")}</td><td class="n">${fmtHM(r.straordinarioMin)}</td></tr>`}).join("")}</table></div></details>`:""}
+    ${st.flexGiorni.length?`<details style="margin-top:6px"><summary class="small" style="cursor:pointer">Giornate con flessibilità</summary><div class="tscroll"><table><tr><th>Data</th><th>Attività</th><th class="n">Ore</th></tr>
+      ${st.flexGiorni.map(ds=>{const r=dayRec(ds);return `<tr><td>${fmtDate(ds)}</td><td>${esc(r.dettaglio||"")}</td><td class="n">${fmtHM(r.flessibilitaMin)}</td></tr>`}).join("")}</table></div></details>`:""}
+  </section>`;
+  // Congedo
+  const cyP=+oggi.slice(0,4), spMancante = cyP>+S.config.dataInizio.slice(0,4) && !(+S.config.parametri[cyP]?.congedoSpettante);
+  h += `<section class="card"><h2>Congedo (ferie)</h2>
+    ${spMancante?`<p class="notice warn small" style="margin:0 0 10px">Il congedo spettante del ${cyP} non è impostato: il residuo non lo comprende. Impostalo in Impostazioni → Parametri annuali.</p>`:""}
+    <dl class="kv"><dt>Residuo a inizio periodo</dt><dd>${tot(resIni)}</dd>
+    ${accrIn?`<dt>Spettanza accreditata nel periodo</dt><dd>+${accrIn}</dd>`:""}
+    <dt>Disponibile nel periodo</dt><dd>${tot(resIni)+accrIn}</dd>
+    <dt>Utilizzato nel periodo</dt><dd>${st.congedo}</dd>
+    <dt>Residuo al ${fmtDate(fine)}</dt><dd>${tot(resFine)}</dd></dl>
+    <p class="small muted" style="margin:10px 0 6px">Residuo per anno di maturazione (si consuma prima il più vecchio)</p>
+    <div class="chips">${Object.entries(resFine).sort().map(([k,v])=>`<span class="pill">${k}: <b>${v}</b></span>`).join("")}</div>
+  </section>`;
+  // Permessi e assenze
+  h += `<section class="card"><h2>Permessi e altre voci</h2>
+    <dl class="kv">${R.tipo!=="anno"?`<dt>Permessi spettanti al mese</dt><dd>${fmtOre(permOreMese(+a.slice(0,4))*60)}</dd>`:""}
+    <dt>${R.tipo==="anno"?"Permessi spettanti":`Spettanti nel periodo (${PP.mesi} ${PP.mesi===1?"mese":"mesi"})`}</dt><dd>${fmtHM(PP.spettanti)}</dd>
+    <dt>Usati nel periodo</dt><dd>${fmtHM(PP.usati)}</dd>
+    ${pCur && R.tipo!=="anno"?`<dt>Ancora disponibili a ${MESI[curM-1].toLowerCase()}</dt><dd>${fmtHM(pCur.residui)}</dd>`:""}
+    <dt>Non usati e azzerati</dt><dd>${fmtHM(PP.persi)}</dd>
+    <dt>Malattia</dt><dd>${st.malattia} giorni</dd><dt>Riposi</dt><dd>${st.riposi} giorni</dd><dt>Festività</dt><dd>${st.festivi} giorni</dd><dt>Turni pomeridiani in calendario</dt><dd>${st.turniPom}</dd>
+    <dt>Giorni senza registrazione</dt><dd class="${st.vuoti.length?"warn":""}">${st.vuoti.length}</dd></dl>
+    ${st.vuoti.length?`<p class="small muted" style="margin:8px 0 0">${st.vuoti.map(d=>fmtDate(d)).join(", ")}</p>`:""}
+  </section>`;
+  h += `</div>`;
+  // Andamento mensile
+  if(mk.length>1) h += `<section class="card" style="margin-top:14px"><h2>Andamento mensile</h2><div class="tscroll"><table>
+    <tr><th>Mese</th><th class="n">Lavorate</th><th class="n">Trasferte</th><th class="n">Congedo</th><th class="n">Malattia</th><th class="n">Straord.</th><th class="n">Flessib.</th><th class="n">Permessi</th><th class="n">Turni pom.</th></tr>
+    ${mk.map(k=>{const M=st.mesi[k];return `<tr><td>${MESI[+k.slice(5)-1]} ${k.slice(0,4)}</td><td class="n">${M.lavorate}</td><td class="n">${M.trasferte}</td><td class="n">${M.congedo}</td><td class="n">${M.malattia}</td><td class="n">${fmtHM(M.straordMin)}</td><td class="n">${fmtHM(M.flexMin)}</td><td class="n">${fmtHM(M.permessoMin)} / ${fmtHM(permessiMese(+k.slice(0,4),+k.slice(5,7)).spettanti)}</td><td class="n">${M.turniPom}</td></tr>`}).join("")}
+    <tr><th>Totale</th><th class="n">${st.lavorate}</th><th class="n">${st.trasferte}</th><th class="n">${st.congedo}</th><th class="n">${st.malattia}</th><th class="n">${fmtHM(st.straordMin)}</th><th class="n">${fmtHM(st.flexMin)}</th><th class="n">${fmtHM(st.permessoMin)}</th><th class="n">${st.turniPom}</th></tr>
+  </table></div></section>`;
+  // Turno macchine: conto separato per ogni gruppo
+  { const G=Object.values(carGroups()).sort((a,b)=>a.ultimoViaggio<b.ultimoViaggio?1:-1);
+    if(G.length) h += `<section class="card" style="margin-top:14px"><h2>Turno macchine</h2><div class="cargroups">${G.map(g=>`<div class="cgrp">
+      <div class="cgh"><b>${g.membri.map(p=>esc(nomeP(p))).join(" · ")}</b><span class="small muted">${g.viaggi} ${g.viaggi===1?"viaggio":"viaggi"}</span></div>
+      <div class="cgm">${g.membri.map(p=>`<span class="${p===g.prossimo?"next":""}">${avatar(p)}${esc(nomeP(p))} <b>${g.guide[p]||0}</b></span>`).join("")}</div>
+      <div class="small">Prossimo: <b>${esc(nomeP(g.prossimo))}</b></div></div>`).join("")}</div></section>`; }
+  // Mezzi
+  const mz = Object.entries(st.mezzi).sort((x,y)=>y[1]-x[1]);
+  if(mz.length){ const mx=mz[0][1]; h += `<section class="card" style="margin-top:14px"><h2>Mezzi su cui hai lavorato</h2><div class="hbar">${mz.slice(0,12).map(([k,v])=>`<span>${esc(k)}</span><div class="track"><div class="fill" style="width:${v/mx*100}%"></div></div><b>${v}</b>`).join("")}</div>${mz.length>12?`<p class="small muted" style="margin:8px 0 0">Altri ${mz.length-12} mezzi con meno interventi.</p>`:""}</section>`; }
+  $("#view").innerHTML = h;
+  document.querySelectorAll("[data-rt]").forEach(b=>b.onclick=()=>{ R.tipo=b.dataset.rt; renderReport(); });
+  $("#rAnno") && ($("#rAnno").onchange=e=>{ R.anno=+e.target.value; renderReport(); });
+  $("#rMese") && ($("#rMese").onchange=e=>{ R.mese=+e.target.value; renderReport(); });
+  $("#rDa") && ($("#rDa").onchange=e=>{ R.da=e.target.value; renderReport(); });
+  $("#rA") && ($("#rA").onchange=e=>{ R.a=e.target.value; renderReport(); });
+  bindTips();
+}
+function barChart(data, unit){
+  const W=Math.max(320, data.length*34), H=170, pl=8, pr=8, pt=18, pb=24;
+  const max = Math.max(...data.map(d=>d.v), 0);
+  const nice = max<=0?1: (()=>{ const p=Math.pow(10,Math.floor(Math.log10(max))); const n=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=max); return n; })();
+  const bw = (W-pl-pr)/data.length, barW=Math.min(26, bw-6);
+  const yv = v=> pt + (H-pt-pb)*(1-v/nice);
+  let s = `<div class="tscroll"><svg class="chart" viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W,320)}px" role="img" aria-label="Grafico per mese (${unit})">`;
+  s += `<line x1="${pl}" x2="${W-pr}" y1="${yv(0)}" y2="${yv(0)}"/><line x1="${pl}" x2="${W-pr}" y1="${yv(nice/2)}" y2="${yv(nice/2)}" stroke-dasharray="2 3"/>`;
+  s += `<text x="${W-pr}" y="${yv(nice/2)-4}" text-anchor="end">${unit==="ore"?nice/2+" h":nice/2}</text>`;
+  data.forEach((d,i)=>{
+    const x = pl + i*bw + (bw-barW)/2, y=yv(d.v), h=Math.max(0,yv(0)-y);
+    if(h>0) s += `<path d="M${x},${yv(0)} v${-(h-Math.min(4,h))} q0,-${Math.min(4,h)} ${Math.min(4,h)},-${Math.min(4,h)} h${barW-2*Math.min(4,h)} q${Math.min(4,h)},0 ${Math.min(4,h)},${Math.min(4,h)} v${h-Math.min(4,h)} z" fill="var(--accent)"/>`;
+    s += `<rect class="hit" data-tip="${esc(d.t)}" x="${pl+i*bw}" y="${pt}" width="${bw}" height="${H-pt-pb}" fill="transparent"/>`;
+    const lab = d.lab!=null ? d.lab : (d.v? String(Math.round(d.v)) : "");
+    if(lab) s += `<text class="v" x="${x+barW/2}" y="${y-4}" text-anchor="middle">${esc(lab)}</text>`;
+    s += `<text x="${x+barW/2}" y="${H-7}" text-anchor="middle">${esc(d.l)}</text>`;
+  });
+  return s+`</svg></div>`;
+}
+function bindTips(){
+  const tip=$("#tip");
+  document.querySelectorAll("[data-tip]").forEach(el=>{
+    const show=e=>{ tip.textContent=el.dataset.tip; tip.hidden=false; const p=e.touches?e.touches[0]:e; tip.style.left=Math.min(p.clientX+12, innerWidth-tip.offsetWidth-8)+"px"; tip.style.top=(p.clientY-34)+"px"; };
+    el.addEventListener("mousemove",show); el.addEventListener("touchstart",show,{passive:true});
+    el.addEventListener("mouseleave",()=>tip.hidden=true);
+  });
+}
+document.addEventListener("touchstart",e=>{ if(!e.target.closest("[data-tip]")) $("#tip").hidden=true; },{passive:true});
+
+/* ============================ IMPOSTAZIONI ============================ */
+const SEZ = [["avvisi","Avvisi"],["codici","Codici"],["anni","Anni"],["parametri","Parametri annuali"],["backup","Backup e dati"],["excel","Excel e CSV"],["dati","Gestione dati"],["macchine","Turno macchine"],["generali","Turno pomeridiano e aspetto"],["reset","Ripristina applicazione"]];
+function renderSettings(){
+  if(!Avvisi.possibili() && UI.setSec==="avvisi") UI.setSec="codici";
+  let h = `<div class="testa" style="padding-bottom:12px"><h1>Impostazioni</h1></div>${_installEvt?`<div class="card row" style="justify-content:space-between;margin-bottom:14px"><span><b>Installa l'app</b><br><span class="small muted">Si apre dalla schermata Home, a schermo intero.</span></span><button class="btn primary" id="installBtn">Installa</button></div>`:""}<div class="set"><nav class="setnav" aria-label="Sezioni impostazioni">${SEZ.filter(([k])=>k!=="avvisi"||Avvisi.possibili()).map(([k,n])=>`<button data-s="${k}" aria-current="${UI.setSec===k}">${n}</button>`).join("")}</nav><div id="setBody" class="stack" style="min-width:0"></div></div>`;
+  $("#view").innerHTML = h;
+  document.querySelectorAll(".setnav button").forEach(b=>b.onclick=()=>{ UI.setSec=b.dataset.s; renderSettings(); });
+  ({avvisi:setAvvisi, codici:setCodici, anni:setAnni, parametri:setParametri, backup:setBackup, excel:setExcel, dati:setDati, macchine:setMacchine, generali:setGenerali, reset:setReset})[UI.setSec]();
+}
+function setAvvisi(){
+  const acceso=S.config.avvisi && Avvisi.qui;
+  $("#setBody").innerHTML = !Cloud.user ? cloudCard() : `<div class="card"><h2>Avvisi</h2>
+    ${Avvisi.err?`<p class="notice bad" style="margin:0 0 12px">${esc(Avvisi.err)}</p>`:""}
+    <p style="margin:0 0 12px">${Avvisi.inProva() || (acceso?"Attivi su questo dispositivo, anche ad app chiusa.":"Spenti su questo dispositivo.")}</p>
+    <div class="row">${acceso?`<button class="btn primary" id="avProva">Manda una prova</button><button class="btn" id="avOff">Spegni</button>`:`<button class="btn primary" id="avOn">Attiva</button>`}</div></div>`;
+}
+const CATS = ["Presenza","Trasferta","Formazione","Congedo","Malattia","Riposo","Festività","Permesso","Altro"];
+function setCodici(){
+  const u = usage();
+  const cats = [...new Set([...CATS, ...S.config.codici.map(c=>c.categoria)])];
+  $("#setBody").innerHTML = `<div class="card"><h2>Codici</h2>
+    <p class="small muted" style="margin:0 0 10px">Ricavati dal tuo calendario. Rinominare un codice non cambia le giornate già registrate: restano collegate al codice. Un codice già usato si può solo disattivare.</p>
+    <div class="tscroll"><table class="codes"><tr><th>Colore</th><th>Nome</th><th>Sigla</th><th>Categoria</th><th title="Conta come giornata lavorata">Lavorativo</th><th title="Scala il saldo del congedo">Scala congedo</th><th>Valore</th><th>Attivo</th><th class="n">Usato</th><th></th></tr>
+    ${S.config.codici.map((c,i)=>`<tr data-i="${i}">
+      <td><input type="color" data-k="colore" value="${esc(c.colore)}" aria-label="Colore di ${esc(c.nome)}"></td>
+      <td><input type="text" data-k="nome" value="${esc(c.nome)}" aria-label="Nome"></td>
+      <td><input type="text" data-k="sigla" value="${esc(c.sigla||"")}" style="min-width:56px;width:64px" aria-label="Sigla"></td>
+      <td><select data-k="categoria" aria-label="Categoria">${cats.map(k=>`<option ${k===c.categoria?"selected":""}>${esc(k)}</option>`).join("")}</select></td>
+      <td><input type="checkbox" data-k="lavorativo" ${c.lavorativo?"checked":""} aria-label="Lavorativo"></td>
+      <td><input type="checkbox" data-k="scalaCongedo" ${c.scalaCongedo?"checked":""} aria-label="Scala congedo"></td>
+      <td><input type="number" data-k="valore" value="${c.valore??""}" step="0.5" style="width:58px" placeholder="—" aria-label="Valore"></td>
+      <td><input type="checkbox" data-k="attivo" ${c.attivo?"checked":""} aria-label="Attivo"></td>
+      <td class="n">${u[c.id]||0}</td>
+      <td><button class="btn sm danger" data-del="${i}" ${u[c.id]?"disabled title=\"Già usato: disattivalo invece di eliminarlo\"":""}>Elimina</button></td></tr>`).join("")}
+    </table></div>
+    <div class="row" style="margin-top:12px"><input type="text" id="newCode" placeholder="Nome del nuovo codice" class="grow" style="max-width:260px"><select id="newCat">${cats.map(k=>`<option>${esc(k)}</option>`).join("")}</select><button class="btn primary" id="addCode">Aggiungi codice</button></div>
+    <p class="small muted" style="margin:10px 0 0">Valore: quantità facoltativa associata al codice (ad esempio ore). Turno pomeridiano, straordinario, flessibilità e permesso si registrano dentro la giornata.</p></div>`;
+  $("#setBody").querySelectorAll("tr[data-i] [data-k]").forEach(inp=>inp.onchange=()=>{
+    const c = S.config.codici[+inp.closest("tr").dataset.i], k=inp.dataset.k;
+    if(inp.type==="checkbox") c[k]=inp.checked;
+    else if(k==="valore") { if(inp.value==="") delete c.valore; else c.valore=+inp.value; }
+    else if(k==="nome"){ if(!inp.value.trim()){ inp.value=c.nome; return; } c.nome=inp.value.trim(); }
+    else c[k]=inp.value;
+    Store.touch("config"); toast("Codice aggiornato");
+  });
+  $("#setBody").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ const i=+b.dataset.del; const c=S.config.codici[i]; if(usage()[c.id]) return; S.config.codici.splice(i,1); Store.touch("config"); setCodici(); toast(`Codice «${c.nome}» eliminato`); });
+  $("#addCode").onclick=()=>{ const n=$("#newCode").value.trim(); if(!n) return;
+    let id=slug(n), k=2; while(codeById(id)) id=slug(n)+"_"+k++;
+    const cat=$("#newCat").value;
+    S.config.codici.push({id, nome:n, categoria:cat, colore:"#6E7F91", lavorativo:["Presenza","Trasferta","Formazione"].includes(cat), attivo:true, scalaCongedo: cat==="Congedo"});
+    Store.touch("config"); setCodici(); toast(`Codice «${n}» aggiunto`); };
+}
+function setAnni(){
+  const ys = yearsList(true), next = Math.max(...ys)+1;
+  const rows = ys.map(y=>{ const g=S.anni[y]?.giorni||{}; const n=Object.values(g).filter(r=>r.codice).length; const a=S.config.anniArchiviati.includes(y);
+    const first = y===+S.config.dataInizio.slice(0,4) ? fmtDate(S.config.dataInizio) : fmtDate(ymd(y,1,1));
+    const leap = (y%4===0&&y%100!==0)||y%400===0;
+    return `<tr><td><b>${y}</b>${leap?` <span class="small muted">bisestile</span>`:""}</td><td>${first} → ${fmtDate(ymd(y,12,31))}</td><td class="n">${n}</td><td>${a?`<span class="pill">Archiviato</span>`:`<span class="pill" style="--c:var(--good)">Attivo</span>`}</td>
+    <td><button class="btn sm" data-arch="${y}">${a?"Ripristina":"Archivia"}</button></td></tr>`; }).join("");
+  const prevSp = S.config.parametri[next-1]?.congedoSpettante ?? "";
+  $("#setBody").innerHTML = `<div class="card"><h2>Anni</h2><div class="tscroll"><table><tr><th>Anno</th><th>Periodo</th><th class="n">Giornate registrate</th><th>Stato</th><th></th></tr>${rows}</table></div>
+    <p class="small muted" style="margin:10px 0 0">Un anno archiviato resta nei report e nei residui ma non compare nel calendario.</p></div>
+    <div class="card"><h2>Aggiungi anno</h2>
+    <p class="small muted" style="margin:0 0 10px">Il calendario del nuovo anno viene creato con i giorni e le settimane corrette. Le presenze dell'anno precedente non vengono copiate; i residui di congedo e permessi passano da soli all'anno nuovo.</p>
+    <div class="row"><label class="f">Anno<input type="number" id="nyY" value="${next}" style="width:100px"></label>
+    <label class="f">Congedo spettante (giorni)<input type="number" id="nySp" value="${esc(prevSp)}" min="0" style="width:130px"></label>
+    <label class="f">Permessi al mese (ore)<input type="number" id="nyP" value="${permOreMese(next-1)}" min="0" step="0.5" style="width:130px"></label>
+    <button class="btn primary" id="addYear" style="align-self:flex-end">Crea anno</button></div>
+    <p class="small muted" style="margin:8px 0 0">Il congedo spettante è precompilato con il valore dell'anno prima: controllalo con la tua busta paga prima di confermare.</p></div>`;
+  $("#setBody").querySelectorAll("[data-arch]").forEach(b=>b.onclick=()=>{ const y=+b.dataset.arch, A=S.config.anniArchiviati; const i=A.indexOf(y); if(i>=0) A.splice(i,1); else A.push(y); Store.touch("config"); setAnni(); });
+  $("#addYear").onclick=()=>{ const y=+$("#nyY").value; if(!(y>=2000&&y<=2100)){ toast("Inserisci un anno valido"); return; }
+    if(S.anni[y]){ toast(`L'anno ${y} esiste già`); return; }
+    if(ymd(y,12,31)<S.config.dataInizio){ toast("Il registro inizia il "+fmtDate(S.config.dataInizio)); return; }
+    S.anni[y]={giorni:{}}; S.config.parametri[y]={congedoSpettante:+$("#nySp").value||0, permessiMensiliOre:+$("#nyP").value||0, note:""};
+    Store.touch("anno:"+y); Store.touch("config"); setAnni(); toast(`Anno ${y} creato`); };
+}
+function setParametri(){
+  const ys=yearsList(true); UI.parY ||= +todayStr().slice(0,4); if(!ys.includes(UI.parY)) UI.parY=ys[ys.length-1];
+  const y=UI.parY, p = S.config.parametri[y] ||= {congedoSpettante:0, permessiMensiliOre:4, note:""};
+  const L=congedoLedger(), sy=+S.config.dataInizio.slice(0,4);
+  const ini = L.yearStart[y]||{};
+  const st = stats(ymd(y,1,1), ymd(y,12,31));
+  const resOggi = L.at(todayStr()<ymd(y,12,31)?todayStr():ymd(y,12,31));
+  const avvio = Object.entries(S.config.congedoAvvio).sort();
+  $("#setBody").innerHTML = `<div class="card"><div class="row" style="justify-content:space-between"><h2>Parametri annuali</h2>
+    <select id="parY" aria-label="Anno">${ys.map(v=>`<option ${v===y?"selected":""}>${v}</option>`).join("")}</select></div>
+    <div class="row" style="align-items:flex-end">
+      <label class="f">Congedo spettante ${y} (giorni)<input type="number" id="pSp" value="${p.congedoSpettante??0}" min="0" style="width:150px"></label>
+      <label class="f">Permessi al mese ${y} (ore)<input type="number" id="pPe" value="${p.permessiMensiliOre??4}" min="0" step="0.5" style="width:150px"></label>
+    </div>
+    <label class="f" style="margin-top:10px">Note<input type="text" id="pNo" value="${esc(p.note||"")}"></label>
+    <p class="small muted" style="margin:10px 0 0">${y===sy?`Nel ${y} il registro parte dal ${fmtDate(S.config.dataInizio)}: il congedo disponibile a quella data è nei residui di avvio qui sotto.`:`Il congedo spettante viene accreditato il 1° gennaio ${y} e si somma ai residui degli anni precedenti.`}</p></div>
+  <div class="card"><h2>Calcolati per il ${y}</h2><dl class="kv">
+    <dt>Congedo disponibile a inizio ${y===sy?"registro":"anno"}</dt><dd>${tot(ini)} <span class="small muted">(${bucketsTxt(ini)})</span></dd>
+    <dt>Congedo usato nel ${y}</dt><dd>${st.congedo}</dd>
+    <dt>Congedo residuo ${todayStr()<ymd(y,12,31)?"oggi":"a fine anno"}</dt><dd>${tot(resOggi)} <span class="small muted">(${bucketsTxt(resOggi)})</span></dd>
+    ${(()=>{const pp=permessiPeriodo(ymd(y,1,1),ymd(y,12,31));return `<dt>Permessi usati nel ${y}</dt><dd>${fmtHM(pp.usati)}</dd><dt>Permessi non usati e azzerati</dt><dd>${fmtHM(pp.persi)}</dd>`})()}
+    <dt>Straordinari ${y}</dt><dd>${fmtHM(st.straordMin)}</dd></dl>
+    <p class="small muted" style="margin:10px 0 0">Questi valori non si modificano a mano: derivano dalle giornate e dai parametri.</p></div>
+  <div class="card"><h2>Residui di congedo all'avvio del registro</h2>
+    <p class="small muted" style="margin:0 0 10px">Saldi al ${fmtDate(S.config.dataInizio)} per anno di maturazione, ricostruiti dalle annotazioni del tuo calendario.</p>
+    <div class="row">${avvio.map(([k,v])=>`<label class="f">Congedo ${esc(k)}<input type="number" data-av="${esc(k)}" value="${v}" style="width:110px"></label>`).join("")}
+    <label class="f">Aggiungi anno<input type="number" id="avNew" placeholder="es. 2023" style="width:110px"></label></div></div>`;
+  $("#parY").onchange=e=>{ UI.parY=+e.target.value; setParametri(); };
+  const upd=(k,v)=>{ p[k]=v; Store.touch("config"); setParametri(); toast("Parametri aggiornati"); };
+  $("#pSp").onchange=e=>upd("congedoSpettante", +e.target.value||0);
+  $("#pPe").onchange=e=>upd("permessiMensiliOre", +e.target.value||0);
+  $("#pNo").onchange=e=>{ p.note=e.target.value; Store.touch("config"); };
+  $("#setBody").querySelectorAll("[data-av]").forEach(i=>i.onchange=()=>{ const v=+i.value||0; if(v===0) delete S.config.congedoAvvio[i.dataset.av]; else S.config.congedoAvvio[i.dataset.av]=v; Store.touch("config"); setParametri(); });
+  $("#avNew").onchange=e=>{ const k=String(+e.target.value); if(+k>1990 && !(k in S.config.congedoAvvio)){ S.config.congedoAvvio[k]=0; setParametri(); } };
+}
+
+/* ---------- backup ---------- */
+function exportObj(){ return { formato:"registro-presenze", versione:1, esportatoIl:new Date().toISOString(), config:S.config, anni:S.anni, agenda:S.agenda, meta:S.meta }; }
+function isBackup(d){ const x=d&&(d.dati||d); return x && x.config && x.anni && Array.isArray(x.config.codici); }
+async function saveFile(name, data, mime){
+  if(Store.downloads){ try{ await Store.downloads.save({filename:name, data}); return true; }catch(e){ if(e&&e.code==="declined") return false; } }
+  try{ const blob = data instanceof Blob ? data : new Blob([data],{type:mime}); const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500); return true; }
+  catch(e){ toast("Il download non è disponibile in questa finestra."); return false; }
+}
+const stamp = ()=>todayStr().replaceAll("-","");
+async function exportJSON(){
+  const ok = await saveFile(`registro-presenze-backup-${stamp()}.json`, JSON.stringify(exportObj(),null,1), "application/json");
+  if(ok){ S.meta.ultimaEsportazione=new Date().toISOString(); Store.touch(); toast("Backup esportato"); if(UI.tab==="impostazioni") renderSettings(); }
+}
+function setBackup(){
+  const cloud = Store.mode==="cloud";
+  $("#setBody").innerHTML = `${cloudCard()}<div class="card"><h2>Backup e dati</h2>
+    ${!cloud && !Cloud.user && (!S.meta.ultimaEsportazione || Date.now()-Date.parse(S.meta.ultimaEsportazione)>14*864e5)?`<p class="notice bad" style="margin:0 0 12px"><b>Backup da fare:</b> ${S.meta.ultimaEsportazione?"l'ultimo è di più di 14 giorni fa":"non hai ancora esportato nessun backup"}. Il pallino rosso sull'ingranaggio sparisce dopo l'esportazione.</p>`:""}
+    <p class="notice ${cloud||Cloud.user?"":"warn"}" style="margin:0 0 12px">${cloud||Cloud.user?"I dati sono salvati online e si sincronizzano su tutti i dispositivi da cui accedi. Un backup ogni tanto resta comunque una buona abitudine.":"<b>I dati sono salvati solo su questo dispositivo, in questo browser.</b> Se svuoti i dati del browser o cambi telefono li perdi: accedi con Google qui sopra oppure esporta un backup regolarmente."}</p>
+    <div class="row"><button class="btn primary" id="bExp">📥 Esporta backup</button>
+    <label class="btn">📤 Importa backup<input type="file" id="bImp" accept=".json,application/json" hidden></label></div>
+    <p class="small muted" style="margin:10px 0 0">Il backup (JSON) contiene agenda, anni, giornate, codici, congedo, permessi, straordinari, note, parametri annuali e preferenze. Ultima esportazione: ${S.meta.ultimaEsportazione?fmtDate(S.meta.ultimaEsportazione.slice(0,10)):"mai"}.</p>
+    <div id="bConfirm"></div></div>
+    <div class="card"><h2>Backup automatico</h2><p class="small muted" style="margin:0 0 10px">Prima di ogni ripristino o reset l'app salva una copia dei dati del momento. Puoi tornare a quella copia qui.</p>
+    <div id="autoBak" class="small muted">Controllo…</div></div>`;
+  $("#bExp").onclick=exportJSON;
+  $("#bImp").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; let d; try{ d=JSON.parse(await f.text()); }catch(err){ d=null; }
+    if(d?.formato==="agenda"){ // file con sole voci dell'agenda: si aggiungono, quelle già presenti restano come sono
+      const nuove=Object.entries(d.voci||{}).filter(([id,v])=>voceValida(v) && !S.agenda[id]); nuove.forEach(([id,v])=>salvaVoce(id,v));
+      $("#bConfirm").innerHTML=`<p class="notice" style="margin:12px 0 0">${nuove.length?`Aggiunte ${nuove.length} voci all'agenda.`:"Queste voci sono già nell'agenda."}</p>`; return; }
+    if(!isBackup(d)){ $("#bConfirm").innerHTML=`<p class="notice bad" style="margin:12px 0 0">Questo file non è un backup del Registro presenze.</p>`; return; }
+    const x=d.dati||d; const nG=Object.values(x.anni).reduce((s,a)=>s+Object.keys(a.giorni||{}).length,0);
+    confirmBox("#bConfirm", `Il ripristino sostituirà i dati attualmente presenti. Vuoi continuare?<br><span class="small">Il file contiene ${Object.keys(x.anni).length} anni e ${nG} giornate${x.esportatoIl?`, esportato il ${fmtDate(x.esportatoIl.slice(0,10))}`:""}. Prima del ripristino salvo in automatico una copia dei dati attuali.${x.agenda?"":" Non contiene l'agenda: quella che hai resta."}</span>`,
+      "Ripristina", async ()=>{ await Store.saveAutoBackup(); await Store.replaceAll(x); toast("Backup ripristinato"); render(); }); };
+  Store.readAutoBackup().then(b=>{ const el=$("#autoBak"); if(!el) return;
+    if(!b){ el.textContent="Nessuna copia automatica per ora."; return; }
+    el.innerHTML=`Copia del ${esc(fmtDate(b.salvatoIl.slice(0,10)))} alle ${esc(b.salvatoIl.slice(11,16))} UTC. <button class="btn sm" id="useAuto">Torna a questa copia</button><div id="autoConf"></div>`;
+    $("#useAuto").onclick=()=>confirmBox("#autoConf","Il ripristino sostituirà i dati attualmente presenti. Vuoi continuare?","Ripristina", async ()=>{ const cur=exportObj(); await Store.replaceAll(b.dati); if(Store.mode==="cloud"){ try{ await Store.db.doc("backup/automatico").set({salvatoIl:new Date().toISOString(), dati:cur}); }catch(e){} } else { try{ localStorage.setItem(LS_BAK, JSON.stringify({salvatoIl:new Date().toISOString(), dati:cur})); }catch(e){} } toast("Copia ripristinata"); render(); }); });
+}
+function confirmBox(sel, html, okLabel, onOk){
+  $(sel).innerHTML = `<div class="notice warn" style="margin-top:12px"><p style="margin:0 0 10px">${html}</p><div class="row"><button class="btn" data-cx>Annulla</button><button class="btn" data-bk>Scarica prima un backup</button><button class="btn danger solid" data-ok>${esc(okLabel)}</button></div></div>`;
+  $(sel+" [data-cx]").onclick=()=>$(sel).innerHTML="";
+  $(sel+" [data-bk]").onclick=exportJSON;
+  $(sel+" [data-ok]").onclick=async ()=>{ $(sel+" [data-ok]").disabled=true; try{ await onOk(); }catch(e){ toast("Operazione non riuscita: riprova."); } };
+}
+
+/* ---------- Excel / CSV ---------- */
+let xlsxP=null;
+function loadXLSX(){ return xlsxP ||= new Promise((res,rej)=>{ if(window.XLSX) return res(window.XLSX); const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload=()=>res(window.XLSX); s.onerror=()=>{xlsxP=null;rej(new Error("xlsx"));}; document.head.appendChild(s); }); }
+function giornateRows(){
+  const out=[]; const ys=Object.keys(S.anni).sort();
+  for(const y of ys) for(const ds of Object.keys(S.anni[y].giorni).sort()){
+    const r=S.anni[y].giorni[ds], cs=codesOf(r).map(id=>codeById(id)||{nome:id,categoria:""});
+    out.push({ Data:fmtDate(ds), Giorno:GIORNI[dow(ds)], Codice:cs.map(c=>c.nome).join(" + "), Categoria:[...new Set(cs.map(c=>c.categoria))].join(" + "),
+      "Turno pomeridiano":isPom(ds,r)?"Sì":"", "Straordinario (h:mm)":r.straordinarioMin?fmtHM(r.straordinarioMin):"", "Straordinario (min)":r.straordinarioMin||"",
+      "Permesso (h:mm)":r.permessoMin?fmtHM(r.permessoMin):"", "Permesso (min)":r.permessoMin||"",
+      "Flessibilità (h:mm)":r.flessibilitaMin?fmtHM(r.flessibilitaMin):"", "Flessibilità (min)":r.flessibilitaMin||"", Attività:r.dettaglio||"", Mezzi:(r.mezzi||[]).join(", "), Note:r.note||"", Origine:r.origine||"" });
+  }
+  return out;
+}
+async function exportCSV(){
+  const rows=giornateRows(); const cols=Object.keys(rows[0]||{Data:""});
+  const q=v=>{ v=String(v??""); return /[;"\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v; };
+  const csv="﻿"+[cols.join(";"),...rows.map(r=>cols.map(c=>q(r[c])).join(";"))].join("\r\n");
+  if(await saveFile(`registro-presenze-${stamp()}.csv`, csv, "text/csv")){ S.meta.ultimaEsportazione=new Date().toISOString(); Store.touch(); toast("CSV esportato"); }
+}
+async function exportXLSX(){
+  let X; try{ X=await loadXLSX(); }catch(e){ toast("Impossibile caricare il modulo Excel: controlla la connessione."); return; }
+  const wb=X.utils.book_new();
+  const L=congedoLedger();
+  // Riepilogo mensile
+  const rie=[]; for(const y of yearsList(true)) for(let m=1;m<=12;m++){ const a=ymd(y,m,1), b=ymd(y,m,dim(y,m)); if(b<S.config.dataInizio) continue; const st=stats(a,b); if(a>todayStr() && !st.registrate) continue;
+    rie.push({Anno:y, Mese:MESI[m-1], "Giornate lavorate":st.lavorate, Trasferte:st.trasferte, Congedo:st.congedo, Malattia:st.malattia, "Straordinario (h:mm)":fmtHM(st.straordMin), "Flessibilità (h:mm)":fmtHM(st.flexMin), "Saldo straordinario semestre":fmtHM(semestre(semKey(b)).saldo), "Permessi (h:mm)":fmtHM(st.permessoMin), "Turni pomeridiani":st.turniPom, "Congedo residuo a fine mese":tot(L.at(b<todayStr()?b:todayStr()))}); }
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(rie), "Riepilogo mensile");
+  // Griglia per anno, come il registro cartaceo
+  for(const y of yearsList(true)){
+    const aoa=[[`REGISTRO PRESENZE ${y}`],[],["Mese",...Array.from({length:31},(_,i)=>i+1)]];
+    for(let m=1;m<=12;m++){ const row=[MESI[m-1]], row2=["  turno / straord."];
+      for(let d=1;d<=31;d++){ if(d>dim(y,m)){row.push("");row2.push("");continue;} const ds=ymd(y,m,d); const ec=effCode(ds); const r=dayRec(ds)||{};
+        row.push(ds<S.config.dataInizio?"":ec?(ec.auto?[ec.id]:codesOf(r)).map(id=>codeById(id)?.nome||id).join(" + "):""); row2.push([isPom(ds,r)?"POM":"", r.straordinarioMin?"+"+fmtHM(r.straordinarioMin):""].filter(Boolean).join(" ")); }
+      aoa.push(row,row2); }
+    const ws=X.utils.aoa_to_sheet(aoa); ws["!cols"]=[{wch:16},...Array(31).fill({wch:11})];
+    X.utils.book_append_sheet(wb, ws, `Registro ${y}`);
+  }
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(giornateRows()), "Giornate");
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(S.config.codici.map(c=>({Codice:c.id, Nome:c.nome, Sigla:c.sigla||"", Categoria:c.categoria, Colore:c.colore, Lavorativo:c.lavorativo?"Sì":"No", "Scala congedo":c.scalaCongedo?"Sì":"No", Valore:c.valore??"", Attivo:c.attivo?"Sì":"No"}))), "Codici");
+  X.utils.book_append_sheet(wb, X.utils.json_to_sheet(Object.entries(S.config.parametri).sort().map(([y,p])=>({Anno:+y, "Congedo spettante":p.congedoSpettante||0, "Permessi al mese (ore)":p.permessiMensiliOre??4, Note:p.note||""}))), "Parametri");
+  const buf = X.write(wb,{bookType:"xlsx",type:"array"});
+  if(await saveFile(`registro-presenze-${stamp()}.xlsx`, new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")){ S.meta.ultimaEsportazione=new Date().toISOString(); Store.touch(); toast("Excel esportato"); }
+}
+function findCode(v){ v=String(v||"").trim(); if(!v) return null; const l=v.toLowerCase(); return S.config.codici.find(c=>c.id.toLowerCase()===l||c.nome.toLowerCase()===l||(c.sigla||"").toLowerCase()===l)||null; }
+function parseDateCell(v, X){
+  if(typeof v==="number"){ const o=X.SSF.parse_date_code(v); return o?ymd(o.y,o.m,o.d):null; }
+  v=String(v||"").trim(); let m;
+  if(m=v.match(/^(\d{4})-(\d{2})-(\d{2})/)) return `${m[1]}-${m[2]}-${m[3]}`;
+  if(m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)) return ymd(+m[3],+m[2],+m[1]);
+  return null;
+}
+async function analyzeExcel(file){
+  const X=await loadXLSX(); const wb=X.read(await file.arrayBuffer(),{type:"array"});
+  const recs={}, unknown={}, years=new Set();
+  const hmToMin = v=>{ if(v===""||v==null) return 0; if(typeof v==="number") return Math.round(v); const m=String(v).match(/^(\d+):(\d{2})$/); return m?(+m[1]*60+ +m[2]):Math.round(+v||0); };
+  if(wb.Sheets["Giornate"]){ // formato esportato dall'app
+    for(const r of X.utils.sheet_to_json(wb.Sheets["Giornate"],{defval:""})){
+      const ds=parseDateCell(r.Data,X); if(!ds) continue; const n={};
+      if(r.Codice){ for(const part of String(r.Codice).split("+").map(x=>x.trim()).filter(Boolean)){ const c=findCode(part); if(c){ if(!n.codice) n.codice=c.id; else (n.codiciExtra ||= []).push(c.id); } else { unknown[part]=(unknown[part]||0)+1; n._ignoto ||= part; } } }
+      if(String(r["Turno pomeridiano"]).toLowerCase().startsWith("s")) n.turno="pomeriggio";
+      const om=hmToMin(r["Straordinario (min)"]!==""?r["Straordinario (min)"]:r["Straordinario (h:mm)"]); if(om) n.straordinarioMin=om;
+      const pm=hmToMin(r["Permesso (min)"]!==""?r["Permesso (min)"]:r["Permesso (h:mm)"]); if(pm) n.permessoMin=pm;
+      const fx=hmToMin((r["Flessibilità (min)"]??"")!==""?r["Flessibilità (min)"]:(r["Flessibilità (h:mm)"]??"")); if(fx) n.flessibilitaMin=fx;
+      if(r["Attività"]){ n.dettaglio=String(r["Attività"]); const mz=estraiMezzi(n.dettaglio); if(mz.length) n.mezzi=mz; }
+      if(r.Note) n.note=String(r.Note);
+      n.origine="importato da Excel"; recs[ds]=n; years.add(ds.slice(0,4));
+    }
+  } else { // formato «Registro presenze» a blocchi mensili
+    for(const name of wb.SheetNames){
+      const aoa=X.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
+      for(let i=0;i<aoa.length;i++){
+        const row=aoa[i]; const mi=row.findIndex(c=>typeof c==="string"&&MESI.map(m=>m.toUpperCase()).includes(c.trim().toUpperCase()));
+        if(mi<0) continue;
+        const dr=aoa[i+2]||[], cr=aoa[i+3]||[], cr2=aoa[i+4]||[];
+        for(let j=0;j<dr.length;j++){ if(typeof dr[j]!=="number"||dr[j]<20000) continue; const ds=parseDateCell(dr[j],X); if(!ds) continue;
+          for(const cell of [cr[j],cr2[j]]){ const v=String(cell||"").trim(); if(!v) continue; const c=findCode(v);
+            const n=recs[ds]||={origine:"importato da Excel"};
+            if(c){ if(!n.codice) n.codice=c.id; } else { unknown[v]=(unknown[v]||0)+1; if(!n._ignoto) n._ignoto=v; } years.add(ds.slice(0,4)); } }
+      }
+    }
+  }
+  const conflicts=[]; for(const [ds,n] of Object.entries(recs)){ const o=dayRec(ds); if(o&&o.codice&&n.codice&&o.codice!==n.codice) conflicts.push(ds); }
+  const before=Object.keys(recs).filter(ds=>ds<S.config.dataInizio);
+  return {recs, unknown, years:[...years].sort(), conflicts, before};
+}
+function setExcel(){
+  $("#setBody").innerHTML = `<div class="card"><h2>Esporta</h2>
+    <p class="small muted" style="margin:0 0 10px">L'Excel contiene il riepilogo mensile, una griglia per anno simile al registro cartaceo, l'elenco delle giornate, i codici e i parametri. Il CSV contiene l'elenco delle giornate.</p>
+    <div class="row"><button class="btn primary" id="xExp">📊 Esporta Excel</button><button class="btn" id="cExp">Esporta CSV</button></div></div>
+  <div class="card"><h2>Importa Excel</h2>
+    <p class="small muted" style="margin:0 0 10px">Accetta un Excel esportato da questa app oppure un file nel formato «Registro presenze» a blocchi mensili. Prima di importare vedi cosa contiene e decidi tu.</p>
+    <label class="btn">📊 Scegli file Excel<input type="file" id="xImp" accept=".xlsx,.xls" hidden></label>
+    <div id="xPrev"></div></div>`;
+  $("#xExp").onclick=exportXLSX; $("#cExp").onclick=exportCSV;
+  $("#xImp").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; $("#xPrev").innerHTML=`<p class="small muted">Analisi del file…</p>`;
+    let A; try{ A=await analyzeExcel(f); }catch(err){ $("#xPrev").innerHTML=`<p class="notice bad" style="margin-top:12px">Non riesco a leggere questo file. Controlla che sia un .xlsx valido.</p>`; return; }
+    const n=Object.keys(A.recs).length, unk=Object.entries(A.unknown);
+    if(!n){ $("#xPrev").innerHTML=`<p class="notice warn" style="margin-top:12px">Non ho trovato giornate registrate in questo file.</p>`; return; }
+    $("#xPrev").innerHTML=`<div class="notice" style="margin-top:12px"><dl class="kv" style="margin:0 0 10px">
+      <dt>Anni trovati</dt><dd>${A.years.length} (${A.years.join(", ")})</dd><dt>Giornate con dati</dt><dd>${n}</dd>
+      <dt>Conflitti con giornate già registrate</dt><dd class="${A.conflicts.length?"warn":""}">${A.conflicts.length}</dd>
+      <dt>Giornate prima dell'inizio del registro</dt><dd>${A.before.length} (verranno ignorate)</dd>
+      <dt>Codici non riconosciuti</dt><dd class="${unk.length?"warn":""}">${unk.length}</dd></dl>
+      ${unk.length?`<p class="small" style="margin:0 0 8px">Non riconosciuti: ${unk.map(([k,v])=>`<b>${esc(k)}</b> (${v})`).join(", ")}</p><label class="switch small"><input type="checkbox" id="xNew"> Crea questi codici (categoria «Altro»); altrimenti quelle giornate restano senza codice</label>`:""}
+      ${A.conflicts.length?`<label class="switch small" style="margin-top:6px"><input type="checkbox" id="xOver"> Sovrascrivi le ${A.conflicts.length} giornate in conflitto (altrimenti tengo le mie)</label>`:""}
+      <div class="row" style="margin-top:10px"><button class="btn" id="xNo">Annulla</button><button class="btn primary" id="xYes">Importa ${n-A.before.length} giornate</button></div></div>`;
+    $("#xNo").onclick=()=>$("#xPrev").innerHTML="";
+    $("#xYes").onclick=async ()=>{
+      await Store.saveAutoBackup();
+      const mk=$("#xNew")?.checked, over=$("#xOver")?.checked; let k=0;
+      if(mk) for(const [name] of unk){ if(!findCode(name)){ let id=slug(name),i=2; while(codeById(id)) id=slug(name)+"_"+i++; S.config.codici.push({id,nome:name,categoria:"Altro",colore:"#6E7F91",lavorativo:false,attivo:true}); } }
+      for(const [ds,n0] of Object.entries(A.recs)){ if(ds<S.config.dataInizio) continue; const n=clone(n0);
+        if(n._ignoto){ const c=mk?findCode(n._ignoto):null; if(c) n.codice=c.id; delete n._ignoto; }
+        n.modificatoIl=new Date().toISOString();
+        const y=ds.slice(0,4); S.anni[y] ||= {giorni:{}}; S.config.parametri[y] ||= {congedoSpettante:0,permessiMensiliOre:4,note:""};
+        const o=S.anni[y].giorni[ds]; if(o&&o.codice&&!over){ if(!Object.keys(n).some(key=>key!=="origine"&&key!=="codice"&&key!=="modificatoIl"&&!o[key])) continue; S.anni[y].giorni[ds]={...n,...o,modificatoIl:n.modificatoIl}; }
+        else S.anni[y].giorni[ds]= o? {...o,...n} : n;
+        Store.touch("anno:"+y); k++; }
+      Store.touch("config"); $("#xPrev").innerHTML=`<p class="notice" style="margin-top:12px">Importate ${k} giornate. Una copia dei dati precedenti è nel backup automatico.</p>`;
+    };
+  };
+}
+
+/* ---------- gestione dati ---------- */
+function setDati(){
+  const ys=yearsList(true); const nG=Object.values(S.anni).reduce((s,a)=>s+Object.values(a.giorni).filter(r=>r.codice||r.turno).length,0);
+  const L=congedoLedger(), ver=verificaCongedo(L), ko=ver.filter(v=>!v.ok);
+  const excl = S.meta.esclusi||[];
+  $("#setBody").innerHTML = `<div class="card"><h2>Gestione dati</h2><div class="stats">
+    <div class="tile"><span>Anni</span><b>${ys.length}</b></div><div class="tile"><span>Giornate registrate</span><b>${nG}</b></div>
+    <div class="tile"><span>Codici</span><b>${S.config.codici.length}</b><small>${S.config.codici.filter(c=>c.attivo).length} attivi</small></div>
+    <div class="tile"><span>Primo giorno</span><b style="font-size:24px">${fmtDate(S.config.dataInizio)}</b></div></div>
+    <dl class="kv" style="margin-top:14px"><dt>Ultima modifica</dt><dd>${S.meta.ultimaModifica?new Date(S.meta.ultimaModifica).toLocaleString("it-IT"):"—"}</dd>
+    <dt>Ultima esportazione</dt><dd>${S.meta.ultimaEsportazione?new Date(S.meta.ultimaEsportazione).toLocaleString("it-IT"):"mai"}</dd>
+    <dt>Dove sono salvati</dt><dd>${Store.mode==="cloud"?"Cloud del tuo account (sincronizzati)":Cloud.user?"Questo dispositivo e Google (sincronizzati)":"Solo questo browser"}</dd>
+    <dt>Sincronizzazione</dt><dd class="${Store.status==="ok"?"ok":Store.status==="pending"?"warn":"bad"}">${Store.mode==="cloud"?(Store.status==="ok"?"🟢 Dati sincronizzati":Store.status==="pending"?"🟠 Modifiche non sincronizzate":"🔴 Errore sincronizzazione"):(Cloud.user?(Cloud.status==="ok"?"🟢 Salvati su Google":Cloud.status==="pending"?"🟠 Salvataggio in corso":"🔴 "+esc(Cloud.err)):"Non attiva: accedi con Google in Backup e dati")}</dd>
+    ${S.meta.importatoIl?`<dt>Import dal calendario</dt><dd>${fmtDate(S.meta.importatoIl)}</dd>`:""}</dl></div>
+  <div class="card"><h2>Controlli</h2>
+    <p style="margin:0 0 8px">${ver.length?`Residui di congedo annotati nel calendario: <b class="${ko.length?"bad":"ok"}">${ver.length-ko.length} su ${ver.length} coincidono</b> con il calcolo dell'app.`:"Nessun residuo annotato da confrontare."}</p>
+    ${ko.length?`<div class="tscroll"><table><tr><th>Data</th><th>Calendario</th><th>App</th><th>Da cosa deriva</th></tr>${ko.map(v=>`<tr><td>${fmtDate(v.ds)}</td><td>${v.exp.totale}${Object.keys(v.exp.perAnno||{}).length?` (${bucketsTxt(v.exp.perAnno)})`:""}</td><td>${tot(v.calc)} (${bucketsTxt(v.calc)})</td><td class="small">${spiegaDiff(v)}</td></tr>`).join("")}</table></div>
+    <p class="small muted" style="margin:8px 0 0">Le differenze non vengono corrette in automatico.</p>`:""}
+    ${excl.length?`<p class="small muted" style="margin:8px 0 0">Esclusi dall'import perché non sono giornate di lavoro: ${excl.map(e=>`${fmtDate(e.data)} «${esc(e.titolo)}»`).join(", ")}. Esclusi anche i compleanni.</p>`:""}</div>`;
+}
+function spiegaDiff(v){
+  const y=v.ds.slice(0,4), sp=+(S.config.parametri[y]?.congedoSpettante||0), d=tot(v.calc)-v.exp.totale;
+  if(sp && d===sp && !(y in (v.exp.perAnno||{})))
+    return `L'app accredita i ${sp} giorni del ${y} il 1° gennaio; nel calendario compaiono solo da un'annotazione successiva. Senza il ${y} i totali coincidono.`;
+  return `Differenza di ${d>0?"+":""}${d} giorni: controlla le giornate di congedo precedenti o i residui di avvio.`;
+}
+function setMacchine(){
+  const M=S.config.macchina, L=M.colleghi, used={};
+  for(const y of Object.keys(S.anni)) for(const r of Object.values(S.anni[y].giorni)) (r.macchina?.con||[]).forEach(id=>used[id]=1);
+  const riga=(id,nome,i)=>`<div class="prow">
+    <label class="avpick" title="Scegli la foto">${avatar(id,"lg")}<input type="file" accept="image/*" data-foto="${id}" hidden></label>
+    <input type="text" ${id==="io"?'id="ioNome"':`data-i="${i}"`} value="${esc(nome)}" class="grow" aria-label="Nome">
+    ${persona(id).foto?`<button class="nof" data-nof="${id}" aria-label="Togli la foto di ${esc(nome)}">×</button>`:""}
+    ${id==="io"?"":`<button class="btn sm danger" data-del="${i}" ${used[id]?"disabled title=\"Ha già dei viaggi registrati\"":""}>Elimina</button>`}</div>`;
+  $("#setBody").innerHTML = `<div class="card"><h2>Turno macchine</h2>
+    <div class="stack" style="gap:10px">${riga("io",M.io.nome||"",-1)}${L.map((c,i)=>riga(c.id,c.nome,i)).join("")}</div>
+    <div class="row" style="margin-top:12px"><input type="text" id="newP" placeholder="Nome del collega" class="grow"><button class="btn primary" id="addP">Aggiungi</button></div></div>`;
+  $("#ioNome").onchange=e=>{ const v=e.target.value.trim(); if(!v) return; M.io.nome=v; Store.touch("config"); toast("Nome aggiornato"); };
+  $("#setBody").querySelectorAll("input[data-i]").forEach(inp=>inp.onchange=()=>{ const v=inp.value.trim(); if(!v) return; L[+inp.dataset.i].nome=v; Store.touch("config"); toast("Nome aggiornato"); });
+  $("#setBody").querySelectorAll("input[data-foto]").forEach(inp=>inp.onchange=async()=>{ const f=inp.files[0]; if(!f) return;
+    try{ persona(inp.dataset.foto).foto=await fotoTonda(f); Store.touch("config"); setMacchine(); toast("Foto salvata"); }catch(e){ toast("Non riesco a leggere questa immagine"); } });
+  $("#setBody").querySelectorAll("[data-nof]").forEach(b=>b.onclick=()=>{ delete persona(b.dataset.nof).foto; Store.touch("config"); setMacchine(); });
+  $("#setBody").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ L.splice(+b.dataset.del,1); Store.touch("config"); setMacchine(); });
+  $("#addP").onclick=()=>{ const v=$("#newP").value.trim(); if(!v) return;
+    if(v.toLowerCase()===(M.io.nome||"").toLowerCase()){ toast(`${v} è già il titolare del registro`); return; }
+    L.push({id:"p"+Date.now().toString(36), nome:v}); Store.touch("config"); setMacchine(); toast(`${v} aggiunto`); };
+}
+function setGenerali(){
+  const p=S.config.preferenze;
+  const R=S.config.rotazionePom||{}, ultimaPom=Object.keys(S.anni).flatMap(y=>Object.entries(S.anni[y].giorni)).filter(([d,r])=>r.turno && r.turno!=="mattina").map(([d])=>d).sort().pop();
+  const rif=R.rif||ultimaPom||todayStr(), ciclo=R.ciclo||3;
+  const prossime=[]; if(R.dal){ let w=lunedi(todayStr()); for(let i=0;prossime.length<4 && i<60;i++,w=addDays(w,7)){ const k=Math.round((Date.parse(w)-Date.parse(lunedi(R.rif)))/(7*864e5)); if(((k%R.ciclo)+R.ciclo)%R.ciclo===0) prossime.push(w); } }
+  $("#setBody").innerHTML = `<div class="card"><h2>Turno pomeridiano a rotazione</h2>
+    <div class="row" style="align-items:flex-end">
+      <label class="f">Un giorno in cui fai pomeriggio<input type="date" id="rRif" value="${esc(rif)}"></label>
+      <label class="f">Una settimana di pomeriggio ogni<select id="rCic">${[2,3,4,5,6].map(n=>`<option value="${n}" ${n===ciclo?"selected":""}>${n} settimane (${n-1} di mattina)</option>`).join("")}</select></label>
+      <button class="btn ${R.dal?"":"primary"}" id="rOn">${R.dal?"Aggiorna":"Attiva"}</button>${R.dal?`<button class="btn danger" id="rOff">Disattiva</button>`:""}</div>
+    ${R.dal?`<p class="small muted" style="margin:10px 0 0">Attiva dal ${fmtDate(R.dal)}. Prossime settimane di pomeriggio: ${prossime.map(w=>fmtDate(w)).join(" · ")}</p>`:""}</div>
+  <div class="card"><h2>Aspetto</h2><div class="row" role="radiogroup" aria-label="Tema">
+    ${[["auto","Automatico"],["light","Chiaro"],["dark","Scuro"]].map(([k,n])=>`<button class="btn ${p.tema===k?"primary":""}" data-th="${k}">${n}</button>`).join("")}</div></div>
+  <div class="card"><h2>Preferenze</h2><div class="row" style="align-items:flex-end">
+    <label class="f">Primo giorno della settimana<select id="gFd"><option value="1" ${p.primoGiorno!==0?"selected":""}>Lunedì</option><option value="0" ${p.primoGiorno===0?"selected":""}>Domenica</option></select></label>
+    <label class="f">Formato data<select id="gDf"><option value="gg/mm/aaaa" ${p.formatoData!=="aaaa-mm-gg"?"selected":""}>30/09/2026</option><option value="aaaa-mm-gg" ${p.formatoData==="aaaa-mm-gg"?"selected":""}>2026-09-30</option></select></label></div>
+    <label class="switch" style="margin-top:12px"><input type="checkbox" id="gSun" ${S.config.domenicaRiposo?"checked":""}> Domeniche senza registrazione = Riposo automatico</label>
+    <label class="switch" style="margin-top:6px"><input type="checkbox" id="gPq" ${S.config.pasquetta?"checked":""}> Lunedì di Pasqua festivo</label>
+    <label class="f" style="margin-top:10px">Festività nazionali (giorno-mese, separate da virgola)<input type="text" id="gFe" value="${esc(S.config.festivita.map(x=>x.slice(3)+"/"+x.slice(0,2)).join(", "))}"></label>
+    <p class="small muted" style="margin:8px 0 0">Domeniche e festività vengono segnate in automatico (tratteggiate) solo se la giornata non ha un codice: se hai lavorato, il tuo codice ha la precedenza.</p></div>`;
+  $("#rOn").onclick=()=>{ const v=$("#rRif").value; if(!v){ toast("Scegli un giorno di pomeriggio"); return; }
+    fissaPomeriggi(); S.config.rotazionePom={rif:v, ciclo:+$("#rCic").value, dal:todayStr()}; Store.touch("config"); setGenerali(); toast("Rotazione attiva"); };
+  if($("#rOff")) $("#rOff").onclick=()=>{ fissaPomeriggi(); delete S.config.rotazionePom; Store.touch("config"); setGenerali(); toast("Rotazione disattivata"); };
+  $("#setBody").querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{ p.tema=b.dataset.th; if(p.tema==="auto") document.documentElement.removeAttribute("data-theme"); Store.touch("config"); render(); });
+  $("#gFd").onchange=e=>{ p.primoGiorno=+e.target.value; Store.touch("config"); };
+  $("#gDf").onchange=e=>{ p.formatoData=e.target.value; Store.touch("config"); render(); };
+  $("#gSun").onchange=e=>{ S.config.domenicaRiposo=e.target.checked; Store.touch("config"); };
+  $("#gPq").onchange=e=>{ S.config.pasquetta=e.target.checked; Store.touch("config"); };
+  $("#gFe").onchange=e=>{ const v=e.target.value.split(/[,;\s]+/).map(s=>s.match(/^(\d{1,2})\/(\d{1,2})$/)).filter(Boolean).map(m=>`${pad(m[2])}-${pad(m[1])}`); S.config.festivita=[...new Set(v)].sort(); Store.touch("config"); setGenerali(); toast("Festività aggiornate"); };
+}
+function setReset(){
+  $("#setBody").innerHTML = `<div class="card"><h2>⚠️ Ripristina applicazione</h2>
+    <p style="margin:0 0 12px">Svuota registro e agenda e riparti da zero, mantenendo codici e parametri. Prima del ripristino l'app salva una copia automatica dei dati attuali.</p>
+    <div id="rs"><button class="btn danger" id="r1">Voglio ripristinare l'applicazione</button></div></div>`;
+  $("#r1").onclick=()=>{ $("#rs").innerHTML=`<div class="notice warn"><p style="margin:0 0 10px"><b>Passo 1 di 2.</b> Tutte le giornate registrate e tutta l'agenda verranno tolte. Ti consiglio di scaricare prima un backup.</p>
+    <div class="row"><button class="btn" id="rBk">📥 Scarica backup</button><button class="btn" id="rNo">Annulla</button><button class="btn danger" id="r2">Continua</button></div></div>`;
+    $("#rBk").onclick=exportJSON; $("#rNo").onclick=setReset;
+    $("#r2").onclick=()=>{ $("#rs").innerHTML=`<div class="notice bad"><p style="margin:0 0 10px"><b>Passo 2 di 2.</b> Scrivi <b>RIPRISTINA</b> per confermare.</p>
+      <div class="row"><input type="text" id="rTxt" autocomplete="off" aria-label="Conferma">
+      <button class="btn" id="rNo2">Annulla</button><button class="btn danger solid" id="r3" disabled>Ripristina ora</button></div></div>`;
+      $("#rTxt").oninput=e=>$("#r3").disabled=e.target.value.trim()!=="RIPRISTINA";
+      $("#rNo2").onclick=setReset;
+      $("#r3").onclick=async ()=>{ $("#r3").disabled=true; await Store.saveAutoBackup();
+        await Store.replaceAll({config:clone(S.config), anni:{}, agenda:{}, meta:{}}); toast("Applicazione ripristinata"); UI.setSec="dati"; render(); };
+    };
+  };
+}
+
+/* Pulsante Installa: avvia direttamente l'installazione quando il browser lo permette */
+let _installEvt=null;
+const mostraInstalla=e=>{ _installEvt=e; if(S && ["oggi","impostazioni"].includes(UI.tab)) render(); };
+addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); mostraInstalla(e); });
+addEventListener("appinstalled", ()=>mostraInstalla(null));
+document.addEventListener("click", async e=>{ const ev=_installEvt; if(!ev || !e.target.closest("#installBtn")) return;
+  ev.prompt(); try{ if((await ev.userChoice).outcome==="accepted") toast("App installata"); }catch(err){} mostraInstalla(null); });
+/* ============================ avvio ============================ */
+document.documentElement.lang ||= "it";
+(async function boot(){
+  UI.tab=schedaUrl();
+  try{ await Store.init(); }catch(e){ S=null; Store.setStatus("err","Impossibile leggere i dati: ricarica la pagina."); }
+  Store.setStatus(Store.status);
+  Cloud.init();
+  if(Avvisi.possibili()) Avvisi.iscrizione().then(()=>{ if(S && ["oggi","impostazioni"].includes(UI.tab)) render(); }).catch(()=>{});
+  if(S){ // nuovo anno: crea il calendario dell'anno in corso se manca
+    const cy=todayStr().slice(0,4), ys=Object.keys(S.anni).map(Number);
+    if(!S.anni[cy] && +cy>Math.max(...ys)){
+      const prev=String(+cy-1);
+      S.anni[cy]={giorni:{}};
+      S.config.parametri[cy] ||= {congedoSpettante:0, permessiMensiliOre:+(S.config.parametri[prev]?.permessiMensiliOre ?? 4), note:"Da completare: congedo spettante"};
+      Store.touch("anno:"+cy);  // non "config": i parametri di un altro dispositivo restano più recenti
+      setTimeout(()=>toast(`Creato il ${cy}. Imposta il congedo spettante in Impostazioni → Parametri annuali.`),800);
+    }
+  }
+  if(S && _migrato){ _migrato=false; Store.touch(); for(const y of Object.keys(S.anni)) Store.touch("anno:"+y); }
+  render();
+})();
+addEventListener("hashchange", ()=>{ const h=schedaUrl(); if(h!==UI.tab){ UI.tab=h; render(); window.scrollTo(0,0); } });
+addEventListener("online", ()=>Cloud.riprova());
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden) return; Cloud.riprova(); if(S && (UI.tab==="oggi" || _vistoIl!==todayStr())) render(); });
+addEventListener("pagehide", ()=>{ if(Store.dirty.size) Store.flush(); });
+</script>
+
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
+</body>
+</html>
