@@ -7,7 +7,7 @@ Il registro Excel di un collega è servito solo come modello di struttura e di l
 
 ## Cosa fa
 
-- **Oggi**: turno e macchina, impegni, cose da fare e prossime scadenze.
+- **Oggi**: turno e macchina, impegni, cose da fare e prossime scadenze; dalla settimana in alto si guarda un altro giorno. Una cosa da fare non spuntata passa da sola al giorno dopo.
 - **+**: un impegno (giorni, orario, luogo), una cosa da fare (anche senza data) o una scadenza (con importo), con ripetizione e avvisi. Di una serie si può modificare o eliminare una volta sola, da una volta in poi, oppure tutte.
 - **Elenchi**: tutte le cose da fare e tutte le scadenze, con i giorni che mancano.
 - **Avvisi**: notifiche anche ad app chiusa, per le voci in cui li hai scelti. Senza orario partono alle 9:00.

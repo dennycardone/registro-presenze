@@ -114,11 +114,20 @@ let remoto=null; const nelCloud=d=>remoto.anni[d.slice(0,4)]?.giorni[d];
     await p.click('#piu'); await p.click('[data-t=compleanno]'); await p.fill('#vTit','Gina'); await p.fill('[data-k=data]','2027-01-02'); await p.click('#vSave'); await passa(p,2);
     assert.deepEqual(await p.evaluate(()=>{ const {modificatoIl,...v}=Object.values(S.agenda).at(-1); return v; }),{tipo:'compleanno',titolo:'Gina',data:'2027-01-02',avvisi:[0],ripeti:'1a'});
     await p.click('.compleanno .at'); await p.click('#vDel'); await p.click('[data-q=tutti]'); await passa(p,2); assert.equal(await p.evaluate(()=>Object.keys(S.agenda).length),3); });
-  await prova('settimana in Oggi: si tocca un giorno e si apre nel Calendario; il numero nella barra cambia da solo',async()=>{
-    remoto=null; const p=await apri(reg(D1),'2026-12-31T09:00:00'), sett=()=>p.evaluate(()=>[...document.querySelectorAll('.sett button')].map(b=>b.querySelector('b').textContent+(b.className?'!':'')+(b.hasAttribute('aria-current')?'*':'')).join(' '));
-    assert.equal(await sett(),'28 29 30 31* 1! 2 3!'); assert.equal(await p.textContent('#nday'),'31');
-    await p.click('.sett button:nth-child(5)'); assert.deepEqual(await p.evaluate(()=>[UI.tab,UI.year,UI.month,UI.sel]),['calendario',2027,1,'2027-01-01']); assert(await p.isVisible('.day.sel[data-day="2027-01-01"]'));
-    await p.click('[data-tab=oggi]'); await p.clock.setFixedTime(new Date('2027-01-03T09:00:00')); await p.evaluate(()=>render()); assert.equal(await sett(),'28 29 30 31 1! 2 3!*'); assert.equal(await p.textContent('#nday'),'3'); });
+  await prova('settimana in Oggi: si cambia giorno restando in Oggi; a mezzanotte torna a oggi',async()=>{
+    remoto=null; const p=await apri(reg(D1,{},{},{i:voce(D1,{titolo:'Dentista',data:'2027-01-01'}),s:voce(D1,{tipo:'scadenza',titolo:'Bollo',data:'2027-01-01'}),f:voce(D1,{tipo:'fare',titolo:'Pane',data:'2027-01-02'})}),'2026-12-31T09:00:00');
+    const sett=()=>p.evaluate(()=>[...document.querySelectorAll('.sett button')].map(b=>b.querySelector('b').textContent+(b.className?'!':'')+(b.hasAttribute('aria-current')?'*':'')+(b.ariaPressed==='true'?'+':'')).join(' ')), titoli=()=>p.evaluate(()=>[UI.tab,document.querySelector('h1').firstChild.textContent,...[...document.querySelectorAll('.at b')].map(b=>b.textContent)]);
+    assert.equal(await sett(),'28 29 30 31*+ 1! 2 3!'); await p.click('.sett button:nth-child(5)'); assert.equal(await sett(),'28 29 30 31* 1!+ 2 3!'); assert.deepEqual(await titoli(),['oggi','Venerdì 1','Dentista','Bollo']);
+    await p.click('.sett button:nth-child(6)'); assert.deepEqual(await titoli(),['oggi','Sabato 2','Pane']); await p.click('#piu'); await p.fill('#vTit','Cena'); await p.click('#vSave'); await passa(p,2); assert.deepEqual(await titoli(),['oggi','Sabato 2','Cena','Pane']);
+    await p.click('[data-tab=oggi]'); assert.equal((await titoli())[1],'Giovedì 31'); await p.click('.sett button:nth-child(1)'); await p.clock.setFixedTime(new Date('2027-01-03T09:00:00')); await p.evaluate(()=>render());
+    assert.equal(await sett(),'28 29 30 31 1! 2 3!*+'); assert.equal(await p.textContent('#nday'),'3'); });
+  await prova('una cosa da fare non fatta passa al giorno dopo, fino alla spunta',async()=>{
+    remoto=null; const p=await apri(reg(D1,{},{},{f:voce(D1,{tipo:'fare',titolo:'Pane',data:'2026-12-22',ora:'18:00',avvisi:[0]}),s:voce(D1,{tipo:'scadenza',titolo:'Bollo',data:'2026-12-22',avvisi:[0]})}),'2026-12-22T09:00:00');
+    const dove=()=>p.evaluate(()=>Object.entries(agendaTra('2026-12-01','2026-12-31')).flatMap(([d,l])=>l.map(x=>d.slice(8)+' '+x.v.titolo)).sort()), vai=async d=>{ await p.clock.setFixedTime(new Date(d+'T09:00:00')); await p.evaluate(()=>render()); };
+    assert.equal(await p.evaluate(()=>Avvisi.elenco().length),2);
+    await vai('2026-12-23'); assert.deepEqual(await dove(),['22 Bollo','23 Pane']); assert.equal(await p.textContent('.fare .aq'),'da ieri'); assert.equal(await p.evaluate(()=>S.agenda.f.data),'2026-12-22'); assert.equal(await p.evaluate(()=>Avvisi.elenco().length),0);
+    await vai('2026-12-24'); await p.click('.fare .ck'); await vai('2026-12-26'); assert.deepEqual(await dove(),['22 Bollo','24 Pane']); assert(!await p.isVisible('.fare'));
+    await p.evaluate(()=>segna('f','2026-12-24')); assert.deepEqual(await dove(),['22 Bollo','26 Pane']); await p.click('.fare .at'); assert.equal(await p.inputValue('[data-k=data]'),'2026-12-26'); await p.fill('[data-k=data]','2026-12-28'); await p.click('#vSave'); await passa(p,2); assert.deepEqual(await dove(),['22 Bollo','28 Pane']); });
   await prova('un backup senza agenda la lascia; il file di voci si aggiunge una volta sola',async()=>{
     const p=await apri(reg(D1,{},{},{a:voce(D1)}),'2026-12-22T09:00:00'); await p.evaluate(d=>Store.replaceAll(d),reg(D1)); assert.deepEqual(await p.evaluate(()=>Object.keys(S.agenda)),['a']);
     await p.evaluate(()=>{ UI.setSec='backup'; setTab('impostazioni'); }); const file={name:'x.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({formato:'agenda',voci:{z:{tipo:'impegno',titolo:'y',data:'2027-01-01'},ko:{tipo:'boh',titolo:'y'}}}))};

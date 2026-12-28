@@ -390,7 +390,7 @@ nav.tabs button.piu{background:#6B4EE6;color:#fff}
 .ag .card.alist{background:none;border:0;border-radius:0;padding:0}.alist .arow{border-bottom:1px solid var(--line);gap:10px}.alist.righe2 .arow+.arow{border-top:0}.agg{width:30px}
 .sett{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 -4px;text-align:center}
 .sett button{border:0;background:none;padding:0;font-size:11px;color:var(--muted)}.sett b{display:block;width:34px;margin:1px auto 0;border-radius:10px;font:700 16px/32px var(--f-display);color:var(--ink)}
-.sett .fest b{color:var(--bad)}.sett [aria-current] b{background:#6B4EE6;color:#fff}
+.sett .fest b{color:var(--bad)}.sett [aria-current] b{box-shadow:inset 0 0 0 2px #6B4EE6}.sett [aria-pressed="true"] b{background:#6B4EE6;color:#fff}
 body .calA{margin:0;padding:0}
 body .calA .day,.kpis>div,.dpanel{background:var(--bg)}.kpis>div,.dpanel{border-color:transparent}
 .kpis>div{padding:6px 5px 6px 7px}
@@ -807,11 +807,14 @@ const RIPETI = {"":"Mai","1g":"Ogni giorno","1s":"Ogni settimana","2s":"Ogni 2 s
 const SEMPRE = "9999-12-31";
 const giorniTra = (a,b) => Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const addMesi = (ds,n) => { const [y,m,d]=parts(ds), t=y*12+m-1+n, Y=Math.floor(t/12), M=t%12+1; return ymd(Y,M,Math.min(d,dim(Y,M))); };
+/** Il giorno di una voce che non si ripete: una cosa da fare non spuntata passa da sola a oggi, senza riscriverla
+    (così non vince su una spunta messa da un altro dispositivo); una volta spuntata resta dov'è. */
+const giornoDi = v => v.tipo!=="fare" ? v.data : v.fatto || (v.data<todayStr() ? todayStr() : v.data);
 /** Le volte di una voce (il loro primo giorno) comprese tra da e a. */
 function* volte(v, da, a){
   if(!v.data) return;
   const [,n,u] = /^([1-9]\d*)([gsma])$/.exec(v.ripeti||"") || [];
-  if(!u){ if(v.data>=da && v.data<=a) yield v.data; return; }
+  if(!u){ const d=giornoDi(v); if(d>=da && d<=a) yield d; return; }
   if(v.fino && v.fino<a) a=v.fino;
   const passo = i => u==="g" ? addDays(v.data,i*n) : u==="s" ? addDays(v.data,i*n*7) : addMesi(v.data,i*n*(u==="a"?12:1));
   // parte da una volta di sicuro non successiva a «da», senza ripercorrere tutte le passate
@@ -832,7 +835,7 @@ function agendaTra(da, a){
 const fatta = (v,dal) => !!v.fatto && (!v.ripeti || dal<=v.fatto);
 /** La volta ancora da spuntare: l'ultima passata, altrimenti la prossima. "" = senza data, null = niente in sospeso. */
 function inSospeso(v){
-  if(!v.ripeti || !v.data) return v.fatto ? null : v.data||"";
+  if(!v.ripeti || !v.data) return v.fatto ? null : v.data ? giornoDi(v) : "";
   const oggi=todayStr(), dopo=v.fatto ? addDays(v.fatto,1) : v.data;
   return [...volte(v,dopo,oggi)].pop() ?? volte(v,dopo>oggi?dopo:oggi,SEMPRE).next().value ?? null;
 }
@@ -867,9 +870,9 @@ function segna(id, dal){
 const SCHEDE = ["oggi","calendario","elenchi","report","impostazioni"];
 const schedaUrl = () => { const h=location.hash.slice(1); return SCHEDE.includes(h) ? h : "oggi"; };
 let _vistoIl = "";       // giorno dell'ultimo disegno: se cambia mentre l'app è aperta si ridisegna
-function setTab(t){ UI.tab=t; if(location.hash!=="#"+t) history.replaceState(null,"","#"+t); render(); window.scrollTo(0,0); }
+function setTab(t){ UI.tab=t; UI.giorno=null; if(location.hash!=="#"+t) history.replaceState(null,"","#"+t); render(); window.scrollTo(0,0); }
 $("#tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return; if(b.id!=="piu") return setTab(b.dataset.tab);
-  if(S) openVoce(null, UI.tab==="calendario" ? UI.sel||ymd(UI.year,UI.month,1) : "", UI.tab==="elenchi" ? "fare" : "impegno"); });
+  if(S) openVoce(null, UI.tab==="calendario" ? UI.sel||ymd(UI.year,UI.month,1) : UI.tab==="oggi"&&UI.giorno||"", UI.tab==="elenchi" ? "fare" : "impegno"); });
 function applyTheme(){
   const t = S?.config?.preferenze?.tema;
   if(t==="light"||t==="dark") document.documentElement.setAttribute("data-theme", t);
@@ -880,7 +883,8 @@ function render(){
   document.body.classList.toggle("calmode", UI.tab==="calendario");
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===UI.tab?"page":"false"));
   document.body.classList.toggle("needbk", !!S && Store.mode==="local" && !Cloud.user && Date.now()-(Date.parse(S.meta.ultimaEsportazione)||0)>14*864e5);
-  _vistoIl=todayStr(); $("#nday").textContent=+_vistoIl.slice(8);
+  if(_vistoIl!==todayStr()){ _vistoIl=todayStr(); UI.giorno=null; }
+  $("#nday").textContent=+_vistoIl.slice(8);
   if(!S){ $("#view").innerHTML = emptyState(); return; }
   applyTheme();
   ({oggi:renderOggi, calendario:renderCal, elenchi:renderElenchi, report:renderReport, impostazioni:renderSettings})[UI.tab]();
@@ -1020,7 +1024,7 @@ const Avvisi = {
   elenco(){
     const ora=Date.now()-12e4, oggi=todayStr(), out=[];  // due minuti di margine: decide l'orologio del servizio se un avviso è già passato
     for(const v of Object.values(S.agenda)) if(v.avvisi) for(const dal of volte(v,oggi,addDays(oggi,400))){
-      if(fatta(v,dal)) continue;
+      if(fatta(v,dal) || !v.ripeti && dal!==v.data) continue;  // passata a oggi: ha già avvisato il suo giorno
       const [y,m,d]=parts(dal), [hh,mm]=(v.ora||"09:00").split(":").map(Number);
       for(const min of v.avvisi){ const t=new Date(y,m-1,d,hh,mm-min); if(t<=ora) continue;
         const n=giorniTra(ymd(t.getFullYear(),t.getMonth()+1,t.getDate()),dal), g=n===0?"oggi":n===1?"domani":`tra ${n} giorni`, testo=(v.tipo==="scadenza"?"scade ":"")+g+(v.ora?` alle ${v.ora}`:"");
@@ -1384,7 +1388,8 @@ const spunta = ({id,v,dal}) => `<button class="ck" data-segna="${esc(id)}" data-
 const titoloVoce = ({id,v,dal}, sub=sotto({v,dal})) => `<button class="at" data-voce="${esc(id)}" data-dal="${dal}"><b>${esc(nomeVoce(v))}</b>${sub?`<small>${sub}</small>`:""}</button>`;
 const giornoMese = ds => { const [y,m,d]=parts(ds); return `<span class="agg"><b>${pad(d)}</b>${MESI3[m-1].toLowerCase()}</span>`; };
 const preme = x => !x.f && x.dal && x.dal<=addDays(todayStr(),30) ? " pre" : "";
-const rigaFare = x => `<div class="arow fare${x.f?" fatto":""}">${spunta(x)}${titoloVoce(x,"")}<span class="aq${!x.f&&x.dal&&x.dal<todayStr()?" pre":""}">${x.f?"fatto":[x.dal&&quando(x.dal),x.v.ora].filter(Boolean).join(" ")}</span></div>`;
+const rigaFare = x => { const dal=x.v.ripeti?x.dal:x.v.data, n=dal?giorniTra(dal,todayStr()):0;
+  return `<div class="arow fare${x.f?" fatto":""}">${spunta(x)}${titoloVoce(x,"")}<span class="aq${!x.f&&n>0?" pre":""}">${x.f?"fatto":n>0?`da ${n===1?"ieri":n+" giorni"}`:[x.dal&&quando(x.dal),x.v.ora].filter(Boolean).join(" ")}</span></div>`; };
 const rigaScadenza = x => `<div class="arow scadenza${x.f?" fatto":""}">${giornoMese(x.dal)}${titoloVoce(x)}<span class="aq${preme(x)}">${x.f?"fatto":quando(x.dal,true)}</span>${spunta(x)}</div>`;
 const vuoto = t => `<p class="vuoto">${t}</p>`, sez = (t,n="") => `<div class="sez">${t}${n&&`<span>${n}</span>`}</div>`;
 
@@ -1397,26 +1402,26 @@ function cartaLavoro(ds){
     ${rec.dettaglio||auto?`<span><span class="d">${esc(rec.dettaglio||"")}</span><span class="g">${auto}</span></span>`:""}</button>`;
 }
 function renderOggi(){
-  const oggi=todayStr(), [y,m,d]=parts(oggi), adesso=new Date().toTimeString().slice(0,5);
-  const impegni=(da,a,tipo="impegno")=>Object.entries(agendaTra(da,a)).sort().flatMap(([ds,l])=>l.filter(x=>x.v.tipo===tipo).map(x=>({...x,ds})));
-  const diOggi=impegni(oggi,oggi), prossimi=diOggi.length?[]:impegni(addDays(oggi,1),addDays(oggi,30)).filter(x=>x.dal===x.ds).slice(0,3);
+  const oggi=todayStr(), giorno=UI.giorno||oggi, altro=giorno!==oggi, [y,m,d]=parts(giorno), adesso=new Date().toTimeString().slice(0,5);
+  const impegni=(da,a,tipo="impegno")=>Object.entries(agendaTra(da,a)).sort().flatMap(([ds,l])=>l.filter(x=>x.v.tipo===tipo).map(x=>({...x,ds,f:!!SPUNTA[tipo]&&fatta(x.v,x.dal)})));
+  const delGiorno=impegni(giorno,giorno), prossimi=altro||delGiorno.length?[]:impegni(addDays(oggi,1),addDays(oggi,30)).filter(x=>x.dal===x.ds).slice(0,3);
   const min=t=>+t.slice(0,2)*60+ +t.slice(3);
   const riga=x=>{ const {v}=x, inizio=x.dal===x.ds&&v.ora||"", passato=x.ds===oggi && v.ora && !v.al && (v.fine>v.ora?min(v.fine):min(v.ora)+60)<min(adesso);
     return `<div class="arow impegno${passato?" passato":""}"><span class="ao">${inizio?`<b>${inizio}</b>${v.fine||""}`:`<b>tutto</b>il giorno`}</span><span class="ap"></span>${titoloVoce(x)}</div>`; };
   const rigaProssimo=x=>`<div class="arow impegno">${giornoMese(x.ds)}<span class="ap"></span>${titoloVoce(x,[x.v.ora,sotto(x)].filter(Boolean).join(" · "))}<span class="aq">${x.ds<addDays(oggi,7)?quando(x.ds):""}</span></div>`;
   // una cosa che si ripete compare il suo giorno, le altre da una settimana prima
-  const fare=aperte("fare").filter(x=>x.f || x.dal<=oggi || (!x.v.ripeti && x.dal<=addDays(oggi,7))), fatte=fare.filter(x=>x.f).length;
-  const scad=aperte("scadenza").filter(x=>x.dal<=addDays(oggi,30)).slice(0,3), comp=impegni(oggi,addDays(oggi,30),"compleanno").slice(0,3);
+  const fare=altro?impegni(giorno,giorno,"fare"):aperte("fare").filter(x=>x.f || x.dal<=oggi || (!x.v.ripeti && x.dal<=addDays(oggi,7))), fatte=fare.filter(x=>x.f).length;
+  const scad=altro?impegni(giorno,giorno,"scadenza"):aperte("scadenza").filter(x=>x.dal<=addDays(oggi,30)).slice(0,3), comp=altro?impegni(giorno,giorno,"compleanno"):impegni(oggi,addDays(oggi,30),"compleanno").slice(0,3);
   const rigaCompleanno=x=>`<div class="arow compleanno">${giornoMese(x.ds)}${titoloVoce(x)}<span class="aq${x.ds===oggi?" pre":""}">${quando(x.ds,true)}</span></div>`;
   $("#view").innerHTML=`<div class="ag">
-    <div class="testa"><h1>${GIORNI[dow(oggi)]} ${d}<small>${MESI[m-1]} ${y}</small></h1>${_installEvt?`<button class="btn primary" id="installBtn">Installa</button>`:""}<a class="gear" href="#impostazioni" aria-label="Impostazioni">${ic("ingr")}</a></div>
-    <div class="sett">${[0,1,2,3,4,5,6].map(i=>{ const ds=addDays(oggi,i-(dow(oggi)+6)%7); return `<button data-vai="${ds}" class="${dow(ds)===0||isFestivo(ds)?"fest":""}" ${ds===oggi?`aria-current="date"`:""} aria-label="${fmtDate(ds,true)}">${GIORNI[dow(ds)].slice(0,3)}<b>${+ds.slice(8)}</b></button>`; }).join("")}</div>
-    ${cartaLavoro(oggi)}${Avvisi.striscia()}
-    ${diOggi.length?sez("Impegni",diOggi.length)+`<div class="card alist">${diOggi.map(riga).join("")}</div>`:prossimi.length?sez("Prossimi impegni")+`<div class="card alist">${prossimi.map(rigaProssimo).join("")}</div>`:""}
+    <div class="testa"><h1>${GIORNI[dow(giorno)]} ${d}<small>${MESI[m-1]} ${y}</small></h1>${_installEvt?`<button class="btn primary" id="installBtn">Installa</button>`:""}<a class="gear" href="#impostazioni" aria-label="Impostazioni">${ic("ingr")}</a></div>
+    <div class="sett">${[0,1,2,3,4,5,6].map(i=>{ const ds=addDays(oggi,i-(dow(oggi)+6)%7); return `<button data-vai="${ds}" class="${dow(ds)===0||isFestivo(ds)?"fest":""}" ${ds===oggi?`aria-current="date"`:""} aria-pressed="${ds===giorno}" aria-label="${fmtDate(ds,true)}">${GIORNI[dow(ds)].slice(0,3)}<b>${+ds.slice(8)}</b></button>`; }).join("")}</div>
+    ${cartaLavoro(giorno)}${Avvisi.striscia()}
+    ${delGiorno.length?sez("Impegni",delGiorno.length)+`<div class="card alist">${delGiorno.map(riga).join("")}</div>`:prossimi.length?sez("Prossimi impegni")+`<div class="card alist">${prossimi.map(rigaProssimo).join("")}</div>`:""}
     ${fare.length?sez("Da fare",`${fatte} di ${fare.length}`)+`<div class="card alist">${fare.slice(0,6).map(rigaFare).join("")}${fare.length>6?`<a class="vuoto" style="display:block" href="#elenchi">Altre ${fare.length-6}</a>`:""}</div>`:""}
-    ${scad.length?sez("Prossime scadenze")+`<div class="card alist">${scad.map(rigaScadenza).join("")}</div>`:""}
+    ${scad.length?sez(altro?"Scadenze":"Prossime scadenze")+`<div class="card alist">${scad.map(rigaScadenza).join("")}</div>`:""}
     ${comp.length?sez("Compleanni")+`<div class="card alist">${comp.map(rigaCompleanno).join("")}</div>`:""}
-    ${diOggi.length||prossimi.length||fare.length||scad.length||comp.length?"":vuoto("Niente in agenda")}</div>`;
+    ${delGiorno.length||prossimi.length||fare.length||scad.length||comp.length?"":vuoto("Niente in agenda")}</div>`;
 }
 function renderElenchi(){
   const F=aperte("fare"), D=aperte("scadenza"), n=F.filter(x=>!x.f).length;
@@ -1428,7 +1433,7 @@ document.addEventListener("click", e=>{
   const b=e.target.closest("[data-segna],[data-voce],[data-lavoro],[data-vai]"); if(!b) return;
   if(b.dataset.segna) segna(b.dataset.segna, b.dataset.dal);
   else if(b.dataset.voce) openVoce(b.dataset.voce, b.dataset.dal);
-  else if(b.dataset.vai){ UI.sel=b.dataset.vai; [UI.year,UI.month]=parts(UI.sel); setTab("calendario"); }
+  else if(b.dataset.vai){ UI.giorno=b.dataset.vai===todayStr()?null:b.dataset.vai; render(); }
   else openDay(b.dataset.lavoro);
 });
 
@@ -1440,7 +1445,7 @@ const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl
 function openVoce(id, dal, tipo){
   const orig=S.agenda[id], oggi=todayStr(), serie=!!orig?.ripeti;
   const v = orig ? clone(orig) : {tipo, titolo:"", data:dal||(tipo==="fare"?"":oggi)};
-  if(serie){ if(v.al) v.al=addDays(v.al,giorniTra(v.data,dal)); v.data=dal; }
+  if(serie || orig?.tipo==="fare" && dal){ if(v.al) v.al=addDays(v.al,giorniTra(v.data,dal)); v.data=dal; }
   v.avvisi = orig ? v.avvisi||[] : avvisiPronti(v);
   let dataScelta=!!(orig||dal), avvisiScelti=!!orig, altro=false;
   const prima=JSON.stringify(v);
@@ -1497,6 +1502,7 @@ function openVoce(id, dal, tipo){
     else if(quali){ togliVolte(id,dal,quali); id=null;
       if(quali==="solo") for(const k of ["ripeti","fino","salta"]) delete n[k];
       if(!n.ripeti && n.fatto){ if(fatta(orig,dal)) n.fatto=n.data||oggi; else { delete n.fatto; delete n.fattoIl; } } }
+    if(!serie && n.fatto && n.data) n.fatto=n.data;
     salvaVoce(id||nuovoId(),n);
     if(UI.tab==="calendario" && n.data){ const ds=quali==="tutti"?addDays(n.data,giorniTra(orig.data,dal)):n.data; [UI.year,UI.month]=parts(ds); UI.sel=ds; }
     fine("Salvato"); };
