@@ -389,8 +389,17 @@ nav.tabs button.piu{background:#6B4EE6;color:#fff}
 .sez{padding:2px 0 0;margin-bottom:-8px}
 .ag .card.alist{background:none;border:0;border-radius:0;padding:0}.alist .arow{border-bottom:1px solid var(--line);gap:10px}.alist.righe2 .arow+.arow{border-top:0}.agg{width:30px}
 .nota .at{padding:8px 0}.nota .at small{white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;color:var(--ink-2)}
-.ag>.chips .chip,.vavv .chips input{height:36px;padding:0 13px;font-size:13.5px;font-weight:600}.ag>.chips .chip[aria-pressed="true"]{background:#6B4EE6;border-color:#6B4EE6;color:#fff}.piucat{color:var(--accent);border-style:dashed}
-.vavv .chips input{width:120px;border-radius:99px;border-style:dashed;font-size:13px}.vavv .chips input::placeholder{color:var(--accent);opacity:1}
+/* note: linguette delle categorie sul bordo destro, ferme mentre la pagina scorre */
+body.notemode #view{overflow:visible;margin-right:30px}
+.lat{position:sticky;top:0;height:0;z-index:1}
+.lat>div{position:absolute;top:78px;left:calc(100% + 14px);width:36px;max-height:calc(var(--appvh,100vh) - var(--nav-h) - 116px);overflow:hidden auto;scrollbar-width:none;display:flex;flex-direction:column;gap:5px}
+html:not(.phone) .lat>div{left:calc(100% + 26px)}
+.lat button{flex:none;width:30px;max-height:170px;border:0;border-radius:0 11px 11px 0;background:var(--c);color:#fff;writing-mode:vertical-rl;font-size:13px;font-weight:600;line-height:30px;padding:13px 0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lat button[aria-pressed="true"]{width:36px;line-height:36px;font-weight:700}
+.lat .pag{background:var(--surface);color:var(--ink);padding:11px 0;display:grid;place-items:center}.lat .pag[aria-pressed="false"]{background:#3A424E;color:#fff}
+.lat [data-ncat]{background:#2A313B;writing-mode:horizontal-tb;font-size:19px;padding:0;height:36px;text-align:center}
+.sez.cat{font:700 21px var(--f-display);margin-bottom:-4px}
+.vavv .chips input{height:36px;padding:0 13px;width:120px;border-radius:99px;border-style:dashed;font-size:13px}.vavv .chips input::placeholder{color:var(--accent);opacity:1}
 .sez button{border:0;background:none;padding:4px 0;margin:-4px 0;color:var(--accent);font-size:13.5px;font-weight:600}
 .scrivi{width:100%;border:0;background:none;padding:0;color:var(--accent);font-size:14.5px;font-weight:600}
 textarea.vtit{flex:1;min-height:180px;resize:none;border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.5}
@@ -803,7 +812,7 @@ function stats(da, a){
 
 /* ============================ logica dell'agenda ============================ */
 /* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza, compleanno, nota, categoria delle note), titolo (di una nota: la prima riga), data (una cosa da fare può non averla, una nota non ce l'ha), al, ora, fine,
-   ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota, categoria (id),
+   ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota, categoria (id), colore (di una categoria),
    avvisi (minuti prima), fatto (ultima volta spuntata), fattoIl (giorno della spunta), modificatoIl. */
 const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza", compleanno:"Compleanno"};
 const SCIOLTI = {nota:"Nota", categoria:"Categoria"};  // senza giorno, solo nella pagina Note
@@ -859,6 +868,10 @@ const voceValida = v => (TIPI[v?.tipo] || SCIOLTI[v?.tipo]) && v.titolo && (v.da
 /** Le categorie delle note, nell'ordine in cui sono state aggiunte. Una nota la cui categoria non c'è più resta senza. */
 const categorie = () => Object.entries(S.agenda).filter(([,v])=>v.tipo==="categoria").sort(([a],[b])=>a<b?-1:1);
 const catDi = id => S.agenda[id]?.tipo==="categoria" ? id : "";
+const COLORI = ["#6B4EE6","#B93A0B","#23794A","#1F6FA8","#B0307C","#8A6100","#0E7C7B","#5A6473"];
+const coloreCat = id => S.agenda[id].colore || COLORI[categorie().findIndex(([k])=>k===id)%COLORI.length];
+/** Il primo colore non ancora usato: resta alla categoria anche se le altre vengono eliminate. */
+const coloreLibero = () => { const C=categorie(), usati=C.map(([id])=>coloreCat(id)); return COLORI.find(c=>!usati.includes(c)) || COLORI[C.length%COLORI.length]; };
 const catDaNome = t => categorie().find(([,c])=>c.titolo.toLowerCase()===t.toLowerCase())?.[0];
 const nuovoId = () => "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function salvaVoce(id, v){ S.agenda[id]={...v, modificatoIl:new Date().toISOString()}; Store.touch("agenda"); }
@@ -881,7 +894,7 @@ function segna(id, dal){
 const SCHEDE = ["oggi","calendario","elenchi","note","report","impostazioni"];
 const schedaUrl = () => { const h=location.hash.slice(1); return SCHEDE.includes(h) ? h : "oggi"; };
 let _vistoIl = "";       // giorno dell'ultimo disegno: se cambia mentre l'app è aperta si ridisegna
-function setTab(t){ UI.tab=t; UI.giorno=null; if(location.hash!=="#"+t) history.replaceState(null,"","#"+t); render(); window.scrollTo(0,0); }
+function setTab(t){ UI.tab=t; UI.giorno=null; UI.cat=""; if(location.hash!=="#"+t) history.replaceState(null,"","#"+t); render(); window.scrollTo(0,0); }
 $("#tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return; if(b.id!=="piu") return setTab(b.dataset.tab);
   if(S) openVoce(null, UI.tab==="calendario" ? UI.sel||ymd(UI.year,UI.month,1) : UI.tab==="oggi"&&UI.giorno||"", {elenchi:"fare",note:"nota"}[UI.tab]||"impegno"); });
 function applyTheme(){
@@ -891,7 +904,7 @@ function applyTheme(){
   if(t==="light"||t==="dark") document.documentElement.dataset.userTheme="1";
 }
 function render(){
-  document.body.classList.toggle("calmode", UI.tab==="calendario");
+  document.body.classList.toggle("calmode", UI.tab==="calendario"); document.body.classList.toggle("notemode", UI.tab==="note");
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===UI.tab?"page":"false"));
   document.body.classList.toggle("needbk", !!S && Store.mode==="local" && !Cloud.user && Date.now()-(Date.parse(S.meta.ultimaEsportazione)||0)>14*864e5);
   if(_vistoIl!==todayStr()){ _vistoIl=todayStr(); UI.giorno=null; }
@@ -1446,11 +1459,11 @@ function renderElenchi(){
 }
 function renderNote(){
   const N=Object.entries(S.agenda).filter(([,v])=>v.tipo==="nota").sort(([,a],[,b])=>a.modificatoIl<b.modificatoIl?1:-1), C=categorie(), cat=UI.cat=catDi(UI.cat);
-  const chip=(id,t)=>`<button class="chip" data-cat="${esc(id)}" aria-pressed="${cat===id}">${esc(t)}</button>`;
-  const gruppo=(id,titolo)=>{ const l=N.filter(([,v])=>catDi(v.categoria)===id); return titolo+`<div class="card alist">${l.map(([id,v])=>`<div class="arow nota">${titoloVoce({id,v,dal:""})}</div>`).join("")||vuoto("Nessuna nota")}</div>`; };
-  $("#view").innerHTML=`<div class="ag">${testa("Note")}<div class="chips">${C.length?chip("","Senza categoria"):""}${C.map(([id,c])=>chip(id,c.titolo)).join("")}<button class="chip piucat" data-ncat>+ Categoria</button></div>
-    <div class="card alist"><button class="arow scrivi" data-nota>+ Scrivi una nota</button></div>
-    ${gruppo(cat,cat?sez(esc(S.agenda[cat].titolo),`<button data-voce="${esc(cat)}" data-dal="">Modifica</button>`):"")}</div>`;
+  const lin=(id,c)=>`<button data-cat="${esc(id)}" style="--c:${esc(coloreCat(id))}" aria-pressed="${cat===id}">${esc(c.titolo)}</button>`, l=N.filter(([,v])=>catDi(v.categoria)===cat);
+  $("#view").innerHTML=`<div class="lat"><div>${C.length?`<button class="pag" data-cat="" aria-label="Senza categoria" aria-pressed="${!cat}">${ic("nota",18)}</button>`:""}${C.map(([id,c])=>lin(id,c)).join("")}<button data-ncat aria-label="Nuova categoria">+</button></div></div>
+    <div class="ag">${testa("Note")}${cat?`<div class="sez cat">${esc(S.agenda[cat].titolo)}<button data-voce="${esc(cat)}" data-dal="">Modifica</button></div>`:""}
+    <div class="card alist"><button class="arow scrivi" data-nota>+ Scrivi una nota</button>${l.map(([id,v])=>`<div class="arow nota">${titoloVoce({id,v,dal:""})}</div>`).join("")}</div></div>`;
+  const on=$('.lat [aria-pressed="true"]'); if(on) on.parentNode.scrollTop=on.offsetTop-90;  // con tante categorie, quella aperta resta in vista
 }
 document.addEventListener("click", e=>{
   const b=e.target.closest("[data-segna],[data-voce],[data-lavoro],[data-vai],[data-nota],[data-cat],[data-ncat]"); if(!b) return;
@@ -1537,7 +1550,8 @@ function openVoce(id, dal, tipo){
       if(quali==="solo") for(const k of ["ripeti","fino","salta"]) delete n[k];
       if(!n.ripeti && n.fatto){ if(fatta(orig,dal)) n.fatto=n.data||oggi; else { delete n.fatto; delete n.fattoIl; } } }
     if(!serie && n.fatto && n.data) n.fatto=n.data;
-    const nuova=$("#vCat")?.value.trim(); if(nuova){ n.categoria=catDaNome(nuova)||nuovoId(); if(!S.agenda[n.categoria]) salvaVoce(n.categoria,{tipo:"categoria",titolo:nuova}); }
+    const nuova=$("#vCat")?.value.trim(); if(nuova){ n.categoria=catDaNome(nuova)||nuovoId(); if(!S.agenda[n.categoria]) salvaVoce(n.categoria,{tipo:"categoria",titolo:nuova,colore:coloreLibero()}); }
+    if(n.tipo==="categoria") n.colore ||= coloreLibero();
     const dove=id||nuovoId(); salvaVoce(dove,n);
     if(n.tipo==="categoria") UI.cat=dove; else if(nota && UI.cat) UI.cat=n.categoria;  // si resta dove è finita
     if(UI.tab==="calendario" && n.data){ const ds=quali==="tutti"?addDays(n.data,giorniTra(orig.data,dal)):n.data; [UI.year,UI.month]=parts(ds); UI.sel=ds; }
