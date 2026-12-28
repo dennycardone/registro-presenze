@@ -138,7 +138,8 @@ let remoto=null; const nelCloud=d=>remoto.anni[d.slice(0,4)]?.giorni[d];
     assert.deepEqual(await p.evaluate(()=>[Avvisi.elenco().length,Object.keys(agendaTra('2026-01-01','2027-12-31')).length]),[0,0]);
     assert.deepEqual(await p.evaluate(()=>{ const r=$('#piu').getBoundingClientRect(); return [(r.left+r.right)/2,[...document.querySelectorAll('#tabs button')].map(b=>b.dataset.tab||'+')]; }),[180,['oggi','calendario','+','elenchi','note']],'il + è al centro, con due voci per lato');
     for(const t of ['oggi','calendario','elenchi','note']){ await p.click(`[data-tab=${t}]`); await p.click('[href="#impostazioni"]'); await p.waitForFunction(()=>UI.tab==='impostazioni'); await p.goBack(); await p.waitForFunction(t=>UI.tab===t,t);
-      if(t==='calendario'){ await p.click('[data-vista=lavoro]'); await p.click('#mPrev'); await p.click('.kpis'); } else await p.click('[href="#report"]');
+      if(t!=='calendario'){ assert.equal(await p.locator('[href="#report"]').count(),0); continue; }
+      await p.click('#mPrev'); await p.click('[href="#report"]');
       await p.waitForFunction(()=>UI.tab==='report'); assert(await p.isVisible('[href="#impostazioni"]')); if(t==='calendario') assert.deepEqual(await p.evaluate(()=>[UI.rep.anno,UI.rep.mese]),[2026,11]); await p.goBack(); await p.waitForFunction(t=>UI.tab===t,t); } });
   await prova('note: categorie aggiunte dalla pagina o scrivendo, si rinominano, eliminate lasciano le note',async()=>{
     remoto=null; const p=await apri(reg(D1,{},{},{v:voce(D1,{tipo:'nota',titolo:'Vecchia'})}),'2026-12-22T09:00:00'), pagina=()=>p.evaluate(()=>[...document.querySelectorAll('.sez,.nota .at b')].map(x=>x.matches('.sez')?'# '+x.firstChild.textContent.trim():x.textContent)), salva=async()=>{ await p.click('#vSave'); await passa(p,2); }, scegli=t=>p.click(t?`.lat button:text-is("${t}")`:".lat .pag");

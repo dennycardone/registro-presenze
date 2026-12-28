@@ -13,7 +13,7 @@ Il registro Excel di un collega è servito solo come modello di struttura e di l
 - **Note**: appunti liberi, senza giorno e senza avvisi, divisi nelle categorie che si aggiungono man mano. Si possono allegare foto e file (fino a 25 MB l'uno): stanno nell'archivio privato del servizio avvisi, non nel backup.
 - **Avvisi**: notifiche anche ad app chiusa, per le voci in cui li hai scelti. Senza orario partono alle 9:00.
 - **Calendario**: il mese intero in una schermata, senza scorrere, in tre viste: Tutto, Lavoro, Personale. In Lavoro ogni giornata mostra uno o più stati (es. Trasferta + Corso), l'attività svolta, il turno pomeridiano (POM), straordinario, permesso e flessibilità. In alto mese e anno a tendina, frecce e quattro numeri del mese. Tocca un giorno per vederne il riepilogo sotto il calendario, toccalo di nuovo per modificarlo. Si cambia mese anche scorrendo il dito.
-- **Report**, dall'icona in alto o toccando i totali del mese nella vista Lavoro (Mese, Anno o Intervallo): giornate lavorate per stato, straordinari per semestre, flessibilità, congedo usato e residuo per anno di maturazione, permessi, malattia, riposi, festività, turni pomeridiani, andamento mensile e mezzi su cui hai lavorato.
+- **Report**, dall'icona nel Calendario o toccando i totali del mese nella vista Lavoro (Mese, Anno o Intervallo): giornate lavorate per stato, straordinari per semestre, flessibilità, congedo usato e residuo per anno di maturazione, permessi, malattia, riposi, festività, turni pomeridiani, andamento mensile e mezzi su cui hai lavorato.
 - **Impostazioni**: codici, anni, parametri annuali, backup e ripristino, import/export Excel e CSV, controlli, tema, ripristino protetto da doppia conferma.
 
 ## Regole di calcolo
