@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1D5C96">
+<meta name="theme-color" content="#14181F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Agenda">
 <link rel="manifest" href="manifest.webmanifest">
@@ -22,7 +22,8 @@
 /* Layout: officina ferroviaria — griglia mensile come un foglio turni, barra di navigazione fissa a tre voci */
 :root{
   --bg:#F3F5F8; --surface:#FFFFFF; --surface-2:#F6F8FA; --ink:#14181F; --ink-2:#4A5361; --muted:#7A838F;
-  --line:#E3E7EC; --accent:#2563A8; --accent-ink:#FFFFFF; --accent-soft:#DCE8F4;
+  --line:#E3E7EC; --accent:#5B3FD6; --accent-ink:#FFFFFF; --accent-soft:#ECE8FD;
+  --cover:#14181F; --spine:#C9CFD8;
   --good:#23794A; --warn:#A2640F; --bad:#B8362B; --today:#E0A526;
   --f-display:"Space Grotesk","Inter",system-ui,sans-serif;
   --f-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -31,14 +32,14 @@
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0E141A; --surface:#161F28; --surface-2:#1B2631; --ink:#E5EBF1; --ink-2:#AEBAC6; --muted:#7D8997;
-  --line:#2A3643; --accent:#78AEE0; --accent-ink:#0E141A; --accent-soft:#1D3247;
+  --line:#2A3643; --accent:#B1A2FA; --accent-ink:#0E141A; --accent-soft:#2A2550; --cover:#05070A; --spine:#33404E;
   --good:#5CC48A; --warn:#E3A54A; --bad:#EE7B70; --today:#F0BE4E; color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0E141A; --surface:#161F28; --surface-2:#1B2631; --ink:#E5EBF1; --ink-2:#AEBAC6; --muted:#7D8997;
-  --line:#2A3643; --accent:#78AEE0; --accent-ink:#0E141A; --accent-soft:#1D3247;
+  --line:#2A3643; --accent:#B1A2FA; --accent-ink:#0E141A; --accent-soft:#2A2550; --cover:#05070A; --spine:#33404E;
   --good:#5CC48A; --warn:#E3A54A; --bad:#EE7B70; --today:#F0BE4E; color-scheme:dark}
 *{box-sizing:border-box}
-html,body{background:var(--bg);color:var(--ink)}
+html,body{background:var(--cover);color:var(--ink)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{overscroll-behavior-y:none;-webkit-tap-highlight-color:transparent}
 button,.chip,.day,nav.tabs,.setnav{touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -221,11 +222,11 @@ html:not(.phone) nav.tabs button.piu{border-bottom:0}
 .testa small{display:block;font:400 13.5px var(--f-body);letter-spacing:0;color:var(--muted)}
 .gear{position:relative;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;flex:none}
 body.needbk .gear::after{content:"";position:absolute;right:9px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--surface)}
-.olav{border:0;border-radius:18px;background:var(--ink);color:var(--bg);padding:13px 16px;display:flex;flex-direction:column;gap:9px;text-align:left;width:100%}
-.olav>span{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px;min-width:0}
-.olav .t{font:700 20px var(--f-display)}.olav i{font:700 12.5px var(--f-body);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 11px}
-.olav .d{opacity:.85;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.olav .g{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}.olav .g .av{width:20px;height:20px;font-size:10px;margin-left:-9px}.olav .av:not(.foto){background:var(--bg);color:var(--ink)}
+.olav{border:0;border-radius:14px;background:var(--accent-soft);color:var(--ink);padding:13px 16px;display:flex;flex-direction:column;gap:9px;text-align:left;width:100%}
+.olav>span{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:13.5px;min-width:0}
+.olav .t{font:700 20px var(--f-display)}.olav i{font:700 12.5px var(--f-body);background:#6B4EE6;color:#fff;border-radius:99px;padding:5px 11px}
+.olav .d{opacity:.85;min-width:0}
+.olav .g{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}.olav .g .av{width:20px;height:20px;font-size:10px;margin-left:-9px}.olav .av{box-shadow:0 0 0 1.5px var(--accent-soft)}
 .sez{display:flex;justify-content:space-between;align-items:baseline;padding:2px 6px 0;margin-bottom:-6px;font-size:14px;font-weight:700}
 .sez span,.sez a{font-size:12.5px;font-weight:400;color:var(--muted)}
 .ag .card.alist{border-radius:16px;padding:2px 14px}
@@ -369,10 +370,39 @@ body .calA .day.pom .num{background:var(--ink);color:var(--bg);border-radius:5px
 .cgm{display:flex;gap:6px;flex-wrap:wrap}
 .cgm span{font-size:13px;padding:3px 9px;border-radius:99px;background:var(--surface);border:1px solid var(--line)}
 .cgm span.next{border-color:var(--ink);font-weight:600}
+/* agenda di carta: copertina scura, pagina con dorso, righe e segnalibro */
+.wrap{padding:8px 8px calc(var(--nav-h) + 8px + env(safe-area-inset-bottom,0px))}
+body.calmode .wrap{padding:8px 6px calc(var(--nav-h) + 6px + env(safe-area-inset-bottom,0px))}
+#view{--dorso:14px;position:relative;overflow:hidden;border-radius:18px;padding:12px 14px 14px calc(var(--dorso) + 14px);min-height:calc(var(--appvh,100vh) - var(--nav-h) - 16px - env(safe-area-inset-bottom,0px));background:linear-gradient(90deg,var(--spine) 0 var(--dorso),var(--surface) var(--dorso))}
+body.calmode #view{--dorso:9px;padding:8px 9px 8px calc(var(--dorso) + 9px);min-height:0}
+@media (min-width:900px){html:not(.phone) .wrap,html:not(.phone) body.calmode .wrap{padding:14px 16px}html:not(.phone) #view{padding:20px 26px 24px 44px;min-height:calc(100vh - 78px)}}
+nav.tabs{background:var(--cover);border-color:transparent!important}
+nav.tabs button{color:#98A2B0}nav.tabs button[aria-current="page"]{color:#fff}html:not(.phone) nav.tabs button[aria-current="page"]{border-bottom-color:#6B4EE6}
+nav.tabs button.piu{background:#6B4EE6;color:#fff}
+.nday{display:grid;place-items:center;width:25px;height:22px;border:2px solid currentColor;border-radius:7px;font:700 12.5px/1 var(--f-display)}
+[aria-current="page"]>b>.nday{background:#fff;border-color:#fff;color:var(--cover,#14181F)}
+.testa{position:relative;padding:0 46px 0 0}
+.testa::after{content:"";position:absolute;right:4px;top:-12px;width:28px;height:62px;background:#6B4EE6;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
+.gear{background:none;border:0}
+.ag{min-height:calc(var(--appvh,100vh) - var(--nav-h) - 42px - env(safe-area-inset-bottom,0px));gap:9px}
+.ag::after{content:"";flex:1;margin-top:-9px;background:repeating-linear-gradient(transparent 0 43px,var(--line) 43px 44px)}
+.sez{padding:2px 0 0;margin-bottom:-8px}
+.ag .card.alist{background:none;border:0;border-radius:0;padding:0}.alist .arow{border-bottom:1px solid var(--line);gap:10px}.alist.righe2 .arow+.arow{border-top:0}.agg{width:30px}
+.sett{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 -4px;text-align:center}
+.sett button{border:0;background:none;padding:0;font-size:11px;color:var(--muted)}.sett b{display:block;width:34px;margin:1px auto 0;border-radius:10px;font:700 16px/32px var(--f-display);color:var(--ink)}
+.sett .fest b{color:var(--bad)}.sett [aria-current] b{background:#6B4EE6;color:#fff}
+body .calA{margin:0;padding:0}
+body .calA .day,.kpis>div,.dpanel{background:var(--bg)}.kpis>div,.dpanel{border-color:transparent}
+.kpis>div{padding:6px 5px 6px 7px}
+html.phone .calA .day{padding-inline:3px 1px}html.phone .calA .day .dtp{padding-right:2px}html.phone .calA .day .eti{margin-inline:-1px 1px}
+body .calA .day.out,body .calA .day.sel{background:transparent}
+.dpage{background:var(--cover)}.dtop,.dbar{background:none;border:0;color:#fff}.dback,.dclear{color:#fff!important}.dbody{background:var(--bg);border-radius:18px;max-width:576px}
+.dbody{padding:8px 12px;gap:7px}.dbar .btn{color:var(--ink);justify-content:center}
+:root[data-theme="dark"] .dbar .btn{background:var(--surface)}.dbar .btn.primary,.dbar.vbar .btn.primary{background:#6B4EE6;border-color:#6B4EE6;color:#fff}
 </style>
 
 <nav class="tabs" id="tabs">
-  <button data-tab="oggi"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></b>Oggi</button>
+  <button data-tab="oggi"><b><span class="nday" id="nday"></span></b>Oggi</button>
   <button data-tab="calendario"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></b>Calendario</button>
   <button class="piu" id="piu" aria-label="Aggiungi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button data-tab="elenchi"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></b>Elenchi</button>
@@ -850,7 +880,7 @@ function render(){
   document.body.classList.toggle("calmode", UI.tab==="calendario");
   document.querySelectorAll("#tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===UI.tab?"page":"false"));
   document.body.classList.toggle("needbk", !!S && Store.mode==="local" && !Cloud.user && Date.now()-(Date.parse(S.meta.ultimaEsportazione)||0)>14*864e5);
-  _vistoIl=todayStr();
+  _vistoIl=todayStr(); $("#nday").textContent=+_vistoIl.slice(8);
   if(!S){ $("#view").innerHTML = emptyState(); return; }
   applyTheme();
   ({oggi:renderOggi, calendario:renderCal, elenchi:renderElenchi, report:renderReport, impostazioni:renderSettings})[UI.tab]();
@@ -1152,7 +1182,7 @@ function sizeGrid(){
   const cs = el=>getComputedStyle(el);
   const vh = parseFloat(cs(document.documentElement).getPropertyValue("--appvh")) || innerHeight;
   const wrap=$(".wrap"), card=g.closest(".calcard");
-  const below = parseFloat(cs(wrap).paddingBottom) + (card?parseFloat(cs(card).paddingBottom)+1:0) + 2;
+  const below = parseFloat(cs(wrap).paddingBottom) + parseFloat(cs($("#view")).paddingBottom) + (card?parseFloat(cs(card).paddingBottom)+1:0) + 2;
   const weeks = Math.ceil(g.querySelectorAll(".day").length/7);
   const pan=$("#dpanel"), panH = pan ? pan.offsetHeight + parseFloat(cs(pan).marginTop) : 0;
   const wdH = 20, gap = parseFloat(cs(g).rowGap)||2;
@@ -1380,6 +1410,7 @@ function renderOggi(){
   const rigaCompleanno=x=>`<div class="arow compleanno">${giornoMese(x.ds)}${titoloVoce(x)}<span class="aq${x.ds===oggi?" pre":""}">${quando(x.ds,true)}</span></div>`;
   $("#view").innerHTML=`<div class="ag">
     <div class="testa"><h1>${GIORNI[dow(oggi)]} ${d}<small>${MESI[m-1]} ${y}</small></h1>${_installEvt?`<button class="btn primary" id="installBtn">Installa</button>`:""}<a class="gear" href="#impostazioni" aria-label="Impostazioni">${ic("ingr")}</a></div>
+    <div class="sett">${[0,1,2,3,4,5,6].map(i=>{ const ds=addDays(oggi,i-(dow(oggi)+6)%7); return `<button data-vai="${ds}" class="${dow(ds)===0||isFestivo(ds)?"fest":""}" ${ds===oggi?`aria-current="date"`:""} aria-label="${fmtDate(ds,true)}">${GIORNI[dow(ds)].slice(0,3)}<b>${+ds.slice(8)}</b></button>`; }).join("")}</div>
     ${cartaLavoro(oggi)}${Avvisi.striscia()}
     ${diOggi.length?sez("Impegni",diOggi.length)+`<div class="card alist">${diOggi.map(riga).join("")}</div>`:prossimi.length?sez("Prossimi impegni")+`<div class="card alist">${prossimi.map(rigaProssimo).join("")}</div>`:""}
     ${fare.length?sez("Da fare",`${fatte} di ${fare.length}`)+`<div class="card alist">${fare.slice(0,6).map(rigaFare).join("")}${fare.length>6?`<a class="vuoto" style="display:block" href="#elenchi">Altre ${fare.length-6}</a>`:""}</div>`:""}
@@ -1389,14 +1420,15 @@ function renderOggi(){
 }
 function renderElenchi(){
   const F=aperte("fare"), D=aperte("scadenza"), n=F.filter(x=>!x.f).length;
-  $("#view").innerHTML=`<div class="ag"><div class="testa"><h1>Elenchi</h1></div>
+  $("#view").innerHTML=`<div class="ag"><div class="testa" style="min-height:44px"><h1>Elenchi</h1></div>
     ${sez("Da fare",n?`${n} ${n===1?"aperta":"aperte"}`:"")}<div class="card alist">${F.map(rigaFare).join("")||vuoto("Niente da fare")}</div>
     ${sez("Scadenze")}<div class="card alist righe2">${D.map(rigaScadenza).join("")||vuoto("Nessuna scadenza")}</div></div>`;
 }
 document.addEventListener("click", e=>{
-  const b=e.target.closest("[data-segna],[data-voce],[data-lavoro]"); if(!b) return;
+  const b=e.target.closest("[data-segna],[data-voce],[data-lavoro],[data-vai]"); if(!b) return;
   if(b.dataset.segna) segna(b.dataset.segna, b.dataset.dal);
   else if(b.dataset.voce) openVoce(b.dataset.voce, b.dataset.dal);
+  else if(b.dataset.vai){ UI.sel=b.dataset.vai; [UI.year,UI.month]=parts(UI.sel); setTab("calendario"); }
   else openDay(b.dataset.lavoro);
 });
 
@@ -1541,7 +1573,7 @@ function renderReport(){
   const pCur = (ymd(curY,curM,1)<=a && oggi>=da) ? permessiMese(curY,curM) : null;
   const periodo = R.tipo==="anno" ? `Anno ${R.anno}` : R.tipo==="mese" ? `${MESI[R.mese-1]} ${R.anno}` : `Dal ${fmtDate(da)} al ${fmtDate(a)}`;
 
-  let h = `<div class="card" style="margin-bottom:14px;padding:12px"><div class="row">
+  let h = `<div class="testa" style="margin-bottom:14px;min-height:44px"><h1>Report</h1></div><div class="card" style="margin-bottom:14px;padding:12px"><div class="row">
     <div class="row" role="group" aria-label="Periodo">${["mese","anno","intervallo"].map(t=>`<button class="btn sm ${R.tipo===t?"primary":""}" data-rt="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div>
     ${R.tipo==="mese"?`<select id="rMese" aria-label="Mese">${MESI.map((n,i)=>`<option value="${i+1}" ${i+1===R.mese?"selected":""}>${n}</option>`).join("")}</select>`:""}
     ${R.tipo!=="intervallo"?`<select id="rAnno" aria-label="Anno">${ys.map(y=>`<option ${y===R.anno?"selected":""}>${y}</option>`).join("")}</select>`:""}
@@ -1657,7 +1689,7 @@ document.addEventListener("touchstart",e=>{ if(!e.target.closest("[data-tip]")) 
 const SEZ = [["avvisi","Avvisi"],["codici","Codici"],["anni","Anni"],["parametri","Parametri annuali"],["backup","Backup e dati"],["excel","Excel e CSV"],["dati","Gestione dati"],["macchine","Turno macchine"],["generali","Turno pomeridiano e aspetto"],["reset","Ripristina applicazione"]];
 function renderSettings(){
   if(!Avvisi.possibili() && UI.setSec==="avvisi") UI.setSec="codici";
-  let h = `<div class="testa" style="padding-bottom:12px"><h1>Impostazioni</h1></div>${_installEvt?`<div class="card row" style="justify-content:space-between;margin-bottom:14px"><span><b>Installa l'app</b><br><span class="small muted">Si apre dalla schermata Home, a schermo intero.</span></span><button class="btn primary" id="installBtn">Installa</button></div>`:""}<div class="set"><nav class="setnav" aria-label="Sezioni impostazioni">${SEZ.filter(([k])=>k!=="avvisi"||Avvisi.possibili()).map(([k,n])=>`<button data-s="${k}" aria-current="${UI.setSec===k}">${n}</button>`).join("")}</nav><div id="setBody" class="stack" style="min-width:0"></div></div>`;
+  let h = `<div class="testa" style="margin-bottom:14px;min-height:44px"><h1>Impostazioni</h1></div>${_installEvt?`<div class="card row" style="justify-content:space-between;margin-bottom:14px"><span><b>Installa l'app</b><br><span class="small muted">Si apre dalla schermata Home, a schermo intero.</span></span><button class="btn primary" id="installBtn">Installa</button></div>`:""}<div class="set"><nav class="setnav" aria-label="Sezioni impostazioni">${SEZ.filter(([k])=>k!=="avvisi"||Avvisi.possibili()).map(([k,n])=>`<button data-s="${k}" aria-current="${UI.setSec===k}">${n}</button>`).join("")}</nav><div id="setBody" class="stack" style="min-width:0"></div></div>`;
   $("#view").innerHTML = h;
   document.querySelectorAll(".setnav button").forEach(b=>b.onclick=()=>{ UI.setSec=b.dataset.s; renderSettings(); });
   ({avvisi:setAvvisi, codici:setCodici, anni:setAnni, parametri:setParametri, backup:setBackup, excel:setExcel, dati:setDati, macchine:setMacchine, generali:setGenerali, reset:setReset})[UI.setSec]();

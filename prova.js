@@ -114,6 +114,11 @@ let remoto=null; const nelCloud=d=>remoto.anni[d.slice(0,4)]?.giorni[d];
     await p.click('#piu'); await p.click('[data-t=compleanno]'); await p.fill('#vTit','Gina'); await p.fill('[data-k=data]','2027-01-02'); await p.click('#vSave'); await passa(p,2);
     assert.deepEqual(await p.evaluate(()=>{ const {modificatoIl,...v}=Object.values(S.agenda).at(-1); return v; }),{tipo:'compleanno',titolo:'Gina',data:'2027-01-02',avvisi:[0],ripeti:'1a'});
     await p.click('.compleanno .at'); await p.click('#vDel'); await p.click('[data-q=tutti]'); await passa(p,2); assert.equal(await p.evaluate(()=>Object.keys(S.agenda).length),3); });
+  await prova('settimana in Oggi: si tocca un giorno e si apre nel Calendario; il numero nella barra cambia da solo',async()=>{
+    remoto=null; const p=await apri(reg(D1),'2026-12-31T09:00:00'), sett=()=>p.evaluate(()=>[...document.querySelectorAll('.sett button')].map(b=>b.querySelector('b').textContent+(b.className?'!':'')+(b.hasAttribute('aria-current')?'*':'')).join(' '));
+    assert.equal(await sett(),'28 29 30 31* 1! 2 3!'); assert.equal(await p.textContent('#nday'),'31');
+    await p.click('.sett button:nth-child(5)'); assert.deepEqual(await p.evaluate(()=>[UI.tab,UI.year,UI.month,UI.sel]),['calendario',2027,1,'2027-01-01']); assert(await p.isVisible('.day.sel[data-day="2027-01-01"]'));
+    await p.click('[data-tab=oggi]'); await p.clock.setFixedTime(new Date('2027-01-03T09:00:00')); await p.evaluate(()=>render()); assert.equal(await sett(),'28 29 30 31 1! 2 3!*'); assert.equal(await p.textContent('#nday'),'3'); });
   await prova('un backup senza agenda la lascia; il file di voci si aggiunge una volta sola',async()=>{
     const p=await apri(reg(D1,{},{},{a:voce(D1)}),'2026-12-22T09:00:00'); await p.evaluate(d=>Store.replaceAll(d),reg(D1)); assert.deepEqual(await p.evaluate(()=>Object.keys(S.agenda)),['a']);
     await p.evaluate(()=>{ UI.setSec='backup'; setTab('impostazioni'); }); const file={name:'x.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({formato:'agenda',voci:{z:{tipo:'impegno',titolo:'y',data:'2027-01-01'},ko:{tipo:'boh',titolo:'y'}}}))};
