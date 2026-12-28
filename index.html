@@ -389,6 +389,9 @@ nav.tabs button.piu{background:#6B4EE6;color:#fff}
 .sez{padding:2px 0 0;margin-bottom:-8px}
 .ag .card.alist{background:none;border:0;border-radius:0;padding:0}.alist .arow{border-bottom:1px solid var(--line);gap:10px}.alist.righe2 .arow+.arow{border-top:0}.agg{width:30px}
 .nota .at{padding:8px 0}.nota .at small{white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;color:var(--ink-2)}
+.ag>.chips .chip,.vavv .chips input{height:36px;padding:0 13px;font-size:13.5px;font-weight:600}.ag>.chips .chip[aria-pressed="true"]{background:#6B4EE6;border-color:#6B4EE6;color:#fff}.piucat{color:var(--accent);border-style:dashed}
+.vavv .chips input{width:120px;border-radius:99px;border-style:dashed;font-size:13px}.vavv .chips input::placeholder{color:var(--accent);opacity:1}
+.sez button{border:0;background:none;padding:4px 0;margin:-4px 0;color:var(--accent);font-size:13.5px;font-weight:600}
 .scrivi{width:100%;border:0;background:none;padding:0;color:var(--accent);font-size:14.5px;font-weight:600}
 textarea.vtit{flex:1;min-height:180px;resize:none;border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.5}
 .sett{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 -4px;text-align:center}
@@ -799,10 +802,11 @@ function stats(da, a){
 }
 
 /* ============================ logica dell'agenda ============================ */
-/* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza, compleanno, nota), titolo (di una nota: la prima riga), data (una cosa da fare può non averla, una nota non ce l'ha), al, ora, fine,
-   ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota,
+/* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza, compleanno, nota, categoria delle note), titolo (di una nota: la prima riga), data (una cosa da fare può non averla, una nota non ce l'ha), al, ora, fine,
+   ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota, categoria (id),
    avvisi (minuti prima), fatto (ultima volta spuntata), fattoIl (giorno della spunta), modificatoIl. */
 const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza", compleanno:"Compleanno"};
+const SCIOLTI = {nota:"Nota", categoria:"Categoria"};  // senza giorno, solo nella pagina Note
 const nomeVoce = v => (v.tipo==="compleanno"?"🎂 ":"")+v.titolo;
 /** I compleanni erano impegni annuali con la torta nel titolo: diventano un tipo a sé. Le note della versione 36 avevano un giorno. */
 const aggiornaVoce = v => { if(v?.tipo==="impegno" && v.ripeti==="1a" && /^🎂/u.test(v.titolo)){ v.tipo="compleanno"; v.titolo=v.titolo.replace(/^🎂\s*/u,""); } if(v?.tipo==="nota") delete v.data; return v; };
@@ -851,7 +855,11 @@ function aperte(tipo){
   }
   return out.sort((a,b)=> !!a.f-!!b.f || ((a.dal||SEMPRE)<(b.dal||SEMPRE)?-1:1));
 }
-const voceValida = v => (TIPI[v?.tipo] || v?.tipo==="nota") && v.titolo && (v.data ? /^\d{4}-\d\d-\d\d$/.test(v.data) : ["fare","nota"].includes(v.tipo)) && [v.ora,v.fine].every(x=>!x||/^\d\d:\d\d$/.test(x));
+const voceValida = v => (TIPI[v?.tipo] || SCIOLTI[v?.tipo]) && v.titolo && (v.data ? /^\d{4}-\d\d-\d\d$/.test(v.data) : v.tipo==="fare"||SCIOLTI[v.tipo]) && [v.ora,v.fine].every(x=>!x||/^\d\d:\d\d$/.test(x));
+/** Le categorie delle note, nell'ordine in cui sono state aggiunte. Una nota la cui categoria non c'è più resta senza. */
+const categorie = () => Object.entries(S.agenda).filter(([,v])=>v.tipo==="categoria").sort(([a],[b])=>a<b?-1:1);
+const catDi = id => S.agenda[id]?.tipo==="categoria" ? id : "";
+const catDaNome = t => categorie().find(([,c])=>c.titolo.toLowerCase()===t.toLowerCase())?.[0];
 const nuovoId = () => "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function salvaVoce(id, v){ S.agenda[id]={...v, modificatoIl:new Date().toISOString()}; Store.touch("agenda"); }
 function eliminaVoce(id){ delete S.agenda[id]; S.meta.cancellati[id]=new Date().toISOString(); Store.touch("agenda"); }
@@ -1437,37 +1445,44 @@ function renderElenchi(){
     ${sez("Scadenze")}<div class="card alist righe2">${D.map(rigaScadenza).join("")||vuoto("Nessuna scadenza")}</div></div>`;
 }
 function renderNote(){
-  const N=Object.entries(S.agenda).filter(([,v])=>v.tipo==="nota").sort(([,a],[,b])=>a.modificatoIl<b.modificatoIl?1:-1);
-  $("#view").innerHTML=`<div class="ag">${testa("Note")}<div class="card alist"><button class="arow scrivi" data-nota>+ Scrivi una nota</button>
-    ${N.map(([id,v])=>`<div class="arow nota">${titoloVoce({id,v,dal:""})}</div>`).join("")}</div></div>`;
+  const N=Object.entries(S.agenda).filter(([,v])=>v.tipo==="nota").sort(([,a],[,b])=>a.modificatoIl<b.modificatoIl?1:-1), C=categorie(), cat=UI.cat=catDi(UI.cat);
+  const chip=(id,t)=>`<button class="chip" data-cat="${esc(id)}" aria-pressed="${cat===id}">${esc(t)}</button>`;
+  const gruppo=(id,titolo)=>{ const l=N.filter(([,v])=>catDi(v.categoria)===id); return !l.length&&!cat ? "" :
+    titolo+`<div class="card alist">${l.map(([id,v])=>`<div class="arow nota">${titoloVoce({id,v,dal:""})}</div>`).join("")||vuoto("Nessuna nota")}</div>`; };
+  $("#view").innerHTML=`<div class="ag">${testa("Note")}<div class="chips">${C.length?chip("","Tutte"):""}${C.map(([id,c])=>chip(id,c.titolo)).join("")}<button class="chip piucat" data-ncat>+ Categoria</button></div>
+    <div class="card alist"><button class="arow scrivi" data-nota>+ Scrivi una nota</button></div>
+    ${C.filter(([id])=>!cat||id===cat).map(([id,c])=>gruppo(id,sez(esc(c.titolo),cat?`<button data-voce="${esc(id)}" data-dal="">Modifica</button>`:""))).join("")}${cat?"":gruppo("",C.length?sez("Senza categoria"):"")}</div>`;
 }
 document.addEventListener("click", e=>{
-  const b=e.target.closest("[data-segna],[data-voce],[data-lavoro],[data-vai],[data-nota]"); if(!b) return;
+  const b=e.target.closest("[data-segna],[data-voce],[data-lavoro],[data-vai],[data-nota],[data-cat],[data-ncat]"); if(!b) return;
   if(b.dataset.segna) segna(b.dataset.segna, b.dataset.dal);
   else if(b.dataset.voce) openVoce(b.dataset.voce, b.dataset.dal);
   else if(b.dataset.vai){ UI.giorno=b.dataset.vai===todayStr()?null:b.dataset.vai; render(); }
+  else if("cat" in b.dataset){ UI.cat=b.dataset.cat; render(); }
   else if("nota" in b.dataset) openVoce(null, "", "nota");
+  else if("ncat" in b.dataset) openVoce(null, "", "categoria");
   else openDay(b.dataset.lavoro);
 });
 
 /* ---------- pagina di un impegno, di una cosa da fare o di una scadenza ---------- */
 const primaDi = (m,ora) => m===0 ? (ora?"All'ora esatta":"Lo stesso giorno") : m===1440 ? "Il giorno prima" : m===10080 ? "1 settimana prima" : m%1440===0 ? `${m/1440} giorni prima` : m===60 ? "1 ora prima" : m%60===0 ? `${m/60} ore prima` : `${m} minuti prima`;
-const avvisiPronti = v => !v.data ? [] : v.tipo==="scadenza" ? [0,4320] : v.tipo==="nota" ? [] : v.tipo!=="impegno" ? [0] : v.ora ? [60] : [];
-const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl"], scadenza:["importo","fatto","fattoIl"], compleanno:["ora"], nota:[]};
+const avvisiPronti = v => !v.data ? [] : v.tipo==="scadenza" ? [0,4320] : v.tipo!=="impegno" ? [0] : v.ora ? [60] : [];
+const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl"], scadenza:["importo","fatto","fattoIl"], compleanno:["ora"], nota:[], categoria:[]};
 /** Apre la voce id nella volta che comincia il giorno dal; senza id ne prepara una nuova. */
 function openVoce(id, dal, tipo){
   const orig=S.agenda[id], oggi=todayStr(), serie=!!orig?.ripeti;
-  const v = orig ? clone(orig) : {tipo, titolo:"", data:dal||(["fare","nota"].includes(tipo)?"":oggi)}, nota=v.tipo==="nota";
+  const v = orig ? clone(orig) : {tipo, titolo:"", data:dal||(tipo==="fare"||SCIOLTI[tipo]?"":oggi)}, nota=v.tipo==="nota", sciolta=SCIOLTI[v.tipo];
+  if(nota) v.categoria=catDi(orig ? v.categoria : UI.cat);
   if(serie || orig?.tipo==="fare" && dal){ if(v.al) v.al=addDays(v.al,giorniTra(v.data,dal)); v.data=dal; }
   v.avvisi = orig ? v.avvisi||[] : avvisiPronti(v);
   let dataScelta=!!(orig||dal), avvisiScelti=!!orig, altro=false;
   const prima=JSON.stringify(v);
   apriPagina(`<div class="dpage" role="dialog" aria-modal="true" aria-labelledby="shT">
-    <div class="dtop"><button class="dback" id="shX" aria-label="Indietro">‹</button><h3 id="shT">${nota?"Nota":orig?"Modifica":"Nuovo"}</h3>${orig?`<button class="btn ghost dclear" id="vDel">Elimina</button>`:""}</div>
-    <div class="dbody"><div class="vtipi" id="vTipi" ${nota?"hidden":""}>${Object.entries(TIPI).map(([k,n])=>`<button class="${k}" data-t="${k}">${n}</button>`).join("")}</div>
-      <input type="text" class="vtit" id="vTit" value="${esc(v.titolo)}" placeholder="Titolo" aria-label="Titolo" autocomplete="off" enterkeyhint="done" ${nota?"hidden":""}>
+    <div class="dtop"><button class="dback" id="shX" aria-label="Indietro">‹</button><h3 id="shT">${sciolta||(orig?"Modifica":"Nuovo")}</h3>${orig?`<button class="btn ghost dclear" id="vDel">Elimina</button>`:""}</div>
+    <div class="dbody"><div class="vtipi" id="vTipi" ${sciolta?"hidden":""}>${Object.entries(TIPI).map(([k,n])=>`<button class="${k}" data-t="${k}">${n}</button>`).join("")}</div>
+      <input type="text" class="vtit" id="vTit" value="${esc(v.titolo)}" placeholder="${v.tipo==="categoria"?"Nome della categoria":"Titolo"}" aria-label="Titolo" autocomplete="off" enterkeyhint="done" ${nota?"hidden":""}>
       ${nota?`<textarea class="vtit" id="vTesto" placeholder="Scrivi qui" aria-label="Nota">\n${esc([v.titolo,v.nota].filter(Boolean).join("\n"))}</textarea>`:""}
-      <div class="vrighe" id="vRighe" ${nota?"hidden":""}></div><div class="vavv" id="vAvv"></div></div>
+      <div class="vrighe" id="vRighe" ${sciolta?"hidden":""}></div><div class="vavv" id="vAvv"></div></div>
     <div class="dbar vbar" id="vBar"></div></div>`);
   const barra=()=>{ $("#vBar").innerHTML=`<button class="btn" id="shCancel">Annulla</button><button class="btn primary" id="vSave">Salva</button>`; };
   const chiedi=(domanda,bottoni,fai)=>{ $("#vBar").innerHTML=`<p>${domanda}</p>`+bottoni.map(([k,n,c=""])=>`<button class="btn ${c}" data-q="${k}">${n}</button>`).join("");
@@ -1475,7 +1490,9 @@ function openVoce(id, dal, tipo){
   const intera=()=>orig?.tipo==="compleanno" && v.tipo==="compleanno";
   const VOLTE=[["solo","Solo questa"],["poi","Da qui in poi"],["tutti","Tutte"]];
   const fine=msg=>{ chiudiPagina(); render(); toast(msg); };
-  const disegna=()=>{ if(nota) return;
+  const disegna=()=>{
+    if(nota) $("#vAvv").innerHTML=`<span>Categoria</span><div class="chips">${categorie().map(([id,c])=>`<button class="chip" data-c="${esc(id)}" aria-pressed="${v.categoria===id}">${esc(c.titolo)}</button>`).join("")}<input type="text" id="vCat" placeholder="+ Nuova" aria-label="Nuova categoria" autocomplete="off" maxlength="40"></div>`;
+    if(sciolta) return;
     const attivo=document.activeElement?.dataset?.k, T=v.tipo, giorno=ds=>{ const [y,m,d]=parts(ds); return `${GIORNI[dow(ds)].slice(0,3)} ${d} ${MESI[m-1].toLowerCase()}${y===+oggi.slice(0,4)?"":" "+y}`; };
     const input=(k,tipo,nome)=>`<input type="${tipo}" data-k="${k}" value="${esc(v[k]||"")}" aria-label="${nome}" ${tipo==="date"?`min="2000-01-01" max="2100-12-31"`:""}>`;
     const riga=(icona,nome,resto)=>`<label class="vriga">${ic(icona)}<span>${nome}</span>${resto}</label>`;
@@ -1501,7 +1518,9 @@ function openVoce(id, dal, tipo){
   $("#vRighe").onchange=e=>{ const k=e.target.dataset.k; if(e.target.type==="text") return;
     if(k==="data"){ dataScelta=true; if(v.al) v.al = v.data&&e.target.value ? addDays(v.al,giorniTra(v.data,e.target.value)) : ""; }
     v[k]=e.target.value; cambia(); };
-  $("#vAvv").onclick=e=>{ const b=e.target.closest("[data-m]"); if(!b) return; if(b.dataset.m==="altro") altro=true;
+  $("#vAvv").oninput=()=>{ v.categoria=""; $("#vAvv").querySelectorAll("[data-c]").forEach(b=>b.setAttribute("aria-pressed",false)); };  // si sta scrivendo una categoria nuova
+  $("#vAvv").onclick=e=>{ const c=e.target.closest("[data-c]")?.dataset.c; if(c){ v.categoria=v.categoria===c?"":c; return disegna(); }
+    const b=e.target.closest("[data-m]"); if(!b) return; if(b.dataset.m==="altro") altro=true;
     else { const m=+b.dataset.m; avvisiScelti=true; v.avvisi=v.avvisi.includes(m)?v.avvisi.filter(x=>x!==m):[...v.avvisi,m]; } disegna(); };
   $("#vTit").onkeydown=e=>{ if(e.key==="Enter") e.target.blur(); };
   /** La voce da salvare: solo i campi che servono al suo tipo, senza quelli vuoti. */
@@ -1519,15 +1538,18 @@ function openVoce(id, dal, tipo){
       if(quali==="solo") for(const k of ["ripeti","fino","salta"]) delete n[k];
       if(!n.ripeti && n.fatto){ if(fatta(orig,dal)) n.fatto=n.data||oggi; else { delete n.fatto; delete n.fattoIl; } } }
     if(!serie && n.fatto && n.data) n.fatto=n.data;
-    salvaVoce(id||nuovoId(),n);
+    const nuova=$("#vCat")?.value.trim(); if(nuova){ n.categoria=catDaNome(nuova)||nuovoId(); if(!S.agenda[n.categoria]) salvaVoce(n.categoria,{tipo:"categoria",titolo:nuova}); }
+    const dove=id||nuovoId(); salvaVoce(dove,n);
+    if(n.tipo==="categoria") UI.cat=dove; else if(nota && UI.cat) UI.cat=n.categoria;  // si resta dove è finita
     if(UI.tab==="calendario" && n.data){ const ds=quali==="tutti"?addDays(n.data,giorniTra(orig.data,dal)):n.data; [UI.year,UI.month]=parts(ds); UI.sel=ds; }
     fine("Salvato"); };
   $("#modal .dpage").onclick=e=>{ const q=e.target.closest("#shX,#shCancel,#vSave,#vDel")?.id; if(!q) return;
-    if(q==="vDel") return chiedi(serie&&!intera()?"Quali elimino?":"Lo elimino?", serie&&!intera()?VOLTE:[["","No"],["tutti","Elimina","danger solid"]], k=>{ togliVolte(id,dal,k); fine("Eliminato"); });
+    if(q==="vDel") return chiedi(serie&&!intera()?"Quali elimino?":nota?"La elimino?":sciolta?"La elimino? Le sue note restano":"Lo elimino?", serie&&!intera()?VOLTE:[["","No"],["tutti","Elimina","danger solid"]], k=>{ togliVolte(id,dal,k); fine("Eliminato"); });
     if(q!=="vSave") return chiudiPagina();
-    if(!$("#vTit").value.trim()){ toast(nota?"Scrivi la nota":"Scrivi un titolo"); fuoco(); return; }
-    if(!v.data && !nota && v.tipo!=="fare"){ toast("Scegli il giorno"); return; }
-    if(orig && JSON.stringify({...v,titolo:$("#vTit").value.trim()})===prima) return chiudiPagina();
+    if(!$("#vTit").value.trim()){ toast(nota?"Scrivi la nota":sciolta?"Scrivi il nome":"Scrivi un titolo"); fuoco(); return; }
+    if(v.tipo==="categoria" && ![undefined,id].includes(catDaNome($("#vTit").value.trim()))){ toast("Questa categoria c'è già"); return; }
+    if(!v.data && !sciolta && v.tipo!=="fare"){ toast("Scegli il giorno"); return; }
+    if(orig && !$("#vCat")?.value.trim() && JSON.stringify({...v,titolo:$("#vTit").value.trim()})===prima) return chiudiPagina();
     if(serie && intera()) salva("tutti");  // un compleanno si modifica sempre per tutti gli anni
     else if(serie && v.ripeti && v.data) chiedi("Quali modifico?",VOLTE,salva); else salva(serie?"poi":""); };  // tolta la ripetizione: le volte passate restano
   barra(); disegna(); if(!orig) fuoco();
