@@ -10,6 +10,7 @@ const telefono = crypto.createECDH("prime256v1");
 const sub = { endpoint: "https://push.esempio/1", keys: { p256dh: telefono.generateKeys("base64url"), auth: crypto.randomBytes(16).toString("base64url") } };
 
 const db: Record<string, any[]> = { chiavi: [], dispositivi: [], utenti_ammessi: [], avvisi: [] };
+const archivio: string[] = [];
 let spinte: { headers: Headers; testo: string }[] = [], statoPush = 201;
 
 globalThis.fetch = (async (input: any, init: any = {}) => {
@@ -22,6 +23,11 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
       spinte.push({ headers: testate, testo: chiaro.toString() });
     }
     return new Response(null, { status: statoPush });
+  }
+  if (url.pathname.startsWith("/storage/v1/")) {
+    archivio.push(metodo + " " + url.pathname.slice(12) + (metodo === "DELETE" ? " " + JSON.parse(init.body).prefixes : ""));
+    if (metodo === "DELETE") return json([{ name: "x" }]);
+    return json(url.pathname.includes("/upload/") ? { url: "/object/upload/sign/f?token=t" } : { signedURL: "/object/sign/f?token=t" });
   }
   const nome = url.pathname.split("/").pop()!, corpo = init.body ? JSON.parse(init.body) : null;
   if (nome === "sostituisci_avvisi") { db.avvisi = corpo.p_lista.map((a: any, id: number) => ({ id, utente: corpo.p_utente, ...a })); return json(db.avvisi.length); }
@@ -91,4 +97,14 @@ assert.equal(db.dispositivi.length, 0);
 statoPush = 201;
 await chiama({ dispositivo: sub }, io); await chiama({ togli: sub.endpoint }, io);
 assert.equal(db.dispositivi.length, 0, "avvisi spenti su questo telefono");
+
+// Allegati: ognuno solo nella cartella del suo account, e niente percorsi strani.
+assert.equal((await chiama({ carica: "abc123" }, io)).url, "https://db.esempio/storage/v1/object/upload/sign/f?token=t");
+assert.equal((await chiama({ apri: "abc123" }, io)).url, "https://db.esempio/storage/v1/object/sign/f?token=t");
+assert.deepEqual(await chiama({ butta: ["abc123", "abc124"] }, io), { stato: 200, tolti: 1 });
+assert.deepEqual(archivio, ["POST object/upload/sign/allegati/uid1/abc123", "POST object/sign/allegati/uid1/abc123", "DELETE object/allegati uid1/abc123,uid1/abc124"]);
+for (const id of ["../uid2/abc123", "uid2/abc123", ["abc123", "a/b"], { x: 1 }, Array(101).fill("abc123")]) assert.equal((await chiama({ apri: id }, io)).stato, 400);
+assert.equal((await chiama({ apri: "abc123" })).stato, 401);
+assert.equal((await chiama({ apri: "abc123" }, await gettone("uid2"))).stato, 403);
+assert.equal(archivio.length, 3);
 console.log("servizio avvisi: tutto a posto");

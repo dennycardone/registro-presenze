@@ -76,3 +76,6 @@ select cron.schedule('avvisi', '* * * * *', $$
      or exists (select 1 from public.avvisi where inviato_il is null and quando <= now() and quando > now() - interval '1 hour')
 $$);
 select cron.schedule('pulizia', '30 3 * * *', $$delete from cron.job_run_details where end_time < now() - interval '3 days'$$);
+
+-- Allegati delle note: archivio privato, 25 MB a file. Nessuna regola su storage.objects: si passa solo dalla funzione.
+insert into storage.buckets (id, name, public, file_size_limit) values ('allegati', 'allegati', false, 26214400);

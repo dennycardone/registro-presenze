@@ -399,6 +399,15 @@ html:not(.phone) .lat>div{left:calc(100% + 26px)}
 .lat .pag{background:var(--surface);color:var(--ink);padding:11px 0;display:grid;place-items:center}.lat .pag[aria-pressed="false"]{background:#3A424E;color:#fff}
 .lat [data-ncat]{background:#2A313B;writing-mode:horizontal-tb;font-size:19px;padding:0;height:36px;text-align:center}
 .sez.cat{font:700 21px var(--f-display);margin-bottom:-4px}
+.nota .aq{display:flex;align-items:center;gap:2px}
+.vall{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:none}
+.alle{position:relative;display:flex}.alle>[data-a]{display:flex;align-items:center;gap:8px;height:64px;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden;text-align:left;font-size:13px;font-weight:600}
+.alle img{width:64px;height:64px;object-fit:cover;background:var(--line)}.alle>[data-a]:has(svg){padding:0 26px 0 12px;max-width:min(260px,72vw)}.alle svg{flex:none;color:var(--accent)}.alle span{overflow-wrap:anywhere;line-height:1.2;max-height:50px;overflow:hidden}.alle small{display:block;font-weight:400;color:var(--muted);margin-top:2px}
+.alle .via{position:absolute;right:-6px;top:-6px;width:26px;height:26px;border-radius:50%;border:2px solid var(--bg);background:#14181F;color:#fff;font-size:11px;padding:0}
+.alle.car{height:64px;padding:0 14px;align-items:center;border:1px dashed var(--muted);border-radius:12px;font-size:13px;color:var(--muted)}
+.dbody .vall .chip{position:relative;height:36px;padding:0 13px;font-weight:600;color:var(--accent);cursor:pointer}.vall .chip:focus-within{outline:2px solid var(--accent)}.vall input{position:absolute;inset:0;opacity:0;width:100%;pointer-events:none}
+dialog.foto{width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#05070AF2}dialog.foto[open]{display:grid;place-items:center}dialog.foto img{max-width:100%;max-height:100dvh;object-fit:contain}
+dialog.foto .btn{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;height:44px;justify-content:center;border-radius:50%;padding:0}
 .vavv .chips input{height:36px;padding:0 13px;width:120px;border-radius:99px;border-style:dashed;font-size:13px}.vavv .chips input::placeholder{color:var(--accent);opacity:1}
 .sez button{border:0;background:none;padding:4px 0;margin:-4px 0;color:var(--accent);font-size:13.5px;font-weight:600}
 .scrivi{width:100%;border:0;background:none;padding:0;color:var(--accent);font-size:14.5px;font-weight:600}
@@ -812,7 +821,7 @@ function stats(da, a){
 
 /* ============================ logica dell'agenda ============================ */
 /* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza, compleanno, nota, categoria delle note), titolo (di una nota: la prima riga), data (una cosa da fare può non averla, una nota non ce l'ha), al, ora, fine,
-   ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota, categoria (id), colore (di una categoria),
+   ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota, categoria (id), colore (di una categoria), allegati ([{id, nome, tipo, peso}]),
    avvisi (minuti prima), fatto (ultima volta spuntata), fattoIl (giorno della spunta), modificatoIl. */
 const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza", compleanno:"Compleanno"};
 const SCIOLTI = {nota:"Nota", categoria:"Categoria"};  // senza giorno, solo nella pagina Note
@@ -875,7 +884,7 @@ const coloreLibero = () => { const C=categorie(), usati=C.map(([id])=>coloreCat(
 const catDaNome = t => categorie().find(([,c])=>c.titolo.toLowerCase()===t.toLowerCase())?.[0];
 const nuovoId = () => "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function salvaVoce(id, v){ S.agenda[id]={...v, modificatoIl:new Date().toISOString()}; Store.touch("agenda"); }
-function eliminaVoce(id){ delete S.agenda[id]; S.meta.cancellati[id]=new Date().toISOString(); Store.touch("agenda"); }
+function eliminaVoce(id){ Allegati.butta(S.agenda[id]?.allegati); delete S.agenda[id]; S.meta.cancellati[id]=new Date().toISOString(); Store.touch("agenda"); }
 /** Toglie da una serie solo una volta, da una volta in poi, oppure tutta la voce. */
 function togliVolte(id, dal, quali){
   const v=clone(S.agenda[id]||{});  // può essere già sparita da un altro dispositivo
@@ -1032,6 +1041,49 @@ document.addEventListener("click", e=>{
 });
 
 /* ============================ AVVISI ============================ */
+/* Allegati delle note: i file stanno nell'archivio privato del servizio «avvisi» e in copia su questo dispositivo;
+   nella nota resta solo {id, nome, tipo, peso}. */
+const Allegati = {
+  MAX:25e6, nuovi:new Set(),   // nuovi: caricati ma non ancora salvati in una nota
+  foto:a=>/^image\/(jpeg|png|webp|gif)$/.test(a.tipo),
+  deposito:async()=>caches.open("agenda-allegati"), chiave:id=>"./allegati/"+id,
+  /** Le foto grandi si riducono a 1600 punti; se il formato non si legge il file resta com'è. */
+  async riduci(f){
+    if(!/^image\/(jpeg|png|webp)$/.test(f.type)) return f;
+    try{ const b=await createImageBitmap(f), k=Math.min(1,1600/Math.max(b.width,b.height)), c=document.createElement("canvas"); c.width=Math.round(b.width*k); c.height=Math.round(b.height*k);
+      c.getContext("2d").drawImage(b,0,0,c.width,c.height); const w=await new Promise(ok=>c.toBlob(ok,"image/webp",.82)); return w && w.size<f.size ? w : f; }
+    catch{ return f; }
+  },
+  async carica(f){
+    const b=await this.riduci(f); if(b.size>this.MAX) throw new Error("peso");
+    const a={id:nuovoId(), nome:f.name||"File", tipo:b.type||"application/octet-stream", peso:b.size}; this.nuovi.add(a.id);
+    const r=await fetch((await Avvisi.chiama({carica:a.id})).url,{method:"PUT", headers:{"content-type":a.tipo}, body:b}); if(!r.ok) throw new Error("carica");
+    if(!this.nuovi.has(a.id)){ this.butta([a]); return null; }  // nel frattempo la nota è stata chiusa
+    await this.conserva(a,b); return a;
+  },
+  conserva:async(a,b)=>{ try{ await (await Allegati.deposito()).put(Allegati.chiave(a.id), new Response(b,{headers:{"content-type":a.tipo}})); }catch(e){ console.warn(e); } },
+  copia:async a=>{ try{ return await (await (await Allegati.deposito()).match(Allegati.chiave(a.id)))?.blob(); }catch(e){ console.warn(e); } },
+  /** Il file: la copia su questo dispositivo, altrimenti si scarica e si conserva. */
+  async leggi(a){
+    const c=await this.copia(a); if(c) return c;
+    const r=await fetch((await Avvisi.chiama({apri:a.id})).url); if(!r.ok) throw new Error("apri");
+    const b=await r.blob(); await this.conserva(a,b); return b;
+  },
+  // shortcut: se manca la rete il file eliminato resta nell'archivio, da ripulire se un giorno lo spazio non bastasse
+  butta(l){ if(!l?.length) return; if(Cloud.user) Avvisi.chiama({butta:l.map(a=>a.id)}).catch(e=>console.warn(e)); this.deposito().then(d=>l.forEach(a=>d.delete(this.chiave(a.id)))).catch(()=>{}); },
+  scarta(){ const l=[...this.nuovi]; this.nuovi.clear(); this.butta(l.map(id=>({id}))); },
+  async apri(a){
+    try{
+      if(!this.foto(a) && navigator.onLine){ const {url}=await Avvisi.chiama({apri:a.id}); if(!window.open(url,"_blank")) location.href=url; return; }
+      const u=URL.createObjectURL(await this.leggi(a));
+      if(!this.foto(a)){ Object.assign(document.createElement("a"),{href:u,download:a.nome}).click(); setTimeout(()=>URL.revokeObjectURL(u),6e4); return; }
+      const d=document.createElement("dialog"); d.className="foto"; d.innerHTML=`<img alt="${esc(a.nome)}"><button class="btn" aria-label="Chiudi">✕</button>`; d.firstChild.src=u;
+      d.onclick=()=>d.close(); d.onkeydown=e=>e.stopPropagation(); d.onclose=()=>{ d.remove(); URL.revokeObjectURL(u); }; document.body.append(d); d.showModal();
+    }catch(e){ console.error(e); toast(navigator.onLine ? "File non disponibile" : "Serve internet per aprire questo file la prima volta"); }
+  }
+};
+const peso = n => n<1e6 ? Math.max(1,Math.round(n/1e3))+" KB" : (n/1e6).toLocaleString("it-IT",{maximumFractionDigits:1})+" MB";
+
 /* Notifiche anche ad app chiusa. L'app manda al servizio «avvisi» (cartella supabase) solo testo e ora dei prossimi avvisi;
    il servizio li spedisce al momento giusto e sw.js li mostra. S.config.avvisi: true accesi, false spenti, assente mai scelti. */
 const Avvisi = {
@@ -1060,6 +1112,7 @@ const Avvisi = {
   async chiama(dati){
     const r=await fetch(this.URL,{method:"POST", headers:{authorization:"Bearer "+await Cloud.user.getIdToken(),"content-type":"application/json"}, body:JSON.stringify(dati)});
     if(!r.ok) throw new Error("avvisi",{cause:r.status});
+    return r.json();
   },
   motivo(e){ console.error(e); return e.cause===403 ? "Avvisi legati a un altro account Google" : "Avvisi non aggiornati: servizio non raggiungibile"; },
   /** Manda l'elenco aggiornato, dopo ogni salvataggio su Google e solo se è cambiato qualcosa. */
@@ -1385,7 +1438,7 @@ function openDay(ds){
     Store.touch("anno:"+y); close(); render(); toast("Giornata salvata");
   };
 }
-addEventListener("popstate",()=>{ $("#modal").innerHTML=""; });
+addEventListener("popstate",()=>{ $("#modal").innerHTML=""; Allegati.scarta(); });
 document.addEventListener("keydown",e=>{ if(e.key==="Escape") $("#shX")?.click(); });
 let toastT;
 function toast(msg){
@@ -1398,7 +1451,7 @@ function toast(msg){
 const IC = {cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', al:'<path d="M4 12h15M13 6l6 6-6 6"/>', ora:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   rip:'<path d="M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5"/>', luogo:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.3"/>',
   euro:'<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9"/>', nota:'<path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"/>', avviso:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>', auto:'<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3z"/>',
-  rep:'<path d="M5 20V11M12 20V5M19 20v-6"/>', ok:'<path d="M5 12l5 5 9-10"/>', ingr:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'};
+  clip:'<path d="M19 11l-7.5 7.5a4.6 4.6 0 0 1-6.5-6.5L13 4a3 3 0 0 1 4.3 4.3L9.5 16a1.4 1.4 0 0 1-2-2l7-7"/>', foto:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>', rep:'<path d="M5 20V11M12 20V5M19 20v-6"/>', ok:'<path d="M5 12l5 5 9-10"/>', ingr:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'};
 const ic = (k,s=20,w=2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const euro = n => n.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
 const dataBreve = ds => { const [y,m,d]=parts(ds); return `${d} ${MESI3[m-1].toLowerCase()}${y===+todayStr().slice(0,4)?"":" "+y}`; };
@@ -1462,7 +1515,7 @@ function renderNote(){
   const lin=(id,c)=>`<button data-cat="${esc(id)}" style="--c:${esc(coloreCat(id))}" aria-pressed="${cat===id}">${esc(c.titolo)}</button>`, l=N.filter(([,v])=>catDi(v.categoria)===cat);
   $("#view").innerHTML=`<div class="lat"><div>${C.length?`<button class="pag" data-cat="" aria-label="Senza categoria" aria-pressed="${!cat}">${ic("nota",18)}</button>`:""}${C.map(([id,c])=>lin(id,c)).join("")}<button data-ncat aria-label="Nuova categoria">+</button></div></div>
     <div class="ag">${testa("Note")}${cat?`<div class="sez cat">${esc(S.agenda[cat].titolo)}<button data-voce="${esc(cat)}" data-dal="">Modifica</button></div>`:""}
-    <div class="card alist"><button class="arow scrivi" data-nota>+ Scrivi una nota</button>${l.map(([id,v])=>`<div class="arow nota">${titoloVoce({id,v,dal:""})}</div>`).join("")}</div></div>`;
+    <div class="card alist"><button class="arow scrivi" data-nota>+ Scrivi una nota</button>${l.map(([id,v])=>`<div class="arow nota">${titoloVoce({id,v,dal:""})}${v.allegati?`<span class="aq">${ic("clip",15)} ${v.allegati.length}</span>`:""}</div>`).join("")}</div></div>`;
   const on=$('.lat [aria-pressed="true"]'); if(on) on.parentNode.scrollTop=on.offsetTop-90;  // con tante categorie, quella aperta resta in vista
 }
 document.addEventListener("click", e=>{
@@ -1484,7 +1537,7 @@ const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl
 function openVoce(id, dal, tipo){
   const orig=S.agenda[id], oggi=todayStr(), serie=!!orig?.ripeti;
   const v = orig ? clone(orig) : {tipo, titolo:"", data:dal||(tipo==="fare"||SCIOLTI[tipo]?"":oggi)}, nota=v.tipo==="nota", sciolta=SCIOLTI[v.tipo];
-  if(nota) v.categoria=catDi(orig ? v.categoria : UI.cat);
+  if(nota){ v.categoria=catDi(orig ? v.categoria : UI.cat); v.allegati ||= []; }
   if(serie || orig?.tipo==="fare" && dal){ if(v.al) v.al=addDays(v.al,giorniTra(v.data,dal)); v.data=dal; }
   v.avvisi = orig ? v.avvisi||[] : avvisiPronti(v);
   let dataScelta=!!(orig||dal), avvisiScelti=!!orig, altro=false;
@@ -1493,7 +1546,7 @@ function openVoce(id, dal, tipo){
     <div class="dtop"><button class="dback" id="shX" aria-label="Indietro">‹</button><h3 id="shT">${sciolta||(orig?"Modifica":"Nuovo")}</h3>${orig?`<button class="btn ghost dclear" id="vDel">Elimina</button>`:""}</div>
     <div class="dbody"><div class="vtipi" id="vTipi" ${sciolta?"hidden":""}>${Object.entries(TIPI).map(([k,n])=>`<button class="${k}" data-t="${k}">${n}</button>`).join("")}</div>
       <input type="text" class="vtit" id="vTit" value="${esc(v.titolo)}" placeholder="${v.tipo==="categoria"?"Nome della categoria":"Titolo"}" aria-label="Titolo" autocomplete="off" enterkeyhint="done" ${nota?"hidden":""}>
-      ${nota?`<textarea class="vtit" id="vTesto" placeholder="Scrivi qui" aria-label="Nota">\n${esc([v.titolo,v.nota].filter(Boolean).join("\n"))}</textarea>`:""}
+      ${nota?`<textarea class="vtit" id="vTesto" placeholder="Scrivi qui" aria-label="Nota">\n${esc([v.titolo,v.nota].filter(Boolean).join("\n"))}</textarea><div class="vall" id="vAll"></div>`:""}
       <div class="vrighe" id="vRighe" ${sciolta?"hidden":""}></div><div class="vavv" id="vAvv"></div></div>
     <div class="dbar vbar" id="vBar"></div></div>`);
   const barra=()=>{ $("#vBar").innerHTML=`<button class="btn" id="shCancel">Annulla</button><button class="btn primary" id="vSave">Salva</button>`; };
@@ -1502,8 +1555,23 @@ function openVoce(id, dal, tipo){
   const intera=()=>orig?.tipo==="compleanno" && v.tipo==="compleanno";
   const VOLTE=[["solo","Solo questa"],["poi","Da qui in poi"],["tutti","Tutte"]];
   const fine=msg=>{ chiudiPagina(); render(); toast(msg); };
+  let carico=0;
+  const disegnaAllegati=()=>{ const box=$("#vAll"); if(!box) return;
+    box.innerHTML=v.allegati.map(a=>`<span class="alle"><button data-a="${esc(a.id)}">${Allegati.foto(a)?`<img alt="${esc(a.nome)}">`:`${ic("nota",20)}<span>${esc(a.nome)}<small>${peso(a.peso)}</small></span>`}</button><button class="via" data-via="${esc(a.id)}" aria-label="Togli ${esc(a.nome)}">✕</button></span>`).join("")
+      +(carico?`<span class="alle car">Carico…</span>`:"")+(Cloud.available()?`<label class="chip">${ic("foto",17)}Scatta<input type="file" accept="image/*" capture="environment"></label><label class="chip">${ic("clip",17)}Allega<input type="file" multiple></label>`:"");
+    v.allegati.filter(Allegati.foto).forEach(a=>Allegati.leggi(a).then(b=>{ const i=box.querySelector(`[data-a="${CSS.escape(a.id)}"] img`); if(i){ i.onload=()=>URL.revokeObjectURL(i.src); i.src=URL.createObjectURL(b); } }).catch(e=>console.warn(e))); };
+  if(nota){
+    $("#vAll").onclick=e=>{ const b=e.target.closest("[data-a],[data-via]"); if(!b) return;
+      if(b.dataset.via){ v.allegati=v.allegati.filter(a=>a.id!==b.dataset.via); disegnaAllegati(); } else Allegati.apri(v.allegati.find(a=>a.id===b.dataset.a)); };
+    $("#vAll").onchange=async e=>{ const file=[...e.target.files]; e.target.value=""; if(!Cloud.user) return toast("Per allegare accedi con Google dalle impostazioni");
+      carico+=file.length; disegnaAllegati();
+      for(const f of file){ try{ const a=await Allegati.carica(f); if(a) v.allegati=[...v.allegati,a]; }
+        catch(x){ console.error(x); toast(x.message==="peso" ? `«${f.name}» supera i 25 MB` : x.cause===403 ? "Allegati legati a un altro account Google" : navigator.onLine ? "File non caricato, riprova" : "Serve internet per allegare un file"); }
+        carico--; disegnaAllegati(); } };
+  }
   const disegna=()=>{
     if(nota) $("#vAvv").innerHTML=`<span>Categoria</span><div class="chips">${categorie().map(([id,c])=>`<button class="chip" data-c="${esc(id)}" aria-pressed="${v.categoria===id}">${esc(c.titolo)}</button>`).join("")}<input type="text" id="vCat" placeholder="+ Nuova" aria-label="Nuova categoria" autocomplete="off" maxlength="40"></div>`;
+    if(nota) disegnaAllegati();
     if(sciolta) return;
     const attivo=document.activeElement?.dataset?.k, T=v.tipo, giorno=ds=>{ const [y,m,d]=parts(ds); return `${GIORNI[dow(ds)].slice(0,3)} ${d} ${MESI[m-1].toLowerCase()}${y===+oggi.slice(0,4)?"":" "+y}`; };
     const input=(k,tipo,nome)=>`<input type="${tipo}" data-k="${k}" value="${esc(v[k]||"")}" aria-label="${nome}" ${tipo==="date"?`min="2000-01-01" max="2100-12-31"`:""}>`;
@@ -1552,6 +1620,7 @@ function openVoce(id, dal, tipo){
     if(!serie && n.fatto && n.data) n.fatto=n.data;
     const nuova=$("#vCat")?.value.trim(); if(nuova){ n.categoria=catDaNome(nuova)||nuovoId(); if(!S.agenda[n.categoria]) salvaVoce(n.categoria,{tipo:"categoria",titolo:nuova,colore:coloreLibero()}); }
     if(n.tipo==="categoria") n.colore ||= coloreLibero();
+    if(nota){ const tenuti=v.allegati.map(a=>a.id); tenuti.forEach(x=>Allegati.nuovi.delete(x)); Allegati.butta(orig?.allegati?.filter(a=>!tenuti.includes(a.id))); }
     const dove=id||nuovoId(); salvaVoce(dove,n);
     if(n.tipo==="categoria") UI.cat=dove; else if(nota && UI.cat) UI.cat=n.categoria;  // si resta dove è finita
     if(UI.tab==="calendario" && n.data){ const ds=quali==="tutti"?addDays(n.data,giorniTra(orig.data,dal)):n.data; [UI.year,UI.month]=parts(ds); UI.sel=ds; }
@@ -1559,6 +1628,8 @@ function openVoce(id, dal, tipo){
   $("#modal .dpage").onclick=e=>{ const q=e.target.closest("#shX,#shCancel,#vSave,#vDel")?.id; if(!q) return;
     if(q==="vDel") return chiedi(serie&&!intera()?"Quali elimino?":nota?"La elimino?":sciolta?"La elimino? Le sue note restano":"Lo elimino?", serie&&!intera()?VOLTE:[["","No"],["tutti","Elimina","danger solid"]], k=>{ togliVolte(id,dal,k); fine("Eliminato"); });
     if(q!=="vSave") return chiudiPagina();
+    if(carico) return toast("Aspetta, sto caricando il file");
+    if(nota && !$("#vTit").value.trim() && v.allegati.length) $("#vTit").value=Allegati.foto(v.allegati[0])?"Foto":v.allegati[0].nome;
     if(!$("#vTit").value.trim()){ toast(nota?"Scrivi la nota":sciolta?"Scrivi il nome":"Scrivi un titolo"); fuoco(); return; }
     if(v.tipo==="categoria" && ![undefined,id].includes(catDaNome($("#vTit").value.trim()))){ toast("Questa categoria c'è già"); return; }
     if(!v.data && !sciolta && v.tipo!=="fare"){ toast("Scegli il giorno"); return; }

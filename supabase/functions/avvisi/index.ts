@@ -1,4 +1,5 @@
 // Avvisi dell'agenda: tiene l'elenco dei prossimi avvisi e li manda al telefono anche ad app chiusa.
+// Allegati delle note: dà all'app indirizzi a tempo per caricare e aprire i file, ognuno nella cartella del suo account.
 // Va pubblicata con verify_jwt spento: chi chiama lo controlla qui dentro (accesso Google, oppure il segreto dell'orologio).
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.3.1";
@@ -83,7 +84,15 @@ Deno.serve(async (req) => {
     const chi = await utente(req).catch((e) => { if (e.code?.startsWith("ERR_J")) return undefined; throw e; });
     if (chi === undefined) return risposta(401, { errore: "accesso" });
     if (!chi) return risposta(403, { errore: "account" });
-    const { dispositivo: d, avvisi, togli } = await req.json();
+    const { dispositivo: d, avvisi, togli, carica, apri, butta } = await req.json();
+    if (carica || apri || butta) {
+      const id = [carica ?? apri ?? butta].flat(), file = db.storage.from("allegati");
+      if (id.length > 100 || !id.every((x) => /^[a-z0-9]{6,40}$/.test(x))) return risposta(400, { errore: "allegato" });
+      const percorsi = id.map((x) => `${chi}/${x}`);
+      if (butta) return risposta(200, { tolti: (await ok(file.remove(percorsi)))?.length });
+      const { signedUrl } = (await ok<any>(carica ? file.createSignedUploadUrl(percorsi[0]) : file.createSignedUrl(percorsi[0], 3600)));
+      return risposta(200, { url: signedUrl });
+    }
     if (d) {
       if (!/^https:\/\//.test(d.endpoint) || !d.keys?.p256dh || !d.keys?.auth) return risposta(400, { errore: "dispositivo" });
       await ok(db.from("dispositivi").upsert(
