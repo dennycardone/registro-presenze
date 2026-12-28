@@ -212,7 +212,7 @@ html.phone .sheet h3{font-size:20px}
 .empty{padding:30px 16px;text-align:center;color:var(--ink-2)}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:.6}}}
 /* agenda */
-.impegno{--c:#6B4EE6}.fare{--c:var(--ink)}.scadenza{--c:#B93A0B}.compleanno{--c:#B0307C}
+.impegno{--c:#6B4EE6}.fare{--c:var(--ink)}.scadenza{--c:#B93A0B}.compleanno{--c:#B0307C}.nota{--c:#8A6100}
 nav.tabs button.piu{flex:none;width:50px;height:50px;margin:6px;border-radius:17px;background:var(--ink);color:var(--bg)}
 html:not(.phone) nav.tabs button.piu{border-bottom:0}
 @media (min-width:900px){html:not(.phone) nav.tabs button.piu{width:38px;height:36px;padding:0;justify-content:center;border-radius:11px}}
@@ -261,8 +261,8 @@ body.needbk .gear::after{content:"";position:absolute;right:9px;top:8px;width:9p
 .dpr .fatto button:last-child{text-decoration:line-through;opacity:.6}
 button.dpe{border:0;background:none;padding:4px 0 4px 16px;margin:-4px 0}
 /* pagina della voce */
-.vtipi{display:flex;gap:6px}
-.vtipi button{flex:1 1 auto;padding:0 4px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:13px;font-weight:600}
+.vtipi{display:flex;gap:5px}
+.vtipi button{flex:1 1 auto;padding:0 2px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);white-space:nowrap;font-size:12.5px;font-weight:600}
 .vtipi button[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}.vtipi .fare[aria-pressed="true"]{color:var(--bg)}
 .dbody input.vtit{flex:none;height:52px;border-radius:16px;padding:0 14px;font:600 20px var(--f-display)}
 .vrighe{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 14px}
@@ -388,6 +388,9 @@ nav.tabs button.piu{background:#6B4EE6;color:#fff}
 .ag::after{content:"";flex:1;margin-top:-9px;background:repeating-linear-gradient(transparent 0 43px,var(--line) 43px 44px)}
 .sez{padding:2px 0 0;margin-bottom:-8px}
 .ag .card.alist{background:none;border:0;border-radius:0;padding:0}.alist .arow{border-bottom:1px solid var(--line);gap:10px}.alist.righe2 .arow+.arow{border-top:0}.agg{width:30px}
+.nota .at{padding:8px 0}.nota .at small{white-space:pre-line;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;color:var(--ink-2)}
+.scrivi{width:100%;border:0;background:none;padding:0;color:var(--accent);font-size:14.5px;font-weight:600}
+textarea.vtit{flex:1;min-height:180px;resize:none;border-radius:16px;padding:12px 14px;font-size:16px;line-height:1.5}
 .sett{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 -4px;text-align:center}
 .sett button{border:0;background:none;padding:0;font-size:11px;color:var(--muted)}.sett b{display:block;width:34px;margin:1px auto 0;border-radius:10px;font:700 16px/32px var(--f-display);color:var(--ink)}
 .sett .fest b{color:var(--bad)}.sett [aria-current] b{box-shadow:inset 0 0 0 2px #6B4EE6}.sett [aria-pressed="true"] b{background:#6B4EE6;color:#fff}
@@ -796,10 +799,11 @@ function stats(da, a){
 }
 
 /* ============================ logica dell'agenda ============================ */
-/* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza, compleanno), titolo, data (una cosa da fare può non averla), al, ora, fine,
+/* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza, compleanno, nota), titolo (di una nota: la prima riga), data (una cosa da fare o una nota può non averla), al, ora, fine,
    ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota,
    avvisi (minuti prima), fatto (ultima volta spuntata), fattoIl (giorno della spunta), modificatoIl. */
-const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza", compleanno:"Compleanno"};
+const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza", compleanno:"Compleanno", nota:"Nota"};
+const SENZA_DATA = {fare:1, nota:1};
 const nomeVoce = v => (v.tipo==="compleanno"?"🎂 ":"")+v.titolo;
 /** I compleanni erano impegni annuali con la torta nel titolo: diventano un tipo a sé. */
 const comeCompleanno = v => { if(v?.tipo==="impegno" && v.ripeti==="1a" && /^🎂/u.test(v.titolo)){ v.tipo="compleanno"; v.titolo=v.titolo.replace(/^🎂\s*/u,""); } return v; };
@@ -848,7 +852,7 @@ function aperte(tipo){
   }
   return out.sort((a,b)=> !!a.f-!!b.f || ((a.dal||SEMPRE)<(b.dal||SEMPRE)?-1:1));
 }
-const voceValida = v => TIPI[v?.tipo] && v.titolo && (v.data ? /^\d{4}-\d\d-\d\d$/.test(v.data) : v.tipo==="fare") && [v.ora,v.fine].every(x=>!x||/^\d\d:\d\d$/.test(x));
+const voceValida = v => TIPI[v?.tipo] && v.titolo && (v.data ? /^\d{4}-\d\d-\d\d$/.test(v.data) : SENZA_DATA[v.tipo]) && [v.ora,v.fine].every(x=>!x||/^\d\d:\d\d$/.test(x));
 const nuovoId = () => "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function salvaVoce(id, v){ S.agenda[id]={...v, modificatoIl:new Date().toISOString()}; Store.touch("agenda"); }
 function eliminaVoce(id){ delete S.agenda[id]; S.meta.cancellati[id]=new Date().toISOString(); Store.touch("agenda"); }
@@ -1391,6 +1395,8 @@ const preme = x => !x.f && x.dal && x.dal<=addDays(todayStr(),30) ? " pre" : "";
 const rigaFare = x => { const dal=x.v.ripeti?x.dal:x.v.data, n=dal?giorniTra(dal,todayStr()):0;
   return `<div class="arow fare${x.f?" fatto":""}">${spunta(x)}${titoloVoce(x,"")}<span class="aq${!x.f&&n>0?" pre":""}">${x.f?"fatto":n>0?`da ${n===1?"ieri":n+" giorni"}`:[x.dal&&quando(x.dal),x.v.ora].filter(Boolean).join(" ")}</span></div>`; };
 const rigaScadenza = x => `<div class="arow scadenza${x.f?" fatto":""}">${giornoMese(x.dal)}${titoloVoce(x)}<span class="aq${preme(x)}">${x.f?"fatto":quando(x.dal,true)}</span>${spunta(x)}</div>`;
+const rigaNota = x => `<div class="arow nota">${titoloVoce(x)}<span class="aq">${x.v.data&&UI.tab==="elenchi"?dataBreve(x.v.data):""}</span></div>`;
+const scriviNota = ds => `<button class="arow scrivi" data-nota="${ds}">+ Scrivi una nota</button>`;
 const vuoto = t => `<p class="vuoto">${t}</p>`, sez = (t,n="") => `<div class="sez">${t}${n&&`<span>${n}</span>`}</div>`;
 
 /** Riquadro del lavoro di oggi: stato, attività, turno e chi porta la macchina (l'ultimo gruppo con cui ha viaggiato). */
@@ -1421,30 +1427,34 @@ function renderOggi(){
     ${fare.length?sez("Da fare",`${fatte} di ${fare.length}`)+`<div class="card alist">${fare.slice(0,6).map(rigaFare).join("")}${fare.length>6?`<a class="vuoto" style="display:block" href="#elenchi">Altre ${fare.length-6}</a>`:""}</div>`:""}
     ${scad.length?sez(altro?"Scadenze":"Prossime scadenze")+`<div class="card alist">${scad.map(rigaScadenza).join("")}</div>`:""}
     ${comp.length?sez("Compleanni")+`<div class="card alist">${comp.map(rigaCompleanno).join("")}</div>`:""}
-    ${delGiorno.length||prossimi.length||fare.length||scad.length||comp.length?"":vuoto("Niente in agenda")}</div>`;
+    ${delGiorno.length||prossimi.length||fare.length||scad.length||comp.length?"":vuoto("Niente in agenda")}
+    ${sez("Note")}<div class="card alist">${impegni(giorno,giorno,"nota").map(rigaNota).join("")}${scriviNota(giorno)}</div></div>`;
 }
 function renderElenchi(){
-  const F=aperte("fare"), D=aperte("scadenza"), n=F.filter(x=>!x.f).length;
+  const F=aperte("fare"), D=aperte("scadenza"), N=Object.entries(S.agenda).filter(([,v])=>v.tipo==="nota").sort(([,a],[,b])=>a.modificatoIl<b.modificatoIl?1:-1), n=F.filter(x=>!x.f).length;
   $("#view").innerHTML=`<div class="ag"><div class="testa" style="min-height:44px"><h1>Elenchi</h1></div>
     ${sez("Da fare",n?`${n} ${n===1?"aperta":"aperte"}`:"")}<div class="card alist">${F.map(rigaFare).join("")||vuoto("Niente da fare")}</div>
-    ${sez("Scadenze")}<div class="card alist righe2">${D.map(rigaScadenza).join("")||vuoto("Nessuna scadenza")}</div></div>`;
+    ${sez("Scadenze")}<div class="card alist righe2">${D.map(rigaScadenza).join("")||vuoto("Nessuna scadenza")}</div>
+    ${sez("Note")}<div class="card alist">${N.map(([id,v])=>rigaNota({id,v,dal:v.data||""})).join("")}${scriviNota("")}</div></div>`;
 }
 document.addEventListener("click", e=>{
-  const b=e.target.closest("[data-segna],[data-voce],[data-lavoro],[data-vai]"); if(!b) return;
+  const b=e.target.closest("[data-segna],[data-voce],[data-lavoro],[data-vai],[data-nota]"); if(!b) return;
   if(b.dataset.segna) segna(b.dataset.segna, b.dataset.dal);
   else if(b.dataset.voce) openVoce(b.dataset.voce, b.dataset.dal);
   else if(b.dataset.vai){ UI.giorno=b.dataset.vai===todayStr()?null:b.dataset.vai; render(); }
+  else if("nota" in b.dataset) openVoce(null, b.dataset.nota, "nota");
   else openDay(b.dataset.lavoro);
 });
 
 /* ---------- pagina di un impegno, di una cosa da fare o di una scadenza ---------- */
 const primaDi = (m,ora) => m===0 ? (ora?"All'ora esatta":"Lo stesso giorno") : m===1440 ? "Il giorno prima" : m===10080 ? "1 settimana prima" : m%1440===0 ? `${m/1440} giorni prima` : m===60 ? "1 ora prima" : m%60===0 ? `${m/60} ore prima` : `${m} minuti prima`;
-const avvisiPronti = v => !v.data ? [] : v.tipo==="scadenza" ? [0,4320] : v.tipo!=="impegno" ? [0] : v.ora ? [60] : [];
-const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl"], scadenza:["importo","fatto","fattoIl"], compleanno:["ora"]};
+const avvisiPronti = v => !v.data ? [] : v.tipo==="scadenza" ? [0,4320] : v.tipo==="nota" ? [] : v.tipo!=="impegno" ? [0] : v.ora ? [60] : [];
+const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl"], scadenza:["importo","fatto","fattoIl"], compleanno:["ora"], nota:[]};
 /** Apre la voce id nella volta che comincia il giorno dal; senza id ne prepara una nuova. */
 function openVoce(id, dal, tipo){
   const orig=S.agenda[id], oggi=todayStr(), serie=!!orig?.ripeti;
-  const v = orig ? clone(orig) : {tipo, titolo:"", data:dal||(tipo==="fare"?"":oggi)};
+  const senzaData = t => t==="fare" || t==="nota" && UI.tab==="elenchi";
+  const v = orig ? clone(orig) : {tipo, titolo:"", data:dal||(senzaData(tipo)?"":oggi)};
   if(serie || orig?.tipo==="fare" && dal){ if(v.al) v.al=addDays(v.al,giorniTra(v.data,dal)); v.data=dal; }
   v.avvisi = orig ? v.avvisi||[] : avvisiPronti(v);
   let dataScelta=!!(orig||dal), avvisiScelti=!!orig, altro=false;
@@ -1453,6 +1463,7 @@ function openVoce(id, dal, tipo){
     <div class="dtop"><button class="dback" id="shX" aria-label="Indietro">‹</button><h3 id="shT">${orig?"Modifica":"Nuovo"}</h3>${orig?`<button class="btn ghost dclear" id="vDel">Elimina</button>`:""}</div>
     <div class="dbody"><div class="vtipi" id="vTipi">${Object.entries(TIPI).map(([k,n])=>`<button class="${k}" data-t="${k}">${n}</button>`).join("")}</div>
       <input type="text" class="vtit" id="vTit" value="${esc(v.titolo)}" placeholder="Titolo" aria-label="Titolo" autocomplete="off" enterkeyhint="done">
+      <textarea class="vtit" id="vTesto" placeholder="Scrivi qui" aria-label="Nota"></textarea>
       <div class="vrighe" id="vRighe"></div><div class="vavv" id="vAvv"></div></div>
     <div class="dbar vbar" id="vBar"></div></div>`);
   const barra=()=>{ $("#vBar").innerHTML=`<button class="btn" id="shCancel">Annulla</button><button class="btn primary" id="vSave">Salva</button>`; };
@@ -1468,19 +1479,23 @@ function openVoce(id, dal, tipo){
     const data=(k,icona,nome,senza)=>riga(icona,nome,`<b class="${v[k]?"":"no"}">${v[k]?giorno(v[k]):senza}</b>${input(k,"date",nome)}`);
     const testo=(k,icona,nome,altro="")=>riga(icona,nome,`<input type="text" data-k="${k}" value="${esc(k==="importo"&&v[k]?v[k].toLocaleString("it-IT",{minimumFractionDigits:2}):v[k]||"")}" placeholder="Aggiungi" aria-label="${nome}" autocomplete="off" ${altro}>`);
     $("#vTipi").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.t===T));
-    $("#vRighe").innerHTML = data("data","cal",{impegno:"Giorno",fare:"Entro il",scadenza:"Scade il",compleanno:"Giorno"}[T],"Aggiungi")
+    $("#vTit").hidden=T==="nota"; $("#vTesto").hidden=T!=="nota"; $("#vTesto").value=[$("#vTit").value,v.nota].filter(Boolean).join("\n");
+    $("#vRighe").innerHTML = data("data","cal",{impegno:"Giorno",fare:"Entro il",scadenza:"Scade il",compleanno:"Giorno",nota:"Giorno"}[T],"Aggiungi")
       + (T==="impegno" ? data("al","al","Fino al","Aggiungi") : "")
-      + (T==="scadenza"||!v.data||(T==="compleanno"&&!v.ora) ? "" : riga("ora","Orario",`<b class="${v.ora||T==="impegno"?"":"no"}">${v.ora||(T==="impegno"?"Tutto il giorno":"Aggiungi")}</b>${input("ora","time","Dalle")}${T==="impegno"&&v.ora?`<b class="fine ${v.fine?"":"no"}">– ${v.fine||"fine"}${input("fine","time","Alle")}</b>`:""}`))
+      + (T==="scadenza"||T==="nota"||!v.data||(T==="compleanno"&&!v.ora) ? "" : riga("ora","Orario",`<b class="${v.ora||T==="impegno"?"":"no"}">${v.ora||(T==="impegno"?"Tutto il giorno":"Aggiungi")}</b>${input("ora","time","Dalle")}${T==="impegno"&&v.ora?`<b class="fine ${v.fine?"":"no"}">– ${v.fine||"fine"}${input("fine","time","Alle")}</b>`:""}`))
       + (T==="scadenza" ? testo("importo","euro","Importo",`inputmode="decimal"`) : "")
-      + (v.data&&T!=="compleanno" ? riga("rip","Ripeti",`<b>${RIPETI[v.ripeti||""]||"Mai"}</b><select data-k="ripeti" aria-label="Ripeti">${Object.entries(RIPETI).map(([k,n])=>`<option value="${k}" ${k===(v.ripeti||"")?"selected":""}>${n}</option>`).join("")}</select>`) : "")
-      + (T==="impegno" ? testo("luogo","luogo","Luogo") : "") + testo("nota","nota","Nota");
+      + (v.data&&T!=="compleanno"&&T!=="nota" ? riga("rip","Ripeti",`<b>${RIPETI[v.ripeti||""]||"Mai"}</b><select data-k="ripeti" aria-label="Ripeti">${Object.entries(RIPETI).map(([k,n])=>`<option value="${k}" ${k===(v.ripeti||"")?"selected":""}>${n}</option>`).join("")}</select>`) : "")
+      + (T==="impegno" ? testo("luogo","luogo","Luogo") : "") + (T==="nota" ? "" : testo("nota","nota","Nota"));
     const [base,extra] = v.ora ? [[0,60,1440],[10,30,120,10080]] : [[0,1440,4320,10080],[2880,20160,43200]];
     const scelte=[...new Set([...base,...v.avvisi,...(altro?extra:[])])].sort((a,b)=>a-b);
-    $("#vAvv").innerHTML = !v.data ? "" : `<span>${ic("avviso",18)}Avvisami${v.ora?"":` <i>alle 9:00</i>`}</span><div class="chips">${scelte.map(m=>`<button class="chip" data-m="${m}" aria-pressed="${v.avvisi.includes(m)}">${primaDi(m,v.ora)}</button>`).join("")}${altro?"":`<button class="chip" data-m="altro">Altro</button>`}</div>`;
+    $("#vAvv").innerHTML = !v.data||T==="nota" ? "" : `<span>${ic("avviso",18)}Avvisami${v.ora?"":` <i>alle 9:00</i>`}</span><div class="chips">${scelte.map(m=>`<button class="chip" data-m="${m}" aria-pressed="${v.avvisi.includes(m)}">${primaDi(m,v.ora)}</button>`).join("")}${altro?"":`<button class="chip" data-m="altro">Altro</button>`}</div>`;
     if(attivo) $(`#vRighe [data-k="${attivo}"]`)?.focus();
   };
   const cambia=()=>{ if(!avvisiScelti) v.avvisi=avvisiPronti(v); else if(!v.ora) v.avvisi=v.avvisi.filter(m=>m%1440===0); disegna(); };
-  $("#vTipi").onclick=e=>{ const b=e.target.closest("[data-t]"); if(!b) return; v.tipo=b.dataset.t; if(["scadenza","compleanno"].includes(v.tipo)) delete v.ora; if(!dataScelta || (!v.data && v.tipo!=="fare")) v.data = v.tipo==="fare" ? "" : v.data||oggi; cambia(); };
+  $("#vTipi").onclick=e=>{ const b=e.target.closest("[data-t]"); if(!b) return; v.tipo=b.dataset.t; if(["scadenza","compleanno"].includes(v.tipo)) delete v.ora; if(v.tipo==="nota"){ delete v.ripeti; v.avvisi=[]; }
+    if(!dataScelta || (!v.data && !SENZA_DATA[v.tipo])) v.data = senzaData(v.tipo) ? "" : v.data||oggi; cambia(); if(!orig) fuoco(); };
+  const fuoco=()=>$(v.tipo==="nota"?"#vTesto":"#vTit").focus();
+  $("#vTesto").oninput=e=>{ const [t,...resto]=e.target.value.trimStart().split("\n"); $("#vTit").value=t; v.nota=resto.join("\n"); };
   $("#vRighe").oninput=e=>{ if(e.target.type==="text") v[e.target.dataset.k]=e.target.value; };
   $("#vRighe").onchange=e=>{ const k=e.target.dataset.k; if(e.target.type==="text") return;
     if(k==="data"){ dataScelta=true; if(v.al) v.al = v.data&&e.target.value ? addDays(v.al,giorniTra(v.data,e.target.value)) : ""; }
@@ -1509,12 +1524,12 @@ function openVoce(id, dal, tipo){
   $("#modal .dpage").onclick=e=>{ const q=e.target.closest("#shX,#shCancel,#vSave,#vDel")?.id; if(!q) return;
     if(q==="vDel") return chiedi(serie&&!intera()?"Quali elimino?":"Lo elimino?", serie&&!intera()?VOLTE:[["","No"],["tutti","Elimina","danger solid"]], k=>{ togliVolte(id,dal,k); fine("Eliminato"); });
     if(q!=="vSave") return chiudiPagina();
-    if(!$("#vTit").value.trim()){ toast("Scrivi un titolo"); $("#vTit").focus(); return; }
-    if(!v.data && v.tipo!=="fare"){ toast("Scegli il giorno"); return; }
+    if(!$("#vTit").value.trim()){ toast(v.tipo==="nota"?"Scrivi la nota":"Scrivi un titolo"); fuoco(); return; }
+    if(!v.data && !SENZA_DATA[v.tipo]){ toast("Scegli il giorno"); return; }
     if(orig && JSON.stringify({...v,titolo:$("#vTit").value.trim()})===prima) return chiudiPagina();
     if(serie && intera()) salva("tutti");  // un compleanno si modifica sempre per tutti gli anni
     else if(serie && v.ripeti && v.data) chiedi("Quali modifico?",VOLTE,salva); else salva(serie?"poi":""); };  // tolta la ripetizione: le volte passate restano
-  barra(); disegna(); if(!orig) $("#vTit").focus();
+  barra(); disegna(); if(!orig) fuoco();
 }
 
 /* ============================ TURNO MACCHINE ============================ */
