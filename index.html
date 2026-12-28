@@ -1447,11 +1447,10 @@ function renderElenchi(){
 function renderNote(){
   const N=Object.entries(S.agenda).filter(([,v])=>v.tipo==="nota").sort(([,a],[,b])=>a.modificatoIl<b.modificatoIl?1:-1), C=categorie(), cat=UI.cat=catDi(UI.cat);
   const chip=(id,t)=>`<button class="chip" data-cat="${esc(id)}" aria-pressed="${cat===id}">${esc(t)}</button>`;
-  const gruppo=(id,titolo)=>{ const l=N.filter(([,v])=>catDi(v.categoria)===id); return !l.length&&!cat ? "" :
-    titolo+`<div class="card alist">${l.map(([id,v])=>`<div class="arow nota">${titoloVoce({id,v,dal:""})}</div>`).join("")||vuoto("Nessuna nota")}</div>`; };
-  $("#view").innerHTML=`<div class="ag">${testa("Note")}<div class="chips">${C.length?chip("","Tutte"):""}${C.map(([id,c])=>chip(id,c.titolo)).join("")}<button class="chip piucat" data-ncat>+ Categoria</button></div>
+  const gruppo=(id,titolo)=>{ const l=N.filter(([,v])=>catDi(v.categoria)===id); return titolo+`<div class="card alist">${l.map(([id,v])=>`<div class="arow nota">${titoloVoce({id,v,dal:""})}</div>`).join("")||vuoto("Nessuna nota")}</div>`; };
+  $("#view").innerHTML=`<div class="ag">${testa("Note")}<div class="chips">${C.length?chip("","Senza categoria"):""}${C.map(([id,c])=>chip(id,c.titolo)).join("")}<button class="chip piucat" data-ncat>+ Categoria</button></div>
     <div class="card alist"><button class="arow scrivi" data-nota>+ Scrivi una nota</button></div>
-    ${C.filter(([id])=>!cat||id===cat).map(([id,c])=>gruppo(id,sez(esc(c.titolo),cat?`<button data-voce="${esc(id)}" data-dal="">Modifica</button>`:""))).join("")}${cat?"":gruppo("",C.length?sez("Senza categoria"):"")}</div>`;
+    ${gruppo(cat,cat?sez(esc(S.agenda[cat].titolo),`<button data-voce="${esc(cat)}" data-dal="">Modifica</button>`):"")}</div>`;
 }
 document.addEventListener("click", e=>{
   const b=e.target.closest("[data-segna],[data-voce],[data-lavoro],[data-vai],[data-nota],[data-cat],[data-ncat]"); if(!b) return;
