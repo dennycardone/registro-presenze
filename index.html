@@ -211,7 +211,7 @@ html.phone .sheet h3{font-size:20px}
 .empty{padding:30px 16px;text-align:center;color:var(--ink-2)}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:.6}}}
 /* agenda */
-.impegno{--c:#6B4EE6}.fare{--c:var(--ink)}.scadenza{--c:#B93A0B}
+.impegno{--c:#6B4EE6}.fare{--c:var(--ink)}.scadenza{--c:#B93A0B}.compleanno{--c:#B0307C}
 nav.tabs button.piu{flex:none;width:50px;height:50px;margin:6px;border-radius:17px;background:var(--ink);color:var(--bg)}
 html:not(.phone) nav.tabs button.piu{border-bottom:0}
 @media (min-width:900px){html:not(.phone) nav.tabs button.piu{width:38px;height:36px;padding:0;justify-content:center;border-radius:11px}}
@@ -231,8 +231,8 @@ body.needbk .gear::after{content:"";position:absolute;right:9px;top:8px;width:9p
 .ag .card.alist{border-radius:16px;padding:2px 14px}
 .arow{display:flex;align-items:center;gap:12px;min-height:44px}
 .alist.righe2 .arow{min-height:56px}.alist.righe2 .arow+.arow{border-top:1px solid var(--line)}
-.at{flex:1;min-width:0;min-height:44px;border:0;background:none;padding:0;text-align:left;line-height:1.3}
-.at b,.at small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.at{flex:1;min-width:0;min-height:44px;border:0;background:none;padding:4px 0;text-align:left;line-height:1.3}
+.at b,.at small{display:block;overflow-wrap:anywhere}
 .at b{font-size:14.5px;font-weight:600}.at small{font-size:12.5px;color:var(--muted)}
 .fatto .at b{text-decoration:line-through;color:var(--muted);font-weight:500}.passato{opacity:.5}
 .aq{flex:none;font-size:12.5px;color:var(--muted)}.aq.pre{font-weight:700;color:color-mix(in srgb,#B93A0B 82%,var(--ink))}
@@ -242,9 +242,6 @@ body.needbk .gear::after{content:"";position:absolute;right:9px;top:8px;width:9p
 .ck{flex:none;width:44px;height:44px;margin:0 -10px 0 -11px;border:0;background:none;display:grid;place-items:center;padding:0}
 .ck svg{width:22px;height:22px;border-radius:7px;border:2px solid color-mix(in srgb,var(--muted) 70%,var(--surface));stroke:transparent;padding:2px}
 .ck[aria-checked="true"] svg{background:var(--good);border-color:var(--good);stroke:#fff}
-.ascad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.ag .ascad .card{border-radius:16px;padding:9px 12px 3px}.ascad .sopra{display:flex;justify-content:space-between;align-items:baseline;font:600 13px var(--f-display)}.ascad .sopra b{font-size:20px;font-weight:700}
-.ascad .sotto{display:flex;align-items:center;gap:6px}
 .vuoto{margin:0;padding:12px 0;text-align:center;font-size:13.5px;color:var(--muted)}
 .ag .card.avbar{display:flex;align-items:center;gap:10px;border-radius:16px;min-height:52px;padding:7px 8px 7px 14px;font-size:14px;font-weight:600;line-height:1.3}.avbar svg{flex:none}.avbar .btn{margin-left:auto}
 /* viste del calendario */
@@ -263,8 +260,8 @@ body.needbk .gear::after{content:"";position:absolute;right:9px;top:8px;width:9p
 .dpr .fatto button:last-child{text-decoration:line-through;opacity:.6}
 button.dpe{border:0;background:none;padding:4px 0 4px 16px;margin:-4px 0}
 /* pagina della voce */
-.vtipi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.vtipi button{height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:14px;font-weight:600}
+.vtipi{display:flex;gap:6px}
+.vtipi button{flex:1 1 auto;padding:0 4px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);font-size:13px;font-weight:600}
 .vtipi button[aria-pressed="true"]{background:var(--c);border-color:var(--c);color:#fff}.vtipi .fare[aria-pressed="true"]{color:var(--bg)}
 .dbody input.vtit{flex:none;height:52px;border-radius:16px;padding:0 14px;font:600 20px var(--f-display)}
 .vrighe{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 14px}
@@ -558,7 +555,8 @@ function normalize(d){
         r.macchina.con=(r.macchina.con||[]).filter(id=>!ids.includes(id)); if(ids.includes(r.macchina.guida)) r.macchina.guida="io";
         if(!r.macchina.con.length) delete r.macchina; }
       _migrato=true; } }
-  const anni = d.anni || {};
+  const anni = d.anni || {}, agenda = d.agenda || {};
+  Object.values(agenda).forEach(comeCompleanno);
   for(const y of Object.keys(anni)) anni[y].giorni ||= {};
   c.migrazioni ||= [];
   if(!c.migrazioni.includes("41bis-ordine-in-lavoro")){
@@ -580,7 +578,7 @@ function normalize(d){
   for(const y of Object.keys(c.parametri)) if(!anni[y]) anni[y]={giorni:{}};
   const meta = Object.assign({ultimaModifica:null, ultimaEsportazione:null}, d.meta||{});
   meta.configIl ??= meta.ultimaModifica; meta.cancellati ||= {};
-  return { config:c, anni, agenda:d.agenda||{}, meta };
+  return { config:c, anni, agenda, meta };
 }
 /** Testo uguale per dati uguali: Firestore non conserva l'ordine delle chiavi. */
 const canon = x => JSON.stringify(x, (k,v)=> v && typeof v==="object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)) : v);
@@ -768,10 +766,13 @@ function stats(da, a){
 }
 
 /* ============================ logica dell'agenda ============================ */
-/* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza), titolo, data (una cosa da fare può non averla), al, ora, fine,
+/* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza, compleanno), titolo, data (una cosa da fare può non averla), al, ora, fine,
    ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota,
    avvisi (minuti prima), fatto (ultima volta spuntata), fattoIl (giorno della spunta), modificatoIl. */
-const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza"};
+const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza", compleanno:"Compleanno"};
+const nomeVoce = v => (v.tipo==="compleanno"?"🎂 ":"")+v.titolo;
+/** I compleanni erano impegni annuali con la torta nel titolo: diventano un tipo a sé. */
+const comeCompleanno = v => { if(v?.tipo==="impegno" && v.ripeti==="1a" && /^🎂/u.test(v.titolo)){ v.tipo="compleanno"; v.titolo=v.titolo.replace(/^🎂\s*/u,""); } return v; };
 const RIPETI = {"":"Mai","1g":"Ogni giorno","1s":"Ogni settimana","2s":"Ogni 2 settimane","1m":"Ogni mese","2m":"Ogni 2 mesi","3m":"Ogni 3 mesi","6m":"Ogni 6 mesi","1a":"Ogni anno"};
 const SEMPRE = "9999-12-31";
 const giorniTra = (a,b) => Math.round((Date.parse(b)-Date.parse(a))/864e5);
@@ -993,7 +994,7 @@ const Avvisi = {
       const [y,m,d]=parts(dal), [hh,mm]=(v.ora||"09:00").split(":").map(Number);
       for(const min of v.avvisi){ const t=new Date(y,m-1,d,hh,mm-min); if(t<=ora) continue;
         const n=giorniTra(ymd(t.getFullYear(),t.getMonth()+1,t.getDate()),dal), g=n===0?"oggi":n===1?"domani":`tra ${n} giorni`, testo=(v.tipo==="scadenza"?"scade ":"")+g+(v.ora?` alle ${v.ora}`:"");
-        out.push({quando:t.toISOString(), titolo:v.titolo, corpo:testo[0].toUpperCase()+testo.slice(1)}); }
+        out.push({quando:t.toISOString(), titolo:nomeVoce(v), corpo:testo[0].toUpperCase()+testo.slice(1)}); }
     }
     if(this.prova>ora) out.push({quando:new Date(this.prova).toISOString(), titolo:"Avviso di prova", corpo:"Gli avvisi arrivano anche ad app chiusa"});
     return out.sort((a,b)=>a.quando<b.quando?-1:1).slice(0,1000);
@@ -1088,12 +1089,12 @@ function renderCal(){
     const dots = lavoro&&rec.macchina?.guida ? [avatar(rec.macchina.guida,"mini")] : [];
     const extra = (!ec?.auto && (rec.codiciExtra||[]).length) ? (rec.codiciExtra||[]).map(id=>codeById(id)).filter(Boolean) : [];
     const voci = AG[ds]||[];
-    const label = [fmtDate(ds,true), lavoro&&c?[c,...extra].map(x=>x.nome).join(" e "):"", pom?"turno pomeridiano":"", ...voci.map(x=>x.v.titolo)].filter(Boolean).join(", ");
+    const label = [fmtDate(ds,true), lavoro&&c?[c,...extra].map(x=>x.nome).join(" e "):"", pom?"turno pomeridiano":"", ...voci.map(x=>nomeVoce(x.v))].filter(Boolean).join(", ");
     const list = lavoro&&c ? (ec.auto?[c]:codesOf(rec).map(codeById).filter(Boolean)) : [];
     const det = !lavoro ? "" : c && c.scalaCongedo && !ec.auto ? (rec.congedoAnno || congYearOf(ds) || "") : (rec.dettaglio && c && !codesOf(rec).some(id=>codeById(id)?.nome.toLowerCase()===rec.dettaglio.trim().toLowerCase()) ? rec.dettaglio : "");
     h += `<button class="${cls.join(" ")}" ${out?"disabled":""} data-day="${ds}" style="--c:${c?esc(c.colore):"var(--muted)"}${extra.length?`;--c2:${esc(extra[0].colore)}`:""}" aria-label="${esc(label)}">
       <span class="dtp"><span class="num">${d}</span><span class="dguida">${dots.join("")}</span></span>
-      <span class="codes">${list.map(x=>`<span class="code" style="--cc:${esc(x.colore)}">${esc(x.nome)}</span>`).join("")}${det?`<span class="det">${esc(det)}</span>`:""}${voci.map(x=>`<span class="eti ${x.v.tipo}${fatta(x.v,x.dal)?" fatto":""}">${esc(x.v.titolo)}</span>`).join("")}</span>
+      <span class="codes">${list.map(x=>`<span class="code" style="--cc:${esc(x.colore)}">${esc(x.nome)}</span>`).join("")}${det?`<span class="det">${esc(det)}</span>`:""}${voci.map(x=>`<span class="eti ${x.v.tipo}${fatta(x.v,x.dal)?" fatto":""}">${esc(nomeVoce(x.v))}</span>`).join("")}</span>
     </button>`;
   }
   h += `</div><div class="dpanel${UI.vista==="lavoro"?"":" agv"}" id="dpanel" ${UI.vista==="lavoro"?`role="button" tabindex="0" aria-label="Apri la giornata"`:""}></div>`;
@@ -1124,7 +1125,7 @@ function drawPanel(){
   const rec=dayRec(ds)||{}, ec=effCode(ds);
   const ids = ec ? (ec.auto?[ec.id]:codesOf(rec)) : [];
   if(UI.vista!=="lavoro"){
-    const voci=(agendaTra(ds,ds)[ds]||[]).map(({id,v,dal})=>`<span class="voce ${v.tipo}${fatta(v,dal)?" fatto":""}">${v.tipo==="impegno"?"":spunta({id,v,dal})}<button data-voce="${esc(id)}" data-dal="${dal}">${v.ora&&dal===ds?`<b>${v.ora}</b> `:""}${esc(v.titolo)}</button></span>`);
+    const voci=(agendaTra(ds,ds)[ds]||[]).map(({id,v,dal})=>`<span class="voce ${v.tipo}${fatta(v,dal)?" fatto":""}">${SPUNTA[v.tipo]?spunta({id,v,dal}):""}<button data-voce="${esc(id)}" data-dal="${dal}">${v.ora&&dal===ds?`<b>${v.ora}</b> `:""}${esc(nomeVoce(v))}</button></span>`);
     if(UI.vista==="tutto"){ const c=codeById(ids[0]);
       voci.unshift(`<span class="voce" style="--c:${esc(c?.colore||"var(--muted)")}"><button data-lavoro="${ds}"><b>${ids.map(codeById).filter(Boolean).map(x=>esc(x.nome)).join(" + ")||"Segna la giornata"}</b>${isPom(ds,rec)?" pomeriggio":""}${rec.dettaglio?" "+esc(rec.dettaglio):""}</button></span>`); }
     p.innerHTML=`<div class="dph"><b>${esc(fmtDate(ds,true))}</b>${UI.vista==="tutto"?`<button class="dpe" data-lavoro="${ds}">Apri</button>`:""}</div><div class="dpr">${voci.join("")||`<span class="small muted" style="padding:3px 4px">Niente in agenda</span>`}</div>`;
@@ -1338,7 +1339,7 @@ function toast(msg){
 const IC = {cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', al:'<path d="M4 12h15M13 6l6 6-6 6"/>', ora:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   rip:'<path d="M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5"/>', luogo:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.3"/>',
   euro:'<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9"/>', nota:'<path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"/>', avviso:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>', auto:'<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3z"/>',
-  ok:'<path d="M5 12l5 5 9-10"/>', ingr:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
+  ok:'<path d="M5 12l5 5 9-10"/>', ingr:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'};
 const ic = (k,s=20,w=2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const euro = n => n.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
 const dataBreve = ds => { const [y,m,d]=parts(ds); return `${d} ${MESI3[m-1].toLowerCase()}${y===+todayStr().slice(0,4)?"":" "+y}`; };
@@ -1347,9 +1348,10 @@ function quando(ds, conta){
   const n=giorniTra(todayStr(),ds);
   return n<-1 ? `${-n} giorni fa` : n<2 ? ["ieri","oggi","domani"][n+1] : conta ? `${n} giorni` : n<7 ? GIORNI[dow(ds)].toLowerCase() : dataBreve(ds);
 }
-const sotto = ({v,dal}) => [v.importo&&euro(v.importo), v.al&&`fino al ${dataBreve(addDays(dal,giorniTra(v.data,v.al)))}`, v.luogo, v.ripeti&&RIPETI[v.ripeti]?.toLowerCase(), v.nota].filter(Boolean).map(esc).join(" · ");
+const sotto = ({v,dal}) => [v.importo&&euro(v.importo), v.al&&`fino al ${dataBreve(addDays(dal,giorniTra(v.data,v.al)))}`, v.luogo, v.tipo!=="compleanno"&&v.ripeti&&RIPETI[v.ripeti]?.toLowerCase(), v.nota].filter(Boolean).map(esc).join(" · ");
+const SPUNTA = {fare:1, scadenza:1};
 const spunta = ({id,v,dal}) => `<button class="ck" data-segna="${esc(id)}" data-dal="${dal}" role="checkbox" aria-checked="${fatta(v,dal)}" aria-label="Fatto: ${esc(v.titolo)}">${ic("ok",22,3)}</button>`;
-const titoloVoce = ({id,v,dal}, sub=sotto({v,dal})) => `<button class="at" data-voce="${esc(id)}" data-dal="${dal}"><b>${esc(v.titolo)}</b>${sub?`<small>${sub}</small>`:""}</button>`;
+const titoloVoce = ({id,v,dal}, sub=sotto({v,dal})) => `<button class="at" data-voce="${esc(id)}" data-dal="${dal}"><b>${esc(nomeVoce(v))}</b>${sub?`<small>${sub}</small>`:""}</button>`;
 const giornoMese = ds => { const [y,m,d]=parts(ds); return `<span class="agg"><b>${pad(d)}</b>${MESI3[m-1].toLowerCase()}</span>`; };
 const preme = x => !x.f && x.dal && x.dal<=addDays(todayStr(),30) ? " pre" : "";
 const rigaFare = x => `<div class="arow fare${x.f?" fatto":""}">${spunta(x)}${titoloVoce(x,"")}<span class="aq${!x.f&&x.dal&&x.dal<todayStr()?" pre":""}">${x.f?"fatto":[x.dal&&quando(x.dal),x.v.ora].filter(Boolean).join(" ")}</span></div>`;
@@ -1366,7 +1368,7 @@ function cartaLavoro(ds){
 }
 function renderOggi(){
   const oggi=todayStr(), [y,m,d]=parts(oggi), adesso=new Date().toTimeString().slice(0,5);
-  const impegni=(da,a)=>Object.entries(agendaTra(da,a)).sort().flatMap(([ds,l])=>l.filter(x=>x.v.tipo==="impegno").map(x=>({...x,ds})));
+  const impegni=(da,a,tipo="impegno")=>Object.entries(agendaTra(da,a)).sort().flatMap(([ds,l])=>l.filter(x=>x.v.tipo===tipo).map(x=>({...x,ds})));
   const diOggi=impegni(oggi,oggi), prossimi=diOggi.length?[]:impegni(addDays(oggi,1),addDays(oggi,30)).filter(x=>x.dal===x.ds).slice(0,3);
   const min=t=>+t.slice(0,2)*60+ +t.slice(3);
   const riga=x=>{ const {v}=x, inizio=x.dal===x.ds&&v.ora||"", passato=x.ds===oggi && v.ora && !v.al && (v.fine>v.ora?min(v.fine):min(v.ora)+60)<min(adesso);
@@ -1374,14 +1376,16 @@ function renderOggi(){
   const rigaProssimo=x=>`<div class="arow impegno">${giornoMese(x.ds)}<span class="ap"></span>${titoloVoce(x,[x.v.ora,sotto(x)].filter(Boolean).join(" · "))}<span class="aq">${x.ds<addDays(oggi,7)?quando(x.ds):""}</span></div>`;
   // una cosa che si ripete compare il suo giorno, le altre da una settimana prima
   const fare=aperte("fare").filter(x=>x.f || x.dal<=oggi || (!x.v.ripeti && x.dal<=addDays(oggi,7))), fatte=fare.filter(x=>x.f).length;
-  const scad=aperte("scadenza").filter(x=>x.dal<=addDays(oggi,30)).slice(0,2);
+  const scad=aperte("scadenza").filter(x=>x.dal<=addDays(oggi,30)).slice(0,3), comp=impegni(oggi,addDays(oggi,30),"compleanno").slice(0,3);
+  const rigaCompleanno=x=>`<div class="arow compleanno">${giornoMese(x.ds)}${titoloVoce(x)}<span class="aq${x.ds===oggi?" pre":""}">${quando(x.ds,true)}</span></div>`;
   $("#view").innerHTML=`<div class="ag">
     <div class="testa"><h1>${GIORNI[dow(oggi)]} ${d}<small>${MESI[m-1]} ${y}</small></h1>${_installEvt?`<button class="btn primary" id="installBtn">Installa</button>`:""}<a class="gear" href="#impostazioni" aria-label="Impostazioni">${ic("ingr")}</a></div>
     ${cartaLavoro(oggi)}${Avvisi.striscia()}
     ${diOggi.length?sez("Impegni",diOggi.length)+`<div class="card alist">${diOggi.map(riga).join("")}</div>`:prossimi.length?sez("Prossimi impegni")+`<div class="card alist">${prossimi.map(rigaProssimo).join("")}</div>`:""}
     ${fare.length?sez("Da fare",`${fatte} di ${fare.length}`)+`<div class="card alist">${fare.slice(0,6).map(rigaFare).join("")}${fare.length>6?`<a class="vuoto" style="display:block" href="#elenchi">Altre ${fare.length-6}</a>`:""}</div>`:""}
-    ${scad.length?sez("Prossime scadenze")+`<div class="ascad">${scad.map(x=>{ const [,mm,dd]=parts(x.dal); return `<div class="card scadenza${x.f?" fatto":""}"><div class="sopra"><span><b>${dd}</b> ${MESI3[mm-1].toLowerCase()}</span><span class="aq${preme(x)}">${x.f?"fatto":quando(x.dal,true)}</span></div><div class="sotto">${titoloVoce(x)}${spunta(x)}</div></div>`; }).join("")}</div>`:""}
-    ${diOggi.length||prossimi.length||fare.length||scad.length?"":vuoto("Niente in agenda")}</div>`;
+    ${scad.length?sez("Prossime scadenze")+`<div class="card alist">${scad.map(rigaScadenza).join("")}</div>`:""}
+    ${comp.length?sez("Compleanni")+`<div class="card alist">${comp.map(rigaCompleanno).join("")}</div>`:""}
+    ${diOggi.length||prossimi.length||fare.length||scad.length||comp.length?"":vuoto("Niente in agenda")}</div>`;
 }
 function renderElenchi(){
   const F=aperte("fare"), D=aperte("scadenza"), n=F.filter(x=>!x.f).length;
@@ -1398,8 +1402,8 @@ document.addEventListener("click", e=>{
 
 /* ---------- pagina di un impegno, di una cosa da fare o di una scadenza ---------- */
 const primaDi = (m,ora) => m===0 ? (ora?"All'ora esatta":"Lo stesso giorno") : m===1440 ? "Il giorno prima" : m===10080 ? "1 settimana prima" : m%1440===0 ? `${m/1440} giorni prima` : m===60 ? "1 ora prima" : m%60===0 ? `${m/60} ore prima` : `${m} minuti prima`;
-const avvisiPronti = v => !v.data ? [] : v.tipo==="scadenza" ? [0,4320] : v.tipo==="fare" ? [0] : v.ora ? [60] : [];
-const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl"], scadenza:["importo","fatto","fattoIl"]};
+const avvisiPronti = v => !v.data ? [] : v.tipo==="scadenza" ? [0,4320] : v.tipo!=="impegno" ? [0] : v.ora ? [60] : [];
+const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl"], scadenza:["importo","fatto","fattoIl"], compleanno:["ora"]};
 /** Apre la voce id nella volta che comincia il giorno dal; senza id ne prepara una nuova. */
 function openVoce(id, dal, tipo){
   const orig=S.agenda[id], oggi=todayStr(), serie=!!orig?.ripeti;
@@ -1417,6 +1421,7 @@ function openVoce(id, dal, tipo){
   const barra=()=>{ $("#vBar").innerHTML=`<button class="btn" id="shCancel">Annulla</button><button class="btn primary" id="vSave">Salva</button>`; };
   const chiedi=(domanda,bottoni,fai)=>{ $("#vBar").innerHTML=`<p>${domanda}</p>`+bottoni.map(([k,n,c=""])=>`<button class="btn ${c}" data-q="${k}">${n}</button>`).join("");
     $("#vBar").querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>b.dataset.q?fai(b.dataset.q):barra()); };
+  const intera=()=>orig?.tipo==="compleanno" && v.tipo==="compleanno";
   const VOLTE=[["solo","Solo questa"],["poi","Da qui in poi"],["tutti","Tutte"]];
   const fine=msg=>{ chiudiPagina(); render(); toast(msg); };
   const disegna=()=>{
@@ -1426,11 +1431,11 @@ function openVoce(id, dal, tipo){
     const data=(k,icona,nome,senza)=>riga(icona,nome,`<b class="${v[k]?"":"no"}">${v[k]?giorno(v[k]):senza}</b>${input(k,"date",nome)}`);
     const testo=(k,icona,nome,altro="")=>riga(icona,nome,`<input type="text" data-k="${k}" value="${esc(k==="importo"&&v[k]?v[k].toLocaleString("it-IT",{minimumFractionDigits:2}):v[k]||"")}" placeholder="Aggiungi" aria-label="${nome}" autocomplete="off" ${altro}>`);
     $("#vTipi").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.t===T));
-    $("#vRighe").innerHTML = data("data","cal",{impegno:"Giorno",fare:"Entro il",scadenza:"Scade il"}[T],"Aggiungi")
+    $("#vRighe").innerHTML = data("data","cal",{impegno:"Giorno",fare:"Entro il",scadenza:"Scade il",compleanno:"Giorno"}[T],"Aggiungi")
       + (T==="impegno" ? data("al","al","Fino al","Aggiungi") : "")
-      + (T==="scadenza"||!v.data ? "" : riga("ora","Orario",`<b class="${v.ora||T==="impegno"?"":"no"}">${v.ora||(T==="impegno"?"Tutto il giorno":"Aggiungi")}</b>${input("ora","time","Dalle")}${T==="impegno"&&v.ora?`<b class="fine ${v.fine?"":"no"}">– ${v.fine||"fine"}${input("fine","time","Alle")}</b>`:""}`))
+      + (T==="scadenza"||!v.data||(T==="compleanno"&&!v.ora) ? "" : riga("ora","Orario",`<b class="${v.ora||T==="impegno"?"":"no"}">${v.ora||(T==="impegno"?"Tutto il giorno":"Aggiungi")}</b>${input("ora","time","Dalle")}${T==="impegno"&&v.ora?`<b class="fine ${v.fine?"":"no"}">– ${v.fine||"fine"}${input("fine","time","Alle")}</b>`:""}`))
       + (T==="scadenza" ? testo("importo","euro","Importo",`inputmode="decimal"`) : "")
-      + (v.data ? riga("rip","Ripeti",`<b>${RIPETI[v.ripeti||""]||"Mai"}</b><select data-k="ripeti" aria-label="Ripeti">${Object.entries(RIPETI).map(([k,n])=>`<option value="${k}" ${k===(v.ripeti||"")?"selected":""}>${n}</option>`).join("")}</select>`) : "")
+      + (v.data&&T!=="compleanno" ? riga("rip","Ripeti",`<b>${RIPETI[v.ripeti||""]||"Mai"}</b><select data-k="ripeti" aria-label="Ripeti">${Object.entries(RIPETI).map(([k,n])=>`<option value="${k}" ${k===(v.ripeti||"")?"selected":""}>${n}</option>`).join("")}</select>`) : "")
       + (T==="impegno" ? testo("luogo","luogo","Luogo") : "") + testo("nota","nota","Nota");
     const [base,extra] = v.ora ? [[0,60,1440],[10,30,120,10080]] : [[0,1440,4320,10080],[2880,20160,43200]];
     const scelte=[...new Set([...base,...v.avvisi,...(altro?extra:[])])].sort((a,b)=>a-b);
@@ -1438,7 +1443,7 @@ function openVoce(id, dal, tipo){
     if(attivo) $(`#vRighe [data-k="${attivo}"]`)?.focus();
   };
   const cambia=()=>{ if(!avvisiScelti) v.avvisi=avvisiPronti(v); else if(!v.ora) v.avvisi=v.avvisi.filter(m=>m%1440===0); disegna(); };
-  $("#vTipi").onclick=e=>{ const b=e.target.closest("[data-t]"); if(!b) return; v.tipo=b.dataset.t; if(v.tipo==="scadenza") delete v.ora; if(!dataScelta || (!v.data && v.tipo!=="fare")) v.data = v.tipo==="fare" ? "" : v.data||oggi; cambia(); };
+  $("#vTipi").onclick=e=>{ const b=e.target.closest("[data-t]"); if(!b) return; v.tipo=b.dataset.t; if(["scadenza","compleanno"].includes(v.tipo)) delete v.ora; if(!dataScelta || (!v.data && v.tipo!=="fare")) v.data = v.tipo==="fare" ? "" : v.data||oggi; cambia(); };
   $("#vRighe").oninput=e=>{ if(e.target.type==="text") v[e.target.dataset.k]=e.target.value; };
   $("#vRighe").onchange=e=>{ const k=e.target.dataset.k; if(e.target.type==="text") return;
     if(k==="data"){ dataScelta=true; if(v.al) v.al = v.data&&e.target.value ? addDays(v.al,giorniTra(v.data,e.target.value)) : ""; }
@@ -1447,7 +1452,7 @@ function openVoce(id, dal, tipo){
     else { const m=+b.dataset.m; avvisiScelti=true; v.avvisi=v.avvisi.includes(m)?v.avvisi.filter(x=>x!==m):[...v.avvisi,m]; } disegna(); };
   $("#vTit").onkeydown=e=>{ if(e.key==="Enter") e.target.blur(); };
   /** La voce da salvare: solo i campi che servono al suo tipo, senza quelli vuoti. */
-  const pulita=()=>{ const n={...v, titolo:$("#vTit").value.trim()};
+  const pulita=()=>{ const n={...v, titolo:$("#vTit").value.trim()}; if(n.tipo==="compleanno") n.ripeti="1a";
     if(typeof n.importo==="string"){ const [,i,c]=n.importo.replace(/[^\d.,]/g,"").match(/^(.*?)(?:[.,](\d{1,2}))?$/); n.importo=+`${i.replace(/[.,]/g,"")||0}.${c||0}`; }
     for(const k of ["al","ora","fine","luogo","importo","fatto","fattoIl"]) if(!CAMPI[n.tipo].includes(k)) delete n[k];
     if(!n.data) for(const k of ["ora","ripeti","avvisi"]) delete n[k];
@@ -1464,12 +1469,13 @@ function openVoce(id, dal, tipo){
     if(UI.tab==="calendario" && n.data){ const ds=quali==="tutti"?addDays(n.data,giorniTra(orig.data,dal)):n.data; [UI.year,UI.month]=parts(ds); UI.sel=ds; }
     fine("Salvato"); };
   $("#modal .dpage").onclick=e=>{ const q=e.target.closest("#shX,#shCancel,#vSave,#vDel")?.id; if(!q) return;
-    if(q==="vDel") return chiedi(serie?"Quali elimino?":"Lo elimino?", serie?VOLTE:[["","No"],["tutti","Elimina","danger solid"]], k=>{ togliVolte(id,dal,k); fine("Eliminato"); });
+    if(q==="vDel") return chiedi(serie&&!intera()?"Quali elimino?":"Lo elimino?", serie&&!intera()?VOLTE:[["","No"],["tutti","Elimina","danger solid"]], k=>{ togliVolte(id,dal,k); fine("Eliminato"); });
     if(q!=="vSave") return chiudiPagina();
     if(!$("#vTit").value.trim()){ toast("Scrivi un titolo"); $("#vTit").focus(); return; }
     if(!v.data && v.tipo!=="fare"){ toast("Scegli il giorno"); return; }
     if(orig && JSON.stringify({...v,titolo:$("#vTit").value.trim()})===prima) return chiudiPagina();
-    if(serie && v.ripeti && v.data) chiedi("Quali modifico?",VOLTE,salva); else salva(serie?"poi":""); };  // tolta la ripetizione: le volte passate restano
+    if(serie && intera()) salva("tutti");  // un compleanno si modifica sempre per tutti gli anni
+    else if(serie && v.ripeti && v.data) chiedi("Quali modifico?",VOLTE,salva); else salva(serie?"poi":""); };  // tolta la ripetizione: le volte passate restano
   barra(); disegna(); if(!orig) $("#vTit").focus();
 }
 
@@ -1786,7 +1792,7 @@ function setBackup(){
   $("#bExp").onclick=exportJSON;
   $("#bImp").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; let d; try{ d=JSON.parse(await f.text()); }catch(err){ d=null; }
     if(d?.formato==="agenda"){ // file con sole voci dell'agenda: si aggiungono, quelle già presenti restano come sono
-      const nuove=Object.entries(d.voci||{}).filter(([id,v])=>voceValida(v) && !S.agenda[id]); nuove.forEach(([id,v])=>salvaVoce(id,v));
+      const nuove=Object.entries(d.voci||{}).filter(([id,v])=>voceValida(v) && !S.agenda[id]).map(([id,v])=>[id,comeCompleanno(v)]); nuove.forEach(([id,v])=>salvaVoce(id,v));
       $("#bConfirm").innerHTML=`<p class="notice" style="margin:12px 0 0">${nuove.length?`Aggiunte ${nuove.length} voci all'agenda.`:"Queste voci sono già nell'agenda."}</p>`; return; }
     if(!isBackup(d)){ $("#bConfirm").innerHTML=`<p class="notice bad" style="margin:12px 0 0">Questo file non è un backup di Agenda.</p>`; return; }
     const x=d.dati||d; const nG=Object.values(x.anni).reduce((s,a)=>s+Object.keys(a.giorni||{}).length,0);

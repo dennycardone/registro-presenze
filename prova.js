@@ -105,6 +105,15 @@ let remoto=null; const nelCloud=d=>remoto.anni[d.slice(0,4)]?.giorni[d];
     remoto=reg(D2,{},{},{a:voce(D2),b:voce(D2)}); const vecchio=reg(D2,{},{},{b:voce(D2),c:voce(D2)}), p=await apri(vecchio,'2026-12-22T09:00:00'); assert.deepEqual(Object.keys(remoto.agenda).sort(),['a','b','c']);
     await p.evaluate(()=>eliminaVoce('b')); await passa(p); assert.deepEqual(Object.keys(remoto.agenda).sort(),['a','c']); await apri(vecchio,'2026-12-22T10:00:00'); assert.deepEqual(Object.keys(remoto.agenda).sort(),['a','c']);
     delete remoto.agenda; await p.evaluate(()=>arriva()); await passa(p); assert.deepEqual(Object.keys(remoto.agenda).sort(),['a','c'],'una versione vecchia dell\'app non la cancella'); });
+  await prova('compleanni: sezione a parte, i vecchi impegni con la torta si convertono, si modificano per tutti gli anni',async()=>{
+    remoto=null; const p=await apri(reg(D1,{},{},{c:voce(D1,{titolo:'🎂 Pino',data:'2020-01-14',ripeti:'1a',avvisi:[0]}),i:voce(D1,{titolo:'Dentista',data:'2027-01-05'}),s:voce(D1,{tipo:'scadenza',titolo:'Assicurazione Tiguan e altro titolo molto lungo',data:'2027-01-18',importo:370})}),'2026-12-28T09:00:00');
+    assert.deepEqual(await p.evaluate(()=>[S.agenda.c.tipo,S.agenda.c.titolo,Avvisi.elenco()[0].titolo]),['compleanno','Pino','🎂 Pino']);
+    assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('.sez')].map(x=>[x.firstChild.textContent.trim(),x.nextElementSibling.querySelector('.at b').textContent])),[['Prossimi impegni','Dentista'],['Prossime scadenze','Assicurazione Tiguan e altro titolo molto lungo'],['Compleanni','🎂 Pino']]);
+    assert(await p.evaluate(()=>[...document.querySelectorAll('.at b')].every(e=>e.scrollWidth<=e.clientWidth)),'i titoli si leggono tutti');
+    await p.click('.compleanno .at'); await p.fill('[data-k=data]','2027-01-15'); await p.click('#vSave'); await passa(p,2); assert.equal(await p.evaluate(()=>S.agenda.c.data),'2020-01-15');
+    await p.click('#piu'); await p.click('[data-t=compleanno]'); await p.fill('#vTit','Gina'); await p.fill('[data-k=data]','2027-01-02'); await p.click('#vSave'); await passa(p,2);
+    assert.deepEqual(await p.evaluate(()=>{ const {modificatoIl,...v}=Object.values(S.agenda).at(-1); return v; }),{tipo:'compleanno',titolo:'Gina',data:'2027-01-02',avvisi:[0],ripeti:'1a'});
+    await p.click('.compleanno .at'); await p.click('#vDel'); await p.click('[data-q=tutti]'); await passa(p,2); assert.equal(await p.evaluate(()=>Object.keys(S.agenda).length),3); });
   await prova('un backup senza agenda la lascia; il file di voci si aggiunge una volta sola',async()=>{
     const p=await apri(reg(D1,{},{},{a:voce(D1)}),'2026-12-22T09:00:00'); await p.evaluate(d=>Store.replaceAll(d),reg(D1)); assert.deepEqual(await p.evaluate(()=>Object.keys(S.agenda)),['a']);
     await p.evaluate(()=>{ UI.setSec='backup'; setTab('impostazioni'); }); const file={name:'x.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({formato:'agenda',voci:{z:{tipo:'impegno',titolo:'y',data:'2027-01-01'},ko:{tipo:'boh',titolo:'y'}}}))};
