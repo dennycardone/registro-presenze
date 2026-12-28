@@ -221,7 +221,7 @@ html:not(.phone) nav.tabs button.piu{border-bottom:0}
 .testa h1{flex:1;font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
 .testa small{display:block;font:400 13.5px var(--f-body);letter-spacing:0;color:var(--muted)}
 .gear{position:relative;width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);display:grid;place-items:center;flex:none}
-body.needbk .gear::after{content:"";position:absolute;right:9px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--surface)}
+body.needbk .gear[href="#impostazioni"]::after{content:"";position:absolute;right:9px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--bad);border:2px solid var(--surface)}
 .olav{border:0;border-radius:14px;background:var(--accent-soft);color:var(--ink);padding:13px 16px;display:flex;flex-direction:column;gap:9px;text-align:left;width:100%}
 .olav>span{display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:13.5px;min-width:0}
 .olav .t{font:700 20px var(--f-display)}.olav i{font:700 12.5px var(--f-body);background:#6B4EE6;color:#fff;border-radius:99px;padding:5px 11px}
@@ -377,13 +377,13 @@ body.calmode .wrap{padding:8px 6px calc(var(--nav-h) + 6px + env(safe-area-inset
 body.calmode #view{--dorso:9px;padding:8px 9px 8px calc(var(--dorso) + 9px);min-height:0}
 @media (min-width:900px){html:not(.phone) .wrap,html:not(.phone) body.calmode .wrap{padding:14px 16px}html:not(.phone) #view{padding:20px 26px 24px 44px;min-height:calc(100vh - 78px)}}
 nav.tabs{background:var(--cover);border-color:transparent!important}
-nav.tabs button{color:#98A2B0}/* il + sta a metà: le due voci a sinistra e le tre a destra si dividono lo stesso spazio */html.phone nav.tabs{display:grid;grid-template-columns:minmax(0,.44fr) minmax(0,.56fr) auto minmax(0,.37fr) minmax(0,.29fr) minmax(0,.34fr)}html.phone nav.tabs button:not(.piu){font-size:12px;padding:0}nav.tabs button[aria-current="page"]{color:#fff}html:not(.phone) nav.tabs button[aria-current="page"]{border-bottom-color:#6B4EE6}
+nav.tabs button{color:#98A2B0}html.phone nav.tabs button{min-width:0;padding:0}nav.tabs button[aria-current="page"]{color:#fff}html:not(.phone) nav.tabs button[aria-current="page"]{border-bottom-color:#6B4EE6}
 nav.tabs button.piu{background:#6B4EE6;color:#fff}
 .nday{display:grid;place-items:center;width:25px;height:22px;border:2px solid currentColor;border-radius:7px;font:700 12.5px/1 var(--f-display)}
 [aria-current="page"]>b>.nday{background:#fff;border-color:#fff;color:var(--cover,#14181F)}
 .testa{position:relative;padding:0 46px 0 0}
 .testa::after{content:"";position:absolute;right:4px;top:-12px;width:28px;height:62px;background:#6B4EE6;clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)}
-.gear{background:none;border:0}
+.gear{background:none;border:0}.testa{gap:2px}.testa .gear{width:38px}.kpis{color:inherit;text-decoration:none}
 .ag{min-height:calc(var(--appvh,100vh) - var(--nav-h) - 42px - env(safe-area-inset-bottom,0px));gap:9px}
 .ag::after{content:"";flex:1;margin-top:-9px;background:repeating-linear-gradient(transparent 0 43px,var(--line) 43px 44px)}
 .sez{padding:2px 0 0;margin-bottom:-8px}
@@ -410,7 +410,6 @@ body .calA .day.out,body .calA .day.sel{background:transparent}
   <button class="piu" id="piu" aria-label="Aggiungi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button data-tab="elenchi"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></b>Elenchi</button>
   <button data-tab="note"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5zM14.5 6l3 3M13 20h7"/></svg></b>Note</button>
-  <button data-tab="report"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></b>Report</button>
 </nav>
 <div class="wrap">
   <main id="view"><div class="empty">Caricamento del registro…</div></main>
@@ -1108,11 +1107,11 @@ function renderCal(){
       <label class="hpick yr" title="Anno"><select id="yearSel" aria-label="Anno">${ys.map(v=>`<option value="${v}" ${v===y?"selected":""}>${v}</option>`).join("")}</select><span aria-hidden="true">▾</span></label></h2>
       <div class="cnav">${ruota()}<button class="cbtn" id="mPrev" aria-label="Mese precedente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="cbtn" id="mNext" aria-label="Mese successivo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
     <div class="seg" role="group" aria-label="Cosa mostrare">${Object.entries(VISTE).map(([k,n])=>`<button data-vista="${k}" aria-pressed="${UI.vista===k}">${n}</button>`).join("")}</div>
-    ${UI.vista!=="lavoro"?"":`<div class="kpis">
+    ${UI.vista!=="lavoro"?"":`<a class="kpis" href="#report">
       <div><b>${ms.lavorate}</b><span>giornate lavorate${ms.congedo?` · ${ms.congedo} congedo`:""}</span></div>
       <div><b>${fmtHM(ms.straordMin||0)}</b><span>straordinario del mese</span></div>
       <div><b>${fmtHM(passato?pm.usati:pm.residui)}</b><span>${passato?"permessi usati":"permessi disponibili"}</span></div>
-      <div><b>${fmtHM(semestre(semKey(ymd(y,m,1))).saldo)}</b><span>saldo del semestre</span></div></div>`}`;
+      <div><b>${fmtHM(semestre(semKey(ymd(y,m,1))).saldo)}</b><span>saldo del semestre</span></div></a>`}`;
   const fd = S.config.preferenze.primoGiorno===0 ? 0 : 1;
   const order = fd===1 ? [1,2,3,4,5,6,0] : [0,1,2,3,4,5,6];
   h += `<div class="grid">${order.map(i=>`<div class="wd${i===0?" sun":""}">${WD1[i]}</div>`).join("")}`;
@@ -1146,6 +1145,7 @@ function renderCal(){
     g.addEventListener("touchstart",e=>{ x0=e.touches[0].clientX; y0=e.touches[0].clientY; },{passive:true});
     g.addEventListener("touchend",e=>{ if(x0==null) return; const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null; if(Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.5) stepMonth(dx<0?1:-1); },{passive:true}); }
 
+  $(".kpis")?.addEventListener("click",()=>{ if(yearsList(true).includes(y)) Object.assign(UI.rep,{tipo:"mese",anno:y,mese:m}); });  // un anno ancora vuoto non ha report
   $("#mPrev").onclick=()=>stepMonth(-1); $("#mNext").onclick=()=>stepMonth(1);
   document.querySelectorAll("[data-vista]").forEach(b=>b.onclick=()=>{ UI.vista=b.dataset.vista; try{ localStorage.setItem("registroPresenze.vista",UI.vista); }catch(e){} renderCal(); });
   document.querySelectorAll(".day[data-day]").forEach(b=>b.onclick=()=>{ const ds=b.dataset.day;
@@ -1377,7 +1377,7 @@ function toast(msg){
 const IC = {cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', al:'<path d="M4 12h15M13 6l6 6-6 6"/>', ora:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   rip:'<path d="M4 11a7 7 0 0 1 12-4l3 3M19 5v5h-5M20 13a7 7 0 0 1-12 4l-3-3M5 19v-5h5"/>', luogo:'<path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.3"/>',
   euro:'<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M4 10.5h9M4 13.5h9"/>', nota:'<path d="M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4"/>', avviso:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>', auto:'<path d="M5 16V11l2-5h10l2 5v5M3 16h18v3H3z"/>',
-  ok:'<path d="M5 12l5 5 9-10"/>', ingr:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'};
+  rep:'<path d="M5 20V11M12 20V5M19 20v-6"/>', ok:'<path d="M5 12l5 5 9-10"/>', ingr:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'};
 const ic = (k,s=20,w=2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 const euro = n => n.toLocaleString("it-IT",{style:"currency",currency:"EUR"});
 const dataBreve = ds => { const [y,m,d]=parts(ds); return `${d} ${MESI3[m-1].toLowerCase()}${y===+todayStr().slice(0,4)?"":" "+y}`; };
@@ -1396,7 +1396,8 @@ const rigaFare = x => { const dal=x.v.ripeti?x.dal:x.v.data, n=dal?giorniTra(dal
   return `<div class="arow fare${x.f?" fatto":""}">${spunta(x)}${titoloVoce(x,"")}<span class="aq${!x.f&&n>0?" pre":""}">${x.f?"fatto":n>0?`da ${n===1?"ieri":n+" giorni"}`:[x.dal&&quando(x.dal),x.v.ora].filter(Boolean).join(" ")}</span></div>`; };
 const rigaScadenza = x => `<div class="arow scadenza${x.f?" fatto":""}">${giornoMese(x.dal)}${titoloVoce(x)}<span class="aq${preme(x)}">${x.f?"fatto":quando(x.dal,true)}</span>${spunta(x)}</div>`;
 const ruota = () => `<a class="gear" href="#impostazioni" aria-label="Impostazioni">${ic("ingr")}</a>`;
-const testa = t => `<div class="testa"><h1>${t}</h1>${ruota()}</div>`;
+const icone = () => `<a class="gear" href="#report" aria-label="Report">${ic("rep")}</a>${ruota()}`;
+const testa = (t,i=icone()) => `<div class="testa"><h1>${t}</h1>${i}</div>`;
 const vuoto = t => `<p class="vuoto">${t}</p>`, sez = (t,n="") => `<div class="sez">${t}${n&&`<span>${n}</span>`}</div>`;
 
 /** Riquadro del lavoro di oggi: stato, attività, turno e chi porta la macchina (l'ultimo gruppo con cui ha viaggiato). */
@@ -1420,7 +1421,7 @@ function renderOggi(){
   const scad=altro?impegni(giorno,giorno,"scadenza"):aperte("scadenza").filter(x=>x.dal<=addDays(oggi,30)).slice(0,3), comp=altro?impegni(giorno,giorno,"compleanno"):impegni(oggi,addDays(oggi,30),"compleanno").slice(0,3);
   const rigaCompleanno=x=>`<div class="arow compleanno">${giornoMese(x.ds)}${titoloVoce(x)}<span class="aq${x.ds===oggi?" pre":""}">${quando(x.ds,true)}</span></div>`;
   $("#view").innerHTML=`<div class="ag">
-    <div class="testa"><h1>${GIORNI[dow(giorno)]} ${d}<small>${MESI[m-1]} ${y}</small></h1>${_installEvt?`<button class="btn primary" id="installBtn">Installa</button>`:""}${ruota()}</div>
+    <div class="testa"><h1>${GIORNI[dow(giorno)]} ${d}<small>${MESI[m-1]} ${y}</small></h1>${_installEvt?`<button class="btn primary" id="installBtn">Installa</button>`:""}${icone()}</div>
     <div class="sett">${[0,1,2,3,4,5,6].map(i=>{ const ds=addDays(oggi,i-(dow(oggi)+6)%7); return `<button data-vai="${ds}" class="${dow(ds)===0||isFestivo(ds)?"fest":""}" ${ds===oggi?`aria-current="date"`:""} aria-pressed="${ds===giorno}" aria-label="${fmtDate(ds,true)}">${GIORNI[dow(ds)].slice(0,3)}<b>${+ds.slice(8)}</b></button>`; }).join("")}</div>
     ${cartaLavoro(giorno)}${Avvisi.striscia()}
     ${delGiorno.length?sez("Impegni",delGiorno.length)+`<div class="card alist">${delGiorno.map(riga).join("")}</div>`:prossimi.length?sez("Prossimi impegni")+`<div class="card alist">${prossimi.map(rigaProssimo).join("")}</div>`:""}
@@ -1594,7 +1595,7 @@ function renderReport(){
   const pCur = (ymd(curY,curM,1)<=a && oggi>=da) ? permessiMese(curY,curM) : null;
   const periodo = R.tipo==="anno" ? `Anno ${R.anno}` : R.tipo==="mese" ? `${MESI[R.mese-1]} ${R.anno}` : `Dal ${fmtDate(da)} al ${fmtDate(a)}`;
 
-  let h = `<div style="margin-bottom:14px">${testa("Report")}</div><div class="card" style="margin-bottom:14px;padding:12px"><div class="row">
+  let h = `<div style="margin-bottom:14px">${testa("Report",ruota())}</div><div class="card" style="margin-bottom:14px;padding:12px"><div class="row">
     <div class="row" role="group" aria-label="Periodo">${["mese","anno","intervallo"].map(t=>`<button class="btn sm ${R.tipo===t?"primary":""}" data-rt="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div>
     ${R.tipo==="mese"?`<select id="rMese" aria-label="Mese">${MESI.map((n,i)=>`<option value="${i+1}" ${i+1===R.mese?"selected":""}>${n}</option>`).join("")}</select>`:""}
     ${R.tipo!=="intervallo"?`<select id="rAnno" aria-label="Anno">${ys.map(y=>`<option ${y===R.anno?"selected":""}>${y}</option>`).join("")}</select>`:""}
