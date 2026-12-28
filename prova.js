@@ -136,6 +136,7 @@ let remoto=null; const nelCloud=d=>remoto.anni[d.slice(0,4)]?.giorni[d];
     await p.click('.nota .at'); assert.equal(await p.inputValue('#vTesto'),'Codice cancello\n\n1234 <b>'); await p.click('#vSave'); await passa(p,2); await p.click('#piu'); await p.fill('#vTesto','Altra'); await p.click('#vSave'); await passa(p,2); assert.equal((await note())[0],'Altra');
     await p.click('.nota .at'); await p.click('#vDel'); await p.click('[data-q=tutti]'); await passa(p,2); assert.equal((await note()).length,2);
     assert.deepEqual(await p.evaluate(()=>[Avvisi.elenco().length,Object.keys(agendaTra('2026-01-01','2027-12-31')).length]),[0,0]);
+    assert.deepEqual(await p.evaluate(()=>{ const r=$('#piu').getBoundingClientRect(); return [(r.left+r.right)/2,[...document.querySelectorAll('#tabs button')].some(b=>b.scrollWidth>b.clientWidth)]; }),[180,false],'il + è al centro e le scritte ci stanno');
     for(const t of ['oggi','calendario','elenchi','note','report']){ await p.click(`[data-tab=${t}]`); await p.click('.gear'); await p.waitForFunction(()=>UI.tab==='impostazioni'); await p.goBack(); await p.waitForFunction(t=>UI.tab===t,t); } });
   await prova('un backup senza agenda la lascia; il file di voci si aggiunge una volta sola',async()=>{
     const p=await apri(reg(D1,{},{},{a:voce(D1)}),'2026-12-22T09:00:00'); await p.evaluate(d=>Store.replaceAll(d),reg(D1)); assert.deepEqual(await p.evaluate(()=>Object.keys(S.agenda)),['a']);

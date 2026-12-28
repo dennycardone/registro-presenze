@@ -377,7 +377,7 @@ body.calmode .wrap{padding:8px 6px calc(var(--nav-h) + 6px + env(safe-area-inset
 body.calmode #view{--dorso:9px;padding:8px 9px 8px calc(var(--dorso) + 9px);min-height:0}
 @media (min-width:900px){html:not(.phone) .wrap,html:not(.phone) body.calmode .wrap{padding:14px 16px}html:not(.phone) #view{padding:20px 26px 24px 44px;min-height:calc(100vh - 78px)}}
 nav.tabs{background:var(--cover);border-color:transparent!important}
-nav.tabs button{color:#98A2B0}html.phone nav.tabs button:not(.piu){flex:1 1 auto;font-size:12px;padding:0}nav.tabs button[aria-current="page"]{color:#fff}html:not(.phone) nav.tabs button[aria-current="page"]{border-bottom-color:#6B4EE6}
+nav.tabs button{color:#98A2B0}/* il + sta a metà: le due voci a sinistra e le tre a destra si dividono lo stesso spazio */html.phone nav.tabs{display:grid;grid-template-columns:minmax(0,.44fr) minmax(0,.56fr) auto minmax(0,.37fr) minmax(0,.29fr) minmax(0,.34fr)}html.phone nav.tabs button:not(.piu){font-size:12px;padding:0}nav.tabs button[aria-current="page"]{color:#fff}html:not(.phone) nav.tabs button[aria-current="page"]{border-bottom-color:#6B4EE6}
 nav.tabs button.piu{background:#6B4EE6;color:#fff}
 .nday{display:grid;place-items:center;width:25px;height:22px;border:2px solid currentColor;border-radius:7px;font:700 12.5px/1 var(--f-display)}
 [aria-current="page"]>b>.nday{background:#fff;border-color:#fff;color:var(--cover,#14181F)}
