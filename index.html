@@ -302,7 +302,7 @@ body .calA .hpicks{justify-content:flex-start;gap:4px;font-size:27px;font-weight
 body .calA .hpick.yr{font-size:1em;font-weight:500;color:var(--muted)}
 body .calA .hpick{padding:0 2px}body .calA .hpick.yr span{display:none}body .calA .hpick.yr select{padding-right:0}body .calA .hpick select{padding-right:16px}body .calA .hpick span{right:0;font-size:.45em}
 @media (max-width:400px){body .calA .hpicks{font-size:24px}}html.phone body .calA .hpicks{font-size:24px}
-.cnav{display:flex;gap:6px;flex:none}
+.cnav{display:flex;gap:4px;flex:none}.cnav .gear{width:36px;height:36px}
 .cbtn{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--ink);padding:0}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:6px}
 .kpis>div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px 8px;min-width:0}
@@ -377,7 +377,7 @@ body.calmode .wrap{padding:8px 6px calc(var(--nav-h) + 6px + env(safe-area-inset
 body.calmode #view{--dorso:9px;padding:8px 9px 8px calc(var(--dorso) + 9px);min-height:0}
 @media (min-width:900px){html:not(.phone) .wrap,html:not(.phone) body.calmode .wrap{padding:14px 16px}html:not(.phone) #view{padding:20px 26px 24px 44px;min-height:calc(100vh - 78px)}}
 nav.tabs{background:var(--cover);border-color:transparent!important}
-nav.tabs button{color:#98A2B0}nav.tabs button[aria-current="page"]{color:#fff}html:not(.phone) nav.tabs button[aria-current="page"]{border-bottom-color:#6B4EE6}
+nav.tabs button{color:#98A2B0}html.phone nav.tabs button:not(.piu){flex:1 1 auto;font-size:12px;padding:0}nav.tabs button[aria-current="page"]{color:#fff}html:not(.phone) nav.tabs button[aria-current="page"]{border-bottom-color:#6B4EE6}
 nav.tabs button.piu{background:#6B4EE6;color:#fff}
 .nday{display:grid;place-items:center;width:25px;height:22px;border:2px solid currentColor;border-radius:7px;font:700 12.5px/1 var(--f-display)}
 [aria-current="page"]>b>.nday{background:#fff;border-color:#fff;color:var(--cover,#14181F)}
@@ -409,6 +409,7 @@ body .calA .day.out,body .calA .day.sel{background:transparent}
   <button data-tab="calendario"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></b>Calendario</button>
   <button class="piu" id="piu" aria-label="Aggiungi"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button data-tab="elenchi"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></b>Elenchi</button>
+  <button data-tab="note"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5zM14.5 6l3 3M13 20h7"/></svg></b>Note</button>
   <button data-tab="report"><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V5M19 20v-6"/></svg></b>Report</button>
 </nav>
 <div class="wrap">
@@ -589,7 +590,7 @@ function normalize(d){
         if(!r.macchina.con.length) delete r.macchina; }
       _migrato=true; } }
   const anni = d.anni || {}, agenda = d.agenda || {};
-  Object.values(agenda).forEach(comeCompleanno);
+  Object.values(agenda).forEach(aggiornaVoce);
   for(const y of Object.keys(anni)) anni[y].giorni ||= {};
   c.migrazioni ||= [];
   if(!c.migrazioni.includes("41bis-ordine-in-lavoro")){
@@ -799,14 +800,13 @@ function stats(da, a){
 }
 
 /* ============================ logica dell'agenda ============================ */
-/* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza, compleanno, nota), titolo (di una nota: la prima riga), data (una cosa da fare o una nota può non averla), al, ora, fine,
+/* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza, compleanno, nota), titolo (di una nota: la prima riga), data (una cosa da fare può non averla, una nota non ce l'ha), al, ora, fine,
    ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota,
    avvisi (minuti prima), fatto (ultima volta spuntata), fattoIl (giorno della spunta), modificatoIl. */
-const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza", compleanno:"Compleanno", nota:"Nota"};
-const SENZA_DATA = {fare:1, nota:1};
+const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza", compleanno:"Compleanno"};
 const nomeVoce = v => (v.tipo==="compleanno"?"🎂 ":"")+v.titolo;
-/** I compleanni erano impegni annuali con la torta nel titolo: diventano un tipo a sé. */
-const comeCompleanno = v => { if(v?.tipo==="impegno" && v.ripeti==="1a" && /^🎂/u.test(v.titolo)){ v.tipo="compleanno"; v.titolo=v.titolo.replace(/^🎂\s*/u,""); } return v; };
+/** I compleanni erano impegni annuali con la torta nel titolo: diventano un tipo a sé. Le note della versione 36 avevano un giorno. */
+const aggiornaVoce = v => { if(v?.tipo==="impegno" && v.ripeti==="1a" && /^🎂/u.test(v.titolo)){ v.tipo="compleanno"; v.titolo=v.titolo.replace(/^🎂\s*/u,""); } if(v?.tipo==="nota") delete v.data; return v; };
 const RIPETI = {"":"Mai","1g":"Ogni giorno","1s":"Ogni settimana","2s":"Ogni 2 settimane","1m":"Ogni mese","2m":"Ogni 2 mesi","3m":"Ogni 3 mesi","6m":"Ogni 6 mesi","1a":"Ogni anno"};
 const SEMPRE = "9999-12-31";
 const giorniTra = (a,b) => Math.round((Date.parse(b)-Date.parse(a))/864e5);
@@ -852,7 +852,7 @@ function aperte(tipo){
   }
   return out.sort((a,b)=> !!a.f-!!b.f || ((a.dal||SEMPRE)<(b.dal||SEMPRE)?-1:1));
 }
-const voceValida = v => TIPI[v?.tipo] && v.titolo && (v.data ? /^\d{4}-\d\d-\d\d$/.test(v.data) : SENZA_DATA[v.tipo]) && [v.ora,v.fine].every(x=>!x||/^\d\d:\d\d$/.test(x));
+const voceValida = v => (TIPI[v?.tipo] || v?.tipo==="nota") && v.titolo && (v.data ? /^\d{4}-\d\d-\d\d$/.test(v.data) : ["fare","nota"].includes(v.tipo)) && [v.ora,v.fine].every(x=>!x||/^\d\d:\d\d$/.test(x));
 const nuovoId = () => "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function salvaVoce(id, v){ S.agenda[id]={...v, modificatoIl:new Date().toISOString()}; Store.touch("agenda"); }
 function eliminaVoce(id){ delete S.agenda[id]; S.meta.cancellati[id]=new Date().toISOString(); Store.touch("agenda"); }
@@ -871,12 +871,12 @@ function segna(id, dal){
 }
 
 /* ============================ rendering generale ============================ */
-const SCHEDE = ["oggi","calendario","elenchi","report","impostazioni"];
+const SCHEDE = ["oggi","calendario","elenchi","note","report","impostazioni"];
 const schedaUrl = () => { const h=location.hash.slice(1); return SCHEDE.includes(h) ? h : "oggi"; };
 let _vistoIl = "";       // giorno dell'ultimo disegno: se cambia mentre l'app è aperta si ridisegna
 function setTab(t){ UI.tab=t; UI.giorno=null; if(location.hash!=="#"+t) history.replaceState(null,"","#"+t); render(); window.scrollTo(0,0); }
 $("#tabs").addEventListener("click", e=>{ const b=e.target.closest("button"); if(!b) return; if(b.id!=="piu") return setTab(b.dataset.tab);
-  if(S) openVoce(null, UI.tab==="calendario" ? UI.sel||ymd(UI.year,UI.month,1) : UI.tab==="oggi"&&UI.giorno||"", UI.tab==="elenchi" ? "fare" : "impegno"); });
+  if(S) openVoce(null, UI.tab==="calendario" ? UI.sel||ymd(UI.year,UI.month,1) : UI.tab==="oggi"&&UI.giorno||"", {elenchi:"fare",note:"nota"}[UI.tab]||"impegno"); });
 function applyTheme(){
   const t = S?.config?.preferenze?.tema;
   if(t==="light"||t==="dark") document.documentElement.setAttribute("data-theme", t);
@@ -891,7 +891,7 @@ function render(){
   $("#nday").textContent=+_vistoIl.slice(8);
   if(!S){ $("#view").innerHTML = emptyState(); return; }
   applyTheme();
-  ({oggi:renderOggi, calendario:renderCal, elenchi:renderElenchi, report:renderReport, impostazioni:renderSettings})[UI.tab]();
+  ({oggi:renderOggi, calendario:renderCal, elenchi:renderElenchi, note:renderNote, report:renderReport, impostazioni:renderSettings})[UI.tab]();
 }
 function emptyState(){
   return `<div class="card empty stack" style="align-items:center">
@@ -1106,7 +1106,7 @@ function renderCal(){
     <div class="chead"><h2 class="hpicks">
       <label class="hpick" title="Mese"><select id="monSel" aria-label="Mese">${MESI.map((n,i)=>`<option value="${i+1}" ${i+1===m?"selected":""} ${i+1<firstM?"disabled":""}>${n}</option>`).join("")}</select><span aria-hidden="true">▾</span></label>
       <label class="hpick yr" title="Anno"><select id="yearSel" aria-label="Anno">${ys.map(v=>`<option value="${v}" ${v===y?"selected":""}>${v}</option>`).join("")}</select><span aria-hidden="true">▾</span></label></h2>
-      <div class="cnav"><button class="cbtn" id="mPrev" aria-label="Mese precedente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="cbtn" id="mNext" aria-label="Mese successivo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
+      <div class="cnav">${ruota()}<button class="cbtn" id="mPrev" aria-label="Mese precedente"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><button class="cbtn" id="mNext" aria-label="Mese successivo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div></div>
     <div class="seg" role="group" aria-label="Cosa mostrare">${Object.entries(VISTE).map(([k,n])=>`<button data-vista="${k}" aria-pressed="${UI.vista===k}">${n}</button>`).join("")}</div>
     ${UI.vista!=="lavoro"?"":`<div class="kpis">
       <div><b>${ms.lavorate}</b><span>giornate lavorate${ms.congedo?` · ${ms.congedo} congedo`:""}</span></div>
@@ -1395,8 +1395,8 @@ const preme = x => !x.f && x.dal && x.dal<=addDays(todayStr(),30) ? " pre" : "";
 const rigaFare = x => { const dal=x.v.ripeti?x.dal:x.v.data, n=dal?giorniTra(dal,todayStr()):0;
   return `<div class="arow fare${x.f?" fatto":""}">${spunta(x)}${titoloVoce(x,"")}<span class="aq${!x.f&&n>0?" pre":""}">${x.f?"fatto":n>0?`da ${n===1?"ieri":n+" giorni"}`:[x.dal&&quando(x.dal),x.v.ora].filter(Boolean).join(" ")}</span></div>`; };
 const rigaScadenza = x => `<div class="arow scadenza${x.f?" fatto":""}">${giornoMese(x.dal)}${titoloVoce(x)}<span class="aq${preme(x)}">${x.f?"fatto":quando(x.dal,true)}</span>${spunta(x)}</div>`;
-const rigaNota = x => `<div class="arow nota">${titoloVoce(x)}<span class="aq">${x.v.data&&UI.tab==="elenchi"?dataBreve(x.v.data):""}</span></div>`;
-const scriviNota = ds => `<button class="arow scrivi" data-nota="${ds}">+ Scrivi una nota</button>`;
+const ruota = () => `<a class="gear" href="#impostazioni" aria-label="Impostazioni">${ic("ingr")}</a>`;
+const testa = t => `<div class="testa"><h1>${t}</h1>${ruota()}</div>`;
 const vuoto = t => `<p class="vuoto">${t}</p>`, sez = (t,n="") => `<div class="sez">${t}${n&&`<span>${n}</span>`}</div>`;
 
 /** Riquadro del lavoro di oggi: stato, attività, turno e chi porta la macchina (l'ultimo gruppo con cui ha viaggiato). */
@@ -1420,29 +1420,32 @@ function renderOggi(){
   const scad=altro?impegni(giorno,giorno,"scadenza"):aperte("scadenza").filter(x=>x.dal<=addDays(oggi,30)).slice(0,3), comp=altro?impegni(giorno,giorno,"compleanno"):impegni(oggi,addDays(oggi,30),"compleanno").slice(0,3);
   const rigaCompleanno=x=>`<div class="arow compleanno">${giornoMese(x.ds)}${titoloVoce(x)}<span class="aq${x.ds===oggi?" pre":""}">${quando(x.ds,true)}</span></div>`;
   $("#view").innerHTML=`<div class="ag">
-    <div class="testa"><h1>${GIORNI[dow(giorno)]} ${d}<small>${MESI[m-1]} ${y}</small></h1>${_installEvt?`<button class="btn primary" id="installBtn">Installa</button>`:""}<a class="gear" href="#impostazioni" aria-label="Impostazioni">${ic("ingr")}</a></div>
+    <div class="testa"><h1>${GIORNI[dow(giorno)]} ${d}<small>${MESI[m-1]} ${y}</small></h1>${_installEvt?`<button class="btn primary" id="installBtn">Installa</button>`:""}${ruota()}</div>
     <div class="sett">${[0,1,2,3,4,5,6].map(i=>{ const ds=addDays(oggi,i-(dow(oggi)+6)%7); return `<button data-vai="${ds}" class="${dow(ds)===0||isFestivo(ds)?"fest":""}" ${ds===oggi?`aria-current="date"`:""} aria-pressed="${ds===giorno}" aria-label="${fmtDate(ds,true)}">${GIORNI[dow(ds)].slice(0,3)}<b>${+ds.slice(8)}</b></button>`; }).join("")}</div>
     ${cartaLavoro(giorno)}${Avvisi.striscia()}
     ${delGiorno.length?sez("Impegni",delGiorno.length)+`<div class="card alist">${delGiorno.map(riga).join("")}</div>`:prossimi.length?sez("Prossimi impegni")+`<div class="card alist">${prossimi.map(rigaProssimo).join("")}</div>`:""}
     ${fare.length?sez("Da fare",`${fatte} di ${fare.length}`)+`<div class="card alist">${fare.slice(0,6).map(rigaFare).join("")}${fare.length>6?`<a class="vuoto" style="display:block" href="#elenchi">Altre ${fare.length-6}</a>`:""}</div>`:""}
     ${scad.length?sez(altro?"Scadenze":"Prossime scadenze")+`<div class="card alist">${scad.map(rigaScadenza).join("")}</div>`:""}
     ${comp.length?sez("Compleanni")+`<div class="card alist">${comp.map(rigaCompleanno).join("")}</div>`:""}
-    ${delGiorno.length||prossimi.length||fare.length||scad.length||comp.length?"":vuoto("Niente in agenda")}
-    ${sez("Note")}<div class="card alist">${impegni(giorno,giorno,"nota").map(rigaNota).join("")}${scriviNota(giorno)}</div></div>`;
+    ${delGiorno.length||prossimi.length||fare.length||scad.length||comp.length?"":vuoto("Niente in agenda")}</div>`;
 }
 function renderElenchi(){
-  const F=aperte("fare"), D=aperte("scadenza"), N=Object.entries(S.agenda).filter(([,v])=>v.tipo==="nota").sort(([,a],[,b])=>a.modificatoIl<b.modificatoIl?1:-1), n=F.filter(x=>!x.f).length;
-  $("#view").innerHTML=`<div class="ag"><div class="testa" style="min-height:44px"><h1>Elenchi</h1></div>
+  const F=aperte("fare"), D=aperte("scadenza"), n=F.filter(x=>!x.f).length;
+  $("#view").innerHTML=`<div class="ag">${testa("Elenchi")}
     ${sez("Da fare",n?`${n} ${n===1?"aperta":"aperte"}`:"")}<div class="card alist">${F.map(rigaFare).join("")||vuoto("Niente da fare")}</div>
-    ${sez("Scadenze")}<div class="card alist righe2">${D.map(rigaScadenza).join("")||vuoto("Nessuna scadenza")}</div>
-    ${sez("Note")}<div class="card alist">${N.map(([id,v])=>rigaNota({id,v,dal:v.data||""})).join("")}${scriviNota("")}</div></div>`;
+    ${sez("Scadenze")}<div class="card alist righe2">${D.map(rigaScadenza).join("")||vuoto("Nessuna scadenza")}</div></div>`;
+}
+function renderNote(){
+  const N=Object.entries(S.agenda).filter(([,v])=>v.tipo==="nota").sort(([,a],[,b])=>a.modificatoIl<b.modificatoIl?1:-1);
+  $("#view").innerHTML=`<div class="ag">${testa("Note")}<div class="card alist"><button class="arow scrivi" data-nota>+ Scrivi una nota</button>
+    ${N.map(([id,v])=>`<div class="arow nota">${titoloVoce({id,v,dal:""})}</div>`).join("")}</div></div>`;
 }
 document.addEventListener("click", e=>{
   const b=e.target.closest("[data-segna],[data-voce],[data-lavoro],[data-vai],[data-nota]"); if(!b) return;
   if(b.dataset.segna) segna(b.dataset.segna, b.dataset.dal);
   else if(b.dataset.voce) openVoce(b.dataset.voce, b.dataset.dal);
   else if(b.dataset.vai){ UI.giorno=b.dataset.vai===todayStr()?null:b.dataset.vai; render(); }
-  else if("nota" in b.dataset) openVoce(null, b.dataset.nota, "nota");
+  else if("nota" in b.dataset) openVoce(null, "", "nota");
   else openDay(b.dataset.lavoro);
 });
 
@@ -1453,18 +1456,17 @@ const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl
 /** Apre la voce id nella volta che comincia il giorno dal; senza id ne prepara una nuova. */
 function openVoce(id, dal, tipo){
   const orig=S.agenda[id], oggi=todayStr(), serie=!!orig?.ripeti;
-  const senzaData = t => t==="fare" || t==="nota" && UI.tab==="elenchi";
-  const v = orig ? clone(orig) : {tipo, titolo:"", data:dal||(senzaData(tipo)?"":oggi)};
+  const v = orig ? clone(orig) : {tipo, titolo:"", data:dal||(["fare","nota"].includes(tipo)?"":oggi)}, nota=v.tipo==="nota";
   if(serie || orig?.tipo==="fare" && dal){ if(v.al) v.al=addDays(v.al,giorniTra(v.data,dal)); v.data=dal; }
   v.avvisi = orig ? v.avvisi||[] : avvisiPronti(v);
   let dataScelta=!!(orig||dal), avvisiScelti=!!orig, altro=false;
   const prima=JSON.stringify(v);
   apriPagina(`<div class="dpage" role="dialog" aria-modal="true" aria-labelledby="shT">
-    <div class="dtop"><button class="dback" id="shX" aria-label="Indietro">‹</button><h3 id="shT">${orig?"Modifica":"Nuovo"}</h3>${orig?`<button class="btn ghost dclear" id="vDel">Elimina</button>`:""}</div>
-    <div class="dbody"><div class="vtipi" id="vTipi">${Object.entries(TIPI).map(([k,n])=>`<button class="${k}" data-t="${k}">${n}</button>`).join("")}</div>
-      <input type="text" class="vtit" id="vTit" value="${esc(v.titolo)}" placeholder="Titolo" aria-label="Titolo" autocomplete="off" enterkeyhint="done">
-      <textarea class="vtit" id="vTesto" placeholder="Scrivi qui" aria-label="Nota"></textarea>
-      <div class="vrighe" id="vRighe"></div><div class="vavv" id="vAvv"></div></div>
+    <div class="dtop"><button class="dback" id="shX" aria-label="Indietro">‹</button><h3 id="shT">${nota?"Nota":orig?"Modifica":"Nuovo"}</h3>${orig?`<button class="btn ghost dclear" id="vDel">Elimina</button>`:""}</div>
+    <div class="dbody"><div class="vtipi" id="vTipi" ${nota?"hidden":""}>${Object.entries(TIPI).map(([k,n])=>`<button class="${k}" data-t="${k}">${n}</button>`).join("")}</div>
+      <input type="text" class="vtit" id="vTit" value="${esc(v.titolo)}" placeholder="Titolo" aria-label="Titolo" autocomplete="off" enterkeyhint="done" ${nota?"hidden":""}>
+      ${nota?`<textarea class="vtit" id="vTesto" placeholder="Scrivi qui" aria-label="Nota">\n${esc([v.titolo,v.nota].filter(Boolean).join("\n"))}</textarea>`:""}
+      <div class="vrighe" id="vRighe" ${nota?"hidden":""}></div><div class="vavv" id="vAvv"></div></div>
     <div class="dbar vbar" id="vBar"></div></div>`);
   const barra=()=>{ $("#vBar").innerHTML=`<button class="btn" id="shCancel">Annulla</button><button class="btn primary" id="vSave">Salva</button>`; };
   const chiedi=(domanda,bottoni,fai)=>{ $("#vBar").innerHTML=`<p>${domanda}</p>`+bottoni.map(([k,n,c=""])=>`<button class="btn ${c}" data-q="${k}">${n}</button>`).join("");
@@ -1472,30 +1474,28 @@ function openVoce(id, dal, tipo){
   const intera=()=>orig?.tipo==="compleanno" && v.tipo==="compleanno";
   const VOLTE=[["solo","Solo questa"],["poi","Da qui in poi"],["tutti","Tutte"]];
   const fine=msg=>{ chiudiPagina(); render(); toast(msg); };
-  const disegna=()=>{
+  const disegna=()=>{ if(nota) return;
     const attivo=document.activeElement?.dataset?.k, T=v.tipo, giorno=ds=>{ const [y,m,d]=parts(ds); return `${GIORNI[dow(ds)].slice(0,3)} ${d} ${MESI[m-1].toLowerCase()}${y===+oggi.slice(0,4)?"":" "+y}`; };
     const input=(k,tipo,nome)=>`<input type="${tipo}" data-k="${k}" value="${esc(v[k]||"")}" aria-label="${nome}" ${tipo==="date"?`min="2000-01-01" max="2100-12-31"`:""}>`;
     const riga=(icona,nome,resto)=>`<label class="vriga">${ic(icona)}<span>${nome}</span>${resto}</label>`;
     const data=(k,icona,nome,senza)=>riga(icona,nome,`<b class="${v[k]?"":"no"}">${v[k]?giorno(v[k]):senza}</b>${input(k,"date",nome)}`);
     const testo=(k,icona,nome,altro="")=>riga(icona,nome,`<input type="text" data-k="${k}" value="${esc(k==="importo"&&v[k]?v[k].toLocaleString("it-IT",{minimumFractionDigits:2}):v[k]||"")}" placeholder="Aggiungi" aria-label="${nome}" autocomplete="off" ${altro}>`);
     $("#vTipi").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.t===T));
-    $("#vTit").hidden=T==="nota"; $("#vTesto").hidden=T!=="nota"; $("#vTesto").value=[$("#vTit").value,v.nota].filter(Boolean).join("\n");
-    $("#vRighe").innerHTML = data("data","cal",{impegno:"Giorno",fare:"Entro il",scadenza:"Scade il",compleanno:"Giorno",nota:"Giorno"}[T],"Aggiungi")
+    $("#vRighe").innerHTML = data("data","cal",{impegno:"Giorno",fare:"Entro il",scadenza:"Scade il",compleanno:"Giorno"}[T],"Aggiungi")
       + (T==="impegno" ? data("al","al","Fino al","Aggiungi") : "")
-      + (T==="scadenza"||T==="nota"||!v.data||(T==="compleanno"&&!v.ora) ? "" : riga("ora","Orario",`<b class="${v.ora||T==="impegno"?"":"no"}">${v.ora||(T==="impegno"?"Tutto il giorno":"Aggiungi")}</b>${input("ora","time","Dalle")}${T==="impegno"&&v.ora?`<b class="fine ${v.fine?"":"no"}">– ${v.fine||"fine"}${input("fine","time","Alle")}</b>`:""}`))
+      + (T==="scadenza"||!v.data||(T==="compleanno"&&!v.ora) ? "" : riga("ora","Orario",`<b class="${v.ora||T==="impegno"?"":"no"}">${v.ora||(T==="impegno"?"Tutto il giorno":"Aggiungi")}</b>${input("ora","time","Dalle")}${T==="impegno"&&v.ora?`<b class="fine ${v.fine?"":"no"}">– ${v.fine||"fine"}${input("fine","time","Alle")}</b>`:""}`))
       + (T==="scadenza" ? testo("importo","euro","Importo",`inputmode="decimal"`) : "")
-      + (v.data&&T!=="compleanno"&&T!=="nota" ? riga("rip","Ripeti",`<b>${RIPETI[v.ripeti||""]||"Mai"}</b><select data-k="ripeti" aria-label="Ripeti">${Object.entries(RIPETI).map(([k,n])=>`<option value="${k}" ${k===(v.ripeti||"")?"selected":""}>${n}</option>`).join("")}</select>`) : "")
-      + (T==="impegno" ? testo("luogo","luogo","Luogo") : "") + (T==="nota" ? "" : testo("nota","nota","Nota"));
+      + (v.data&&T!=="compleanno" ? riga("rip","Ripeti",`<b>${RIPETI[v.ripeti||""]||"Mai"}</b><select data-k="ripeti" aria-label="Ripeti">${Object.entries(RIPETI).map(([k,n])=>`<option value="${k}" ${k===(v.ripeti||"")?"selected":""}>${n}</option>`).join("")}</select>`) : "")
+      + (T==="impegno" ? testo("luogo","luogo","Luogo") : "") + testo("nota","nota","Nota");
     const [base,extra] = v.ora ? [[0,60,1440],[10,30,120,10080]] : [[0,1440,4320,10080],[2880,20160,43200]];
     const scelte=[...new Set([...base,...v.avvisi,...(altro?extra:[])])].sort((a,b)=>a-b);
-    $("#vAvv").innerHTML = !v.data||T==="nota" ? "" : `<span>${ic("avviso",18)}Avvisami${v.ora?"":` <i>alle 9:00</i>`}</span><div class="chips">${scelte.map(m=>`<button class="chip" data-m="${m}" aria-pressed="${v.avvisi.includes(m)}">${primaDi(m,v.ora)}</button>`).join("")}${altro?"":`<button class="chip" data-m="altro">Altro</button>`}</div>`;
+    $("#vAvv").innerHTML = !v.data ? "" : `<span>${ic("avviso",18)}Avvisami${v.ora?"":` <i>alle 9:00</i>`}</span><div class="chips">${scelte.map(m=>`<button class="chip" data-m="${m}" aria-pressed="${v.avvisi.includes(m)}">${primaDi(m,v.ora)}</button>`).join("")}${altro?"":`<button class="chip" data-m="altro">Altro</button>`}</div>`;
     if(attivo) $(`#vRighe [data-k="${attivo}"]`)?.focus();
   };
   const cambia=()=>{ if(!avvisiScelti) v.avvisi=avvisiPronti(v); else if(!v.ora) v.avvisi=v.avvisi.filter(m=>m%1440===0); disegna(); };
-  $("#vTipi").onclick=e=>{ const b=e.target.closest("[data-t]"); if(!b) return; v.tipo=b.dataset.t; if(["scadenza","compleanno"].includes(v.tipo)) delete v.ora; if(v.tipo==="nota"){ delete v.ripeti; v.avvisi=[]; }
-    if(!dataScelta || (!v.data && !SENZA_DATA[v.tipo])) v.data = senzaData(v.tipo) ? "" : v.data||oggi; cambia(); if(!orig) fuoco(); };
-  const fuoco=()=>$(v.tipo==="nota"?"#vTesto":"#vTit").focus();
-  $("#vTesto").oninput=e=>{ const [t,...resto]=e.target.value.trimStart().split("\n"); $("#vTit").value=t; v.nota=resto.join("\n"); };
+  $("#vTipi").onclick=e=>{ const b=e.target.closest("[data-t]"); if(!b) return; v.tipo=b.dataset.t; if(["scadenza","compleanno"].includes(v.tipo)) delete v.ora; if(!dataScelta || (!v.data && v.tipo!=="fare")) v.data = v.tipo==="fare" ? "" : v.data||oggi; cambia(); };
+  const fuoco=()=>$(nota?"#vTesto":"#vTit").focus();
+  if(nota) $("#vTesto").oninput=e=>{ const [t,...resto]=e.target.value.trimStart().split("\n"); $("#vTit").value=t; v.nota=resto.join("\n"); };
   $("#vRighe").oninput=e=>{ if(e.target.type==="text") v[e.target.dataset.k]=e.target.value; };
   $("#vRighe").onchange=e=>{ const k=e.target.dataset.k; if(e.target.type==="text") return;
     if(k==="data"){ dataScelta=true; if(v.al) v.al = v.data&&e.target.value ? addDays(v.al,giorniTra(v.data,e.target.value)) : ""; }
@@ -1524,8 +1524,8 @@ function openVoce(id, dal, tipo){
   $("#modal .dpage").onclick=e=>{ const q=e.target.closest("#shX,#shCancel,#vSave,#vDel")?.id; if(!q) return;
     if(q==="vDel") return chiedi(serie&&!intera()?"Quali elimino?":"Lo elimino?", serie&&!intera()?VOLTE:[["","No"],["tutti","Elimina","danger solid"]], k=>{ togliVolte(id,dal,k); fine("Eliminato"); });
     if(q!=="vSave") return chiudiPagina();
-    if(!$("#vTit").value.trim()){ toast(v.tipo==="nota"?"Scrivi la nota":"Scrivi un titolo"); fuoco(); return; }
-    if(!v.data && !SENZA_DATA[v.tipo]){ toast("Scegli il giorno"); return; }
+    if(!$("#vTit").value.trim()){ toast(nota?"Scrivi la nota":"Scrivi un titolo"); fuoco(); return; }
+    if(!v.data && !nota && v.tipo!=="fare"){ toast("Scegli il giorno"); return; }
     if(orig && JSON.stringify({...v,titolo:$("#vTit").value.trim()})===prima) return chiudiPagina();
     if(serie && intera()) salva("tutti");  // un compleanno si modifica sempre per tutti gli anni
     else if(serie && v.ripeti && v.data) chiedi("Quali modifico?",VOLTE,salva); else salva(serie?"poi":""); };  // tolta la ripetizione: le volte passate restano
@@ -1594,7 +1594,7 @@ function renderReport(){
   const pCur = (ymd(curY,curM,1)<=a && oggi>=da) ? permessiMese(curY,curM) : null;
   const periodo = R.tipo==="anno" ? `Anno ${R.anno}` : R.tipo==="mese" ? `${MESI[R.mese-1]} ${R.anno}` : `Dal ${fmtDate(da)} al ${fmtDate(a)}`;
 
-  let h = `<div class="testa" style="margin-bottom:14px;min-height:44px"><h1>Report</h1></div><div class="card" style="margin-bottom:14px;padding:12px"><div class="row">
+  let h = `<div style="margin-bottom:14px">${testa("Report")}</div><div class="card" style="margin-bottom:14px;padding:12px"><div class="row">
     <div class="row" role="group" aria-label="Periodo">${["mese","anno","intervallo"].map(t=>`<button class="btn sm ${R.tipo===t?"primary":""}" data-rt="${t}">${t[0].toUpperCase()+t.slice(1)}</button>`).join("")}</div>
     ${R.tipo==="mese"?`<select id="rMese" aria-label="Mese">${MESI.map((n,i)=>`<option value="${i+1}" ${i+1===R.mese?"selected":""}>${n}</option>`).join("")}</select>`:""}
     ${R.tipo!=="intervallo"?`<select id="rAnno" aria-label="Anno">${ys.map(y=>`<option ${y===R.anno?"selected":""}>${y}</option>`).join("")}</select>`:""}
@@ -1845,7 +1845,7 @@ function setBackup(){
   $("#bExp").onclick=exportJSON;
   $("#bImp").onchange=async e=>{ const f=e.target.files[0]; if(!f) return; let d; try{ d=JSON.parse(await f.text()); }catch(err){ d=null; }
     if(d?.formato==="agenda"){ // file con sole voci dell'agenda: si aggiungono, quelle già presenti restano come sono
-      const nuove=Object.entries(d.voci||{}).filter(([id,v])=>voceValida(v) && !S.agenda[id]).map(([id,v])=>[id,comeCompleanno(v)]); nuove.forEach(([id,v])=>salvaVoce(id,v));
+      const nuove=Object.entries(d.voci||{}).filter(([id,v])=>voceValida(v) && !S.agenda[id]).map(([id,v])=>[id,aggiornaVoce(v)]); nuove.forEach(([id,v])=>salvaVoce(id,v));
       $("#bConfirm").innerHTML=`<p class="notice" style="margin:12px 0 0">${nuove.length?`Aggiunte ${nuove.length} voci all'agenda.`:"Queste voci sono già nell'agenda."}</p>`; return; }
     if(!isBackup(d)){ $("#bConfirm").innerHTML=`<p class="notice bad" style="margin:12px 0 0">Questo file non è un backup di Agenda.</p>`; return; }
     const x=d.dati||d; const nG=Object.values(x.anni).reduce((s,a)=>s+Object.keys(a.giorni||{}).length,0);
