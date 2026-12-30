@@ -1094,8 +1094,17 @@ const Avvisi = {
   async iscrizione(crea){
     const pm=(await navigator.serviceWorker.ready).pushManager;
     let sub=await pm.getSubscription();
-    if(!sub && crea) sub=await pm.subscribe({userVisibleOnly:true, applicationServerKey:(await (await fetch(this.URL)).json()).chiave});
+    const nuova=async()=>pm.subscribe({userVisibleOnly:true, applicationServerKey:(await (await fetch(this.URL)).json()).chiave});
+    if(!sub && crea) sub=await nuova();
+    // il telefono può cancellare l'iscrizione da solo: se gli avvisi erano accesi si rifà senza chiedere niente
+    else if(!sub && S?.config.avvisi && Notification.permission==="granted"){ sub=await nuova().catch(e=>(console.warn(e),null)); if(sub) this.mandato=""; }
     this.qui=!!sub; return sub;
+  },
+  /** All'avvio e quando cambia il permesso. Sul telefono il permesso già dato all'app si riprende da solo. */
+  async riprendi(){
+    if(S?.config.avvisi && Notification.permission==="default" && document.documentElement.classList.contains("phone")) await Notification.requestPermission();
+    await this.iscrizione(); this.invia();
+    if(S && ["oggi","impostazioni"].includes(UI.tab)) render();
   },
   /** Prossimi avvisi, in ordine: quelli senza orario partono alle 9:00. */
   elenco(){
@@ -2203,7 +2212,10 @@ document.documentElement.lang ||= "it";
   try{ await Store.init(); }catch(e){ S=null; Store.setStatus("err","Impossibile leggere i dati: ricarica la pagina."); }
   Store.setStatus(Store.status);
   Cloud.init();
-  if(Avvisi.possibili()) Avvisi.iscrizione().then(()=>{ if(S && ["oggi","impostazioni"].includes(UI.tab)) render(); }).catch(()=>{});
+  if(Avvisi.possibili()){
+    const riprendi=()=>Avvisi.riprendi().catch(e=>console.warn(e)); riprendi();
+    navigator.permissions?.query({name:"notifications"}).then(x=>{ x.onchange=riprendi; }).catch(()=>{});
+  }
   if(S){ // nuovo anno: crea il calendario dell'anno in corso se manca
     const cy=todayStr().slice(0,4), ys=Object.keys(S.anni).map(Number);
     if(!S.anni[cy] && +cy>Math.max(...ys)){
