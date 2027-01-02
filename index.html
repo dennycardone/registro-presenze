@@ -823,19 +823,24 @@ function stats(da, a){
 /* ============================ logica dell'agenda ============================ */
 /* S.agenda = {id: voce}. Voce: tipo (impegno, fare, scadenza, compleanno, nota, categoria delle note), titolo (di una nota: la prima riga), data (una cosa da fare può non averla, una nota non ce l'ha), al, ora, fine,
    ripeti ("2s" = ogni 2 settimane: giorno, settimana, mese, anno), fino, salta (volte tolte), luogo, importo, nota, categoria (id), colore (di una categoria), allegati ([{id, nome, tipo, peso}]),
-   avvisi (minuti prima), fatto (ultima volta spuntata), fattoIl (giorno della spunta), modificatoIl. */
+   avvisi (minuti prima), fatto e fattoIl (giorno della spunta), in una serie fatte ({volta: giorno della spunta}), modificatoIl. */
 const TIPI = {impegno:"Impegno", fare:"Da fare", scadenza:"Scadenza", compleanno:"Compleanno"};
 const SCIOLTI = {nota:"Nota", categoria:"Categoria"};  // senza giorno, solo nella pagina Note
 const nomeVoce = v => (v.tipo==="compleanno"?"🎂 ":"")+v.titolo;
 /** I compleanni erano impegni annuali con la torta nel titolo: diventano un tipo a sé. Le note della versione 36 avevano un giorno. */
-const aggiornaVoce = v => { if(v?.tipo==="impegno" && v.ripeti==="1a" && /^🎂/u.test(v.titolo)){ v.tipo="compleanno"; v.titolo=v.titolo.replace(/^🎂\s*/u,""); } if(v?.tipo==="nota") delete v.data; return v; };
+const aggiornaVoce = v => { if(v?.tipo==="impegno" && v.ripeti==="1a" && /^🎂/u.test(v.titolo)){ v.tipo="compleanno"; v.titolo=v.titolo.replace(/^🎂\s*/u,""); } if(v?.tipo==="nota") delete v.data;
+  // fino alla versione 45 una serie ricordava solo l'ultima volta spuntata
+  if(v?.ripeti && v.fatto){ const f=[...volte(v,v.data,v.fatto)]; v.fatte={...Object.fromEntries(f.map(d=>[d,d])), ...v.fatte}; if(f.length && v.fattoIl) v.fatte[f.at(-1)]=v.fattoIl; delete v.fatto; delete v.fattoIl; }
+  return v; };
 const RIPETI = {"":"Mai","1g":"Ogni giorno","1s":"Ogni settimana","2s":"Ogni 2 settimane","1m":"Ogni mese","2m":"Ogni 2 mesi","3m":"Ogni 3 mesi","6m":"Ogni 6 mesi","1a":"Ogni anno"};
 const SEMPRE = "9999-12-31";
 const giorniTra = (a,b) => Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const addMesi = (ds,n) => { const [y,m,d]=parts(ds), t=y*12+m-1+n, Y=Math.floor(t/12), M=t%12+1; return ymd(Y,M,Math.min(d,dim(Y,M))); };
 /** Il giorno di una voce che non si ripete: una cosa da fare non spuntata passa da sola a oggi, senza riscriverla
-    (così non vince su una spunta messa da un altro dispositivo); una volta spuntata resta dov'è. */
-const giornoDi = v => v.tipo!=="fare" ? v.data : v.fatto || (v.data<todayStr() ? todayStr() : v.data);
+    (così non vince su una spunta messa da un altro dispositivo). */
+const giornoDi = v => v.tipo==="fare" && v.data<todayStr() ? todayStr() : v.data;
+/** Le volte già fatte, con il giorno in cui sono state spuntate: [[volta, giorno]]. shortcut: una serie le tiene tutte, circa 10 KB l'anno se è ogni giorno */
+const fatteIl = v => v.ripeti ? Object.entries(v.fatte||{}) : v.fatto ? [[v.data||"", v.fattoIl||v.fatto]] : [];
 /** Le volte di una voce (il loro primo giorno) comprese tra da e a. */
 function* volte(v, da, a){
   if(!v.data) return;
@@ -847,22 +852,23 @@ function* volte(v, da, a){
   for(let i=Math.max(0,Math.floor(giorniTra(v.data,da)/(n*{g:1,s:7,m:31,a:366}[u]))), d; (d=passo(i))<=a; i++)
     if(d>=da && !v.salta?.includes(d)) yield d;
 }
-/** L'agenda tra da e a: {data: [{id, v, dal}]}, prima chi dura tutto il giorno e poi per ora. */
+/** L'agenda tra da e a: {data: [{id, v, dal}]}, ciò che è fatto nel giorno in cui è stato spuntato; prima chi dura tutto il giorno e poi per ora. */
 function agendaTra(da, a){
   const out={}, ordine=x=>(x.v.ora||" ")+x.v.titolo;
   for(const [id,v] of Object.entries(S.agenda)){
     const durata = v.al ? giorniTra(v.data,v.al) : 0;
-    for(const dal of volte(v, addDays(da,-durata), a)){ const al=addDays(dal,durata);
+    for(const [dal,ds] of fatteIl(v)) if(ds>=da && ds<=a) (out[ds] ||= []).push({id,v,dal});
+    for(const dal of volte(v, addDays(da,-durata), a)){ if(fatta(v,dal)) continue; const al=addDays(dal,durata);
       for(const ds of dates(dal<da?da:dal, al>a?a:al)) (out[ds] ||= []).push({id,v,dal}); }
   }
   for(const l of Object.values(out)) l.sort((x,y)=>ordine(x)<ordine(y)?-1:1);
   return out;
 }
-const fatta = (v,dal) => !!v.fatto && (!v.ripeti || dal<=v.fatto);
+const fatta = (v,dal) => v.ripeti ? !!v.fatte?.[dal] : !!v.fatto;
 /** La volta ancora da spuntare: l'ultima passata, altrimenti la prossima. "" = senza data, null = niente in sospeso. */
 function inSospeso(v){
   if(!v.ripeti || !v.data) return v.fatto ? null : v.data ? giornoDi(v) : "";
-  const oggi=todayStr(), dopo=v.fatto ? addDays(v.fatto,1) : v.data;
+  const oggi=todayStr(), ultima=Object.keys(v.fatte||{}).sort().pop(), dopo=ultima ? addDays(ultima,1) : v.data;
   return [...volte(v,dopo,oggi)].pop() ?? volte(v,dopo>oggi?dopo:oggi,SEMPRE).next().value ?? null;
 }
 /** Cose da fare o scadenze aperte, dalla più vicina; in fondo quelle spuntate oggi. */
@@ -870,7 +876,7 @@ function aperte(tipo){
   const out=[];
   for(const [id,v] of Object.entries(S.agenda)) if(v.tipo===tipo){
     const dal=inSospeso(v); if(dal!==null) out.push({id,v,dal});
-    if(v.fattoIl===todayStr()) out.push({id,v,dal:v.data?v.fatto:"",f:true});
+    for(const [dal,ds] of fatteIl(v)) if(ds===todayStr()) out.push({id,v,dal,f:true});
   }
   return out.sort((a,b)=> !!a.f-!!b.f || ((a.dal||SEMPRE)<(b.dal||SEMPRE)?-1:1));
 }
@@ -890,12 +896,14 @@ function eliminaVoce(id){ Allegati.butta(S.agenda[id]?.allegati); delete S.agend
 function togliVolte(id, dal, quali){
   const v=clone(S.agenda[id]||{});  // può essere già sparita da un altro dispositivo
   if(quali==="solo") v.salta=[...(v.salta||[]),dal]; else if(quali==="poi") v.fino=addDays(dal,-1);
+  for(const k of Object.keys(v.fatte||{})) if(quali==="solo" ? k===dal : k>=dal) delete v.fatte[k];
   if(quali==="tutti" || volte(v,v.data,SEMPRE).next().done) eliminaVoce(id); else salvaVoce(id,v);
 }
-/** Spunta o toglie la spunta. In una serie togliere la spunta riporta alla volta prima. */
+/** Spunta o toglie la spunta. */
 function segna(id, dal){
   const v=clone(S.agenda[id]);
-  if(fatta(v,dal)){ v.fatto = v.ripeti && [...volte(v,v.data,addDays(dal,-1))].pop(); if(!v.fatto) delete v.fatto; delete v.fattoIl; }
+  if(v.ripeti){ v.fatte ||= {}; if(v.fatte[dal]) delete v.fatte[dal]; else v.fatte[dal]=todayStr(); }
+  else if(v.fatto){ delete v.fatto; delete v.fattoIl; }
   else { v.fatto=dal||todayStr(); v.fattoIl=todayStr(); }
   salvaVoce(id,v); render();
 }
@@ -1541,13 +1549,13 @@ document.addEventListener("click", e=>{
 /* ---------- pagina di un impegno, di una cosa da fare o di una scadenza ---------- */
 const primaDi = (m,ora) => m===0 ? (ora?"All'ora esatta":"Lo stesso giorno") : m===1440 ? "Il giorno prima" : m===10080 ? "1 settimana prima" : m%1440===0 ? `${m/1440} giorni prima` : m===60 ? "1 ora prima" : m%60===0 ? `${m/60} ore prima` : `${m} minuti prima`;
 const avvisiPronti = v => !v.data ? [] : v.tipo==="scadenza" ? [0,4320] : v.tipo!=="impegno" ? [0] : v.ora ? [60] : [];
-const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl"], scadenza:["importo","fatto","fattoIl"], compleanno:["ora"], nota:[], categoria:[]};
+const CAMPI = {impegno:["al","ora","fine","luogo"], fare:["ora","fatto","fattoIl","fatte"], scadenza:["importo","fatto","fattoIl","fatte"], compleanno:["ora"], nota:[], categoria:[]};
 /** Apre la voce id nella volta che comincia il giorno dal; senza id ne prepara una nuova. */
 function openVoce(id, dal, tipo){
   const orig=S.agenda[id], oggi=todayStr(), serie=!!orig?.ripeti;
   const v = orig ? clone(orig) : {tipo, titolo:"", data:dal||(tipo==="fare"||SCIOLTI[tipo]?"":oggi)}, nota=v.tipo==="nota", sciolta=SCIOLTI[v.tipo];
   if(nota){ v.categoria=catDi(orig ? v.categoria : UI.cat); v.allegati ||= []; }
-  if(serie || orig?.tipo==="fare" && dal){ if(v.al) v.al=addDays(v.al,giorniTra(v.data,dal)); v.data=dal; }
+  if(serie || orig?.tipo==="fare" && dal && !orig.fatto){ if(v.al) v.al=addDays(v.al,giorniTra(v.data,dal)); v.data=dal; }
   v.avvisi = orig ? v.avvisi||[] : avvisiPronti(v);
   let dataScelta=!!(orig||dal), avvisiScelti=!!orig, altro=false;
   const prima=JSON.stringify(v);
@@ -1615,18 +1623,19 @@ function openVoce(id, dal, tipo){
   /** La voce da salvare: solo i campi che servono al suo tipo, senza quelli vuoti. */
   const pulita=()=>{ const n={...v, titolo:$("#vTit").value.trim()}; if(n.tipo==="compleanno") n.ripeti="1a";
     if(typeof n.importo==="string"){ const [,i,c]=n.importo.replace(/[^\d.,]/g,"").match(/^(.*?)(?:[.,](\d{1,2}))?$/); n.importo=+`${i.replace(/[.,]/g,"")||0}.${c||0}`; }
-    for(const k of ["al","ora","fine","luogo","importo","fatto","fattoIl"]) if(!CAMPI[n.tipo].includes(k)) delete n[k];
+    for(const k of ["al","ora","fine","luogo","importo","fatto","fattoIl","fatte"]) if(!CAMPI[n.tipo].includes(k)) delete n[k];
     if(!n.data) for(const k of ["ora","ripeti","avvisi"]) delete n[k];
-    if(n.al<=n.data) delete n.al; if(!n.ora) delete n.fine; if(!n.ripeti) for(const k of ["fino","salta"]) delete n[k];
+    if(n.al<=n.data) delete n.al; if(!n.ora) delete n.fine; if(!n.ripeti) for(const k of ["fino","salta","fatte"]) delete n[k];
     for(const k of Object.keys(n)) if(!n[k] || n[k].length===0) delete n[k];
     return n; };
   const salva=quali=>{ const n=pulita();
     if(quali==="tutti"){ const g=giorniTra(dal,n.data), sposta=ds=>addDays(ds,g);  // si sposta tutta la serie degli stessi giorni
-      n.data=sposta(orig.data); if(n.al) n.al=addDays(n.al,giorniTra(dal,orig.data)); if(n.fino) n.fino=sposta(n.fino); if(n.fatto) n.fatto=sposta(n.fatto); if(n.salta) n.salta=n.salta.map(sposta); }
+      n.data=sposta(orig.data); if(n.al) n.al=addDays(n.al,giorniTra(dal,orig.data)); if(n.fino) n.fino=sposta(n.fino); if(n.fatte) n.fatte=Object.fromEntries(Object.entries(n.fatte).map(([k,ds])=>[sposta(k),ds])); if(n.salta) n.salta=n.salta.map(sposta); }
     else if(quali){ togliVolte(id,dal,quali); id=null;
-      if(quali==="solo") for(const k of ["ripeti","fino","salta"]) delete n[k];
-      if(!n.ripeti && n.fatto){ if(fatta(orig,dal)) n.fatto=n.data||oggi; else { delete n.fatto; delete n.fattoIl; } } }
-    if(!serie && n.fatto && n.data) n.fatto=n.data;
+      if(quali==="solo") for(const k of ["ripeti","fino","salta","fatte"]) delete n[k];
+      if(n.fatte) n.fatte=Object.fromEntries(Object.entries(n.fatte).filter(([k])=>k>=dal).map(([k,ds])=>[addDays(k,giorniTra(dal,n.data)),ds]));
+      else if(!n.ripeti && fatta(orig,dal) && SPUNTA[n.tipo]){ n.fatto=n.data||oggi; n.fattoIl=orig.fatte[dal]; } }
+    aggiornaVoce(n);
     const nuova=$("#vCat")?.value.trim(); if(nuova){ n.categoria=catDaNome(nuova)||nuovoId(); if(!S.agenda[n.categoria]) salvaVoce(n.categoria,{tipo:"categoria",titolo:nuova,colore:coloreLibero()}); }
     if(n.tipo==="categoria") n.colore ||= coloreLibero();
     if(nota){ const tenuti=v.allegati.map(a=>a.id); tenuti.forEach(x=>Allegati.nuovi.delete(x)); Allegati.butta(orig?.allegati?.filter(a=>!tenuti.includes(a.id))); }
